@@ -117,7 +117,8 @@ describe("Post model", () => {
     const posts = await Post.byUser(user.id);
     expect(posts).toHaveLength(1);
 
-    const author = await Post.author(post.id);
+    const author = await Post.author(post).get();
     expect(author?.email).toBe("budi@example.com");
+    expect(await Post.author(post.id).get()).toBeNull(); // id post bukan user id
   });
 });
