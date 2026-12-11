@@ -80,6 +80,11 @@ const COMMANDS: Command[] = [
   { names: ["migrate:reset"], script: "migrate:reset", description: "Roll everything back" },
   { names: ["db:fresh"], script: "db:fresh", description: "Alias of migrate:refresh" },
   { names: ["seed"], script: "seed", description: "Run DatabaseSeeder (--class=Name for one)" },
+  {
+    names: ["schedule"],
+    script: "schedule",
+    description: "Run scheduled tasks now (--cron=\"0 * * * *\" for one trigger)",
+  },
   { names: ["test"], script: "test", description: "Run the test suite" },
   { names: ["typecheck"], script: "typecheck", description: "Type-check with tsc" },
   { names: ["deploy"], script: "deploy", description: "Build and deploy to Cloudflare Workers" },

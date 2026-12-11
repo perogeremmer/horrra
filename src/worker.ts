@@ -24,6 +24,8 @@ import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2Sto
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import type { StorageDriver } from "../app/Storage/types";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
+import { createScheduler } from "../app/Scheduler/tasks";
+import type { Scheduler } from "../app/Scheduler/Scheduler";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
@@ -51,6 +53,14 @@ interface ExecutionContextLike {
 interface Instance {
   app: AppHono;
   db: D1Driver;
+}
+
+/** Satu scheduler per isolate; tugas memakai Database di dalam bootstrap. */
+const scheduler: Scheduler = createScheduler();
+
+export interface ScheduledControllerLike {
+  cron: string;
+  scheduledTime?: number;
 }
 
 /**
@@ -128,5 +138,26 @@ export default {
   async queue(batch: Parameters<typeof consumeQueueBatch>[0], env: WorkerEnv): Promise<void> {
     await bootstrap(env);
     await consumeQueueBatch(batch);
+  },
+
+  /**
+   * Cron Trigger. `controller.cron` berisi ekspresi dari wrangler.toml, dan
+   * tugas yang cocok dijalankan berurutan. Kegagalan satu tugas dicatat,
+   * tidak menggagalkan tugas lain.
+   */
+  async scheduled(
+    controller: ScheduledControllerLike,
+    env: WorkerEnv,
+    ctx: ExecutionContextLike,
+  ): Promise<void> {
+    await bootstrap(env);
+
+    const run = scheduler.run(controller.cron);
+    ctx.waitUntil(run);
+
+    const result = await run;
+    console.log(
+      `[cron] ${controller.cron}: ${result.results.length} tugas, ${result.failed} gagal (${result.durationMs}ms)`,
+    );
   },
 };
