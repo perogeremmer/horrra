@@ -82,6 +82,7 @@ describe("Crypt", () => {
         APP_ENV: "production",
         APP_JWT_SECRET: "production-secret-long-enough",
         APP_KEY: "production-app-key-long-enough",
+        APP_API_TOKEN: "production-api-token-long-enough",
       }),
     ).not.toThrow();
 

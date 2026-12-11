@@ -197,6 +197,7 @@ describe("cookie helpers", () => {
       APP_ENV: "production",
       APP_JWT_SECRET: "long-production-secret-value-here",
       APP_KEY: "long-production-app-key-value-here",
+      APP_API_TOKEN: "long-production-api-token-value-here",
     });
     ctx.app.get("/set-secure", (c) => {
       writeCookie(c, production, "theme", "dark");

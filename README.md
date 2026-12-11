@@ -538,9 +538,24 @@ Global middleware is registered in `app/Http/Middleware/index.ts`:
 | --- | --- |
 | `requestId()` | Uses `x-request-id` or a UUID per request, available via `c.get("requestId")` |
 | `requestLogger()` | Logs method, path, status, and duration (disabled in tests) |
-| `cors()` | CORS for all API routes |
+| `cors()` | Configurable CORS (`CORS_ORIGINS`, `CORS_CREDENTIALS`) |
+| `bodyLimit()` | 413 before a handler reads a body over `MAX_BODY_BYTES` |
+| `securityHeaders()` | nosniff, frame DENY, referrer policy, CSP, HSTS in production |
 | `onError` | `HttpError` → JSON/HTML with the right status; stack traces in debug |
 | `notFound` | 404 HTML for web, JSON for `/api` |
+
+### CORS, headers, and body limits
+
+`CORS_ORIGINS` is a comma separated allow list. The default `*` mirrors the caller but
+never allows credentials; setting `CORS_CREDENTIALS=true` with a wildcard is rejected at
+boot, because browsers refuse that combination anyway.
+
+Security headers are on by default (`SECURITY_HEADERS=0` turns them off). JSON responses get
+`default-src 'none'`, HTML pages allow the inline styles the templates use, and HSTS is only
+sent over HTTPS or in production so localhost does not get pinned to HTTPS.
+
+`MAX_BODY_BYTES` (1 MiB) rejects oversized JSON and form bodies with `413` before the handler
+runs. Multipart uploads are exempt because they are bounded by `UPLOAD_MAX_BYTES` instead.
 
 Token authentication:
 
@@ -1411,7 +1426,7 @@ Notes:
 | `APP_NAME` | `Horrra` | App name used in templates |
 | `APP_ENV` | `development` | `development` / `production` / `test` |
 | `APP_DEBUG` | `true` in dev | Include stack traces in error responses |
-| `APP_API_TOKEN` | `dev-secret-token` | Bearer token for the auth middleware |
+| `APP_API_TOKEN` | `dev-secret-token` | Bearer token for the auth middleware; production refuses the default |
 | `APP_AUTO_MIGRATE` | `true` outside prod | Apply migrations automatically on boot |
 | `APP_QUEUE_NAME` | `horrra-default` | Queue name (informational) |
 | `PORT` | `3000` | Bun server port |
@@ -1440,6 +1455,11 @@ Notes:
 | `LOG_CHANNEL` | `console` | `console` or `json` |
 | `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
 | `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
+| `CORS_ORIGINS` | `*` | Comma separated allow list of origins |
+| `CORS_CREDENTIALS` | `false` | Send credentials; needs explicit origins |
+| `CORS_MAX_AGE` | `600` | Preflight cache in seconds |
+| `SECURITY_HEADERS` | `true` | nosniff, frame deny, referrer policy, CSP, HSTS |
+| `MAX_BODY_BYTES` | `1048576` | Largest accepted JSON or form body |
 
 Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 `wrangler secret` for sensitive values.

@@ -11,6 +11,13 @@ export type AppEnv = "development" | "production" | "test";
 
 export type SessionDriverName = "database" | "memory" | "file" | "cache";
 
+export interface CorsConfig {
+  /** Allowed origins; `["*"]` mirrors any origin (no credentials). */
+  origins: string[];
+  credentials: boolean;
+  maxAgeSeconds: number;
+}
+
 export interface AppConfig {
   name: string;
   env: AppEnv;
@@ -41,11 +48,15 @@ export interface AppConfig {
   locale: string;
   fallbackLocale: string;
   logChannel: "console" | "json";
+  cors: CorsConfig;
+  securityHeaders: boolean;
+  maxBodyBytes: number;
 }
 
 /** Used to detect insecure default secrets in production. */
 export const DEFAULT_JWT_SECRET = "dev-jwt-secret-change-me-before-production";
 export const DEFAULT_APP_KEY = "dev-app-key-change-me-before-production";
+export const DEFAULT_API_TOKEN = "dev-secret-token";
 
 const SESSION_DRIVERS: SessionDriverName[] = ["database", "memory", "file", "cache"];
 const UPLOAD_KINDS: UploadKind[] = ["image", "pdf"];
@@ -74,6 +85,17 @@ function asSessionDriver(value: string | undefined, fallback: SessionDriverName)
   return SESSION_DRIVERS.includes(value as SessionDriverName)
     ? (value as SessionDriverName)
     : fallback;
+}
+
+function asList(value: string | undefined, fallback: string[]): string[] {
+  if (!value) return fallback;
+
+  const parsed = value
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return parsed.length > 0 ? parsed : fallback;
 }
 
 function asUploadKinds(value: string | undefined, fallback: UploadKind[]): UploadKind[] {
@@ -106,11 +128,26 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     throw new Error("APP_KEY must be set in production. Generate one with: openssl rand -base64 32");
   }
 
+  const apiToken = get("APP_API_TOKEN", DEFAULT_API_TOKEN);
+  if (appEnv === "production" && apiToken === DEFAULT_API_TOKEN) {
+    throw new Error(
+      "APP_API_TOKEN must be set in production, since the default is published in the docs",
+    );
+  }
+
+  const corsOrigins = asList(get("CORS_ORIGINS"), ["*"]);
+  const corsCredentials = asBool(get("CORS_CREDENTIALS"), false);
+  if (corsCredentials && corsOrigins.includes("*")) {
+    throw new Error(
+      "CORS_CREDENTIALS=true needs explicit CORS_ORIGINS, because browsers reject credentials with a wildcard origin",
+    );
+  }
+
   return {
     name: get("APP_NAME", "Horrra"),
     env: appEnv,
     debug: asBool(get("APP_DEBUG"), appEnv === "development"),
-    apiToken: get("APP_API_TOKEN", "dev-secret-token"),
+    apiToken,
     autoMigrate: asBool(get("APP_AUTO_MIGRATE"), appEnv !== "production"),
     queueName: get("APP_QUEUE_NAME", "horrra-default"),
     queueMaxAttempts: asInt(get("QUEUE_MAX_ATTEMPTS"), 3),
@@ -135,5 +172,12 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     locale: get("APP_LOCALE", "en"),
     fallbackLocale: get("APP_FALLBACK_LOCALE", "en"),
     logChannel: get("LOG_CHANNEL", "console") === "json" ? "json" : "console",
+    cors: {
+      origins: corsOrigins,
+      credentials: corsCredentials,
+      maxAgeSeconds: asInt(get("CORS_MAX_AGE"), 600),
+    },
+    securityHeaders: asBool(get("SECURITY_HEADERS"), true),
+    maxBodyBytes: asInt(get("MAX_BODY_BYTES"), 1024 * 1024),
   };
 }
