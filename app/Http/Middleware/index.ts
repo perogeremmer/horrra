@@ -6,6 +6,7 @@ import { HttpError } from "../../Support/HttpError";
 import { view } from "../../Views/view";
 import { requestId } from "./requestId";
 import { session } from "./session";
+import { csrfProtection } from "../Csrf";
 import { requestLogger } from "./logger";
 
 /**
@@ -26,6 +27,8 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
     }),
   );
   app.use(session(container));
+  // API memakai JWT/token, jadi CSRF hanya berlaku untuk route berbasis cookie.
+  app.use(csrfProtection({ exempt: (c) => c.req.path.startsWith("/api") }));
 
   app.onError((error, c) => {
     const isApi = c.req.path.startsWith("/api");

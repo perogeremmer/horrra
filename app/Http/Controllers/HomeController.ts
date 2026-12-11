@@ -1,5 +1,6 @@
 import { Controller } from "./Controller";
 import { Cache } from "../../Cache/Cache";
+import { csrfToken } from "../Csrf";
 import { Database } from "../../Database/Database";
 import { Migrator } from "../../Database/Migrator";
 import { migrations } from "../../../database/migrations";
@@ -34,6 +35,7 @@ export class HomeController extends Controller {
       this.render("home.eta", {
         title: "Home",
         requestId: c.get("requestId"),
+        csrfToken: csrfToken(c),
         stats: {
           users: stats.users,
           posts: stats.posts,

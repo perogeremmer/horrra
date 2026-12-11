@@ -34,6 +34,7 @@ One codebase, two runtimes.
 - [Middleware](#middleware)
 - [Controllers](#controllers)
 - [Validation](#validation)
+- [CSRF and web helpers](#csrf-and-web-helpers)
 - [Authentication](#authentication)
 - [Authorization](#authorization)
 - [Sessions](#sessions)
@@ -410,6 +411,10 @@ app/
     Schema/                     # Schema builder (Blueprint, SchemaBuilder)
   Http/
     context.ts                  # Hono env types
+    Csrf.ts                     # token, verification, middleware
+    FormRequest.ts              # validation requests
+    Router.ts                   # named routes and route()
+    cookies.ts · redirect.ts    # cookie and redirect helpers
     Controllers/                # Home, User, Post, Job, Health + base Controller
     Middleware/                 # auth, logger, requestId, error & 404 handler
   Models/
@@ -468,6 +473,9 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
 | `$user->posts` | `User.posts(user.id).get()` |
 | `Cache::remember('stats', 30, fn)` | `Cache.remember("stats", 30, fn)` |
+| `@csrf` | `csrfToken(c)` plus `csrfProtection()` |
+| `redirect()->route('users.index')` | `redirectRoute(c, "users.index")` |
+| `back()->with('status', '...')` | `redirectWith(c, "/", { status: "..." })` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -498,8 +506,8 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Request object and input | partial | Hono's `c.req` directly |
 | Validation (`Validator`, `FormRequest`) | yes | `formRequest(schema).validate(c)`, one error shape |
 | JSON and HTML responses | yes | `c.json`, `c.html`, `c.body` |
-| Redirects and flash | partial | `c.redirect` exists, flash lives in the session |
-| Cookie helpers | partial | used internally by the session middleware |
+| Redirects and flash | yes | `redirectTo`, `redirectRoute`, `redirectBack`, `redirectWith` |
+| Cookie helpers | yes | `readCookie`, `writeCookie`, `forgetCookie` with safe defaults |
 | File uploads | yes | image and PDF, magic byte checks, local and R2 |
 | Error handling, 404 and 500 pages | yes | `HttpError` plus `onError` |
 | CORS | yes | |
@@ -514,7 +522,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | JWT | yes | HS256/384/512 |
 | Guards and providers | no | two fixed middlewares instead |
 | Remember me | no | |
-| CSRF tokens | no | backlog item 6 |
+| CSRF tokens | yes | session token, header or `_token`, `/api/*` exempt |
 | Authorization (Gate, Policy) | yes | `app/Auth`, `authorize()` in controllers |
 | Rate limiting | yes | fixed window, 429 with headers |
 | Per user API tokens (Sanctum-like) | partial | one global `APP_API_TOKEN` |
@@ -748,6 +756,50 @@ Every failure answers `422` with the same body, so clients only parse one shape:
   shared by the user, post, and upload list endpoints.
 - Errors thrown by the request are ordinary `HttpError`s, so `onError` keeps returning JSON for
   `/api/*` and HTML elsewhere.
+
+## CSRF and web helpers
+
+Routes that authenticate with the session cookie are protected against CSRF; `/api/*` is
+exempt because it uses JWT or the API token.
+
+```ts
+import { csrfToken } from "../app/Http/Csrf";
+
+// in a controller or view
+const token = csrfToken(c);            // stable for the session, stored in it
+```
+
+The token reaches the browser three ways, all accepted by the middleware:
+
+| Where | How |
+| --- | --- |
+| Header | `x-csrf-token: <token>` (handy for fetch) |
+| Form field | `<input type="hidden" name="_token" value="...">` |
+| JSON body | `{ "_token": "<token>" }` |
+
+The default layout already exposes `<meta name="csrf-token">`, so client code can read it.
+`csrfProtection()` runs globally for `POST`, `PUT`, `PATCH`, and `DELETE`; a mismatch answers
+`403` with `{ error: { details: { code: "csrf_token_mismatch" } } }` on API paths and the HTML
+error page elsewhere. Tokens are compared in constant time. Call `verifyCsrf(c)` yourself when
+a controller needs the check mid-handler.
+
+Cookie and redirect helpers keep the boring parts consistent:
+
+```ts
+import { forgetCookie, readCookie, writeCookie } from "../app/Http/cookies";
+import { redirectBack, redirectRoute, redirectTo, redirectWith } from "../app/Http/redirect";
+
+writeCookie(c, config, "tema", "gelap", { maxAge: 60 }); // HttpOnly, SameSite=Lax, Secure in prod
+readCookie(c, "tema");
+forgetCookie(c, config, "tema");
+
+return redirectRoute(c, "users.index");                   // 302 to /users
+return redirectBack(c, "/fallback", 303);                 // Referer only when same host
+return redirectWith(c, "/users", { status: "Tersimpan" }); // flash + 303 (PRG)
+```
+
+`redirectBack` refuses a foreign `Referer`, so an attacker cannot bounce a form submission to
+another site.
 
 ## Authentication
 
@@ -1401,7 +1453,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 3. Validation layer: form requests with one error shape
 - [x] 4. Model relationships (`hasMany`, `belongsTo`)
 - [x] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
-- [ ] 6. CSRF tokens plus cookie and redirect helpers
+- [x] 6. CSRF tokens plus cookie and redirect helpers
 - [ ] 7. Model factories for tests
 - [ ] 8. Mail and notification drivers with templates
 - [ ] 9. Failed jobs, retry, and backoff
