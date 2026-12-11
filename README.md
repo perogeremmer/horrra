@@ -434,6 +434,7 @@ app/
   Views/                        # Eta engine and precompile options
 database/migrations/            # 0001_create_users, ..., 0005_sessions, 0006_uploads, 0007_rate_limits
 database/migrations/index.ts    # auto-generated registry (do not edit)
+database/factories/            # UserFactory, PostFactory, UploadFactory
 database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
 database/seeders/index.ts       # auto-generated registry (do not edit)
 resources/views/                # layouts, partials, home, users, errors
@@ -476,6 +477,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `@csrf` | `csrfToken(c)` plus `csrfProtection()` |
 | `redirect()->route('users.index')` | `redirectRoute(c, "users.index")` |
 | `back()->with('status', '...')` | `redirectWith(c, "/", { status: "..." })` |
+| `User::factory()->create()` | `await users().createOne()` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -536,7 +538,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Schema builder (create, alter, drop, FK, index) | yes | |
 | Change column, rename column, drop index or FK | no | |
 | Seeders with an auto registry | yes | |
-| Model factories | no | backlog item 7 |
+| Model factories | yes | `database/factories`, `users()` / `posts()` helpers |
 | Query builder chaining (`DB::table()->where()`) | no | raw SQL plus model helpers |
 | ActiveRecord CRUD | yes | |
 | Relationships (`hasMany`, `belongsTo`) | yes | `app/Models/relations.ts` |
@@ -596,7 +598,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Log channels | partial | console logging plus request logger |
 | Debug tooling (Telescope-like) | no | stack traces in debug mode only |
 | HTTP tests | yes | 211 tests through `app.request()` |
-| Factories in tests | no | backlog item 7 |
+| Factories in tests | yes | `database/factories` |
 | Typecheck, CI, npm publishing | yes | 0.4.0 published, provenance enabled |
 
 ## Routing
@@ -1323,6 +1325,26 @@ Tests use in-memory SQLite, an in-memory queue, and memory storage, with no serv
 (through `app.request()`). They are fast and never touch the filesystem; session tests also
 cover the database, file, and cache drivers explicitly.
 
+Factories keep tests short. Each helper returns a fresh instance, so `state()` and `count()`
+never leak between tests:
+
+```ts
+import { posts, uploads, users } from "../../database/factories";
+
+const author = await users().createOne();                    // random name + email
+const admin = await users().admin().createOne();             // role: admin
+const withPassword = await users().withPassword().createOne(); // PBKDF2 "password"
+
+const draft = await posts().forUser(author).draft().createOne();
+const seeded = await posts().forUser(author).count(3).create();
+const file = await uploads().forUser(author).pdf().createOne();
+```
+
+`make()` builds the attributes without touching the database, `createOne()` inserts one row,
+and `create()` inserts `count` rows (default 1). Definitions may be async, which is how
+`withPassword()` hashes the password. Add a factory by extending `Factory` in
+`database/factories` and exporting a helper from its `index.ts`.
+
 ```ts
 import { beforeAll, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
@@ -1454,7 +1476,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 4. Model relationships (`hasMany`, `belongsTo`)
 - [x] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
 - [x] 6. CSRF tokens plus cookie and redirect helpers
-- [ ] 7. Model factories for tests
+- [x] 7. Model factories for tests
 - [ ] 8. Mail and notification drivers with templates
 - [ ] 9. Failed jobs, retry, and backoff
 - [ ] 10. Encryption (`Crypt`), localization, log channels
