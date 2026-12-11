@@ -18,8 +18,21 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const VERSION = "0.3.0";
 const BIN = "horrra";
+
+/** Versi dibaca dari package.json supaya tidak pernah menyimpang dari rilis. */
+function readVersion(): string {
+  const file = join(import.meta.dir, "..", "package.json");
+
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as { version?: string };
+    return parsed.version ?? "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
+const VERSION = readVersion();
 
 /** Script internal repo (bukan perintah proyek), tidak diekspos lewat CLI. */
 const INTERNAL_SCRIPTS = new Set(["scaffold"]);

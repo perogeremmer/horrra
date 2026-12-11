@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { migrations } from "../database/migrations";
 
@@ -26,6 +27,15 @@ describe("horrra CLI", () => {
 
     expect(code).toBe(0);
     expect(stdout.trim()).toMatch(/^horrra \d+\.\d+\.\d+$/);
+  });
+
+  test("versi CLI mengikuti package.json", async () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+      version: string;
+    };
+    const { stdout } = await runCli(["--version"]);
+
+    expect(stdout.trim()).toBe(`horrra ${pkg.version}`);
   });
 
   test("--help lists available commands", async () => {
