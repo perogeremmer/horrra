@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Horrra CLI.
+ * Horrra CLI: project management only (Artisan parity).
  *
  * Setelah `bun link` (atau `bun run link`), semua perintah project bisa
  * dipanggil tanpa `bun run`:
@@ -8,6 +8,9 @@
  *   horrra run
  *   horrra migrate:status
  *   horrra seed --class=UserSeeder
+ *
+ * Membuat proyek baru bukan tugas CLI ini, itu domain `bun create`, sama
+ * seperti `composer create-project` yang bukan `php artisan`.
  *
  * CLI ini meneruskan ke script package.json, jadi `bun run <script>` tetap
  * berfungsi seperti biasa (berguna di CI yang tidak melakukan link global).
@@ -17,6 +20,9 @@ import { join } from "node:path";
 
 const VERSION = "0.3.0";
 const BIN = "horrra";
+
+/** Script internal repo (bukan perintah proyek), tidak diekspos lewat CLI. */
+const INTERNAL_SCRIPTS = new Set(["scaffold"]);
 
 interface Command {
   names: string[];
@@ -110,7 +116,7 @@ function printHelp(scripts?: Record<string, string>): void {
   const width = Math.max(...rows.map(([names]) => names.length));
 
   console.log(`
-${BIN} ${VERSION} — Laravel-flavored Hono starter for Bun and Cloudflare Workers
+${BIN} ${VERSION}: Laravel-flavored Hono starter for Bun and Cloudflare Workers
 
 Usage:
   ${BIN} <command> [options]
@@ -123,7 +129,10 @@ Commands:`);
 
   const custom = scripts
     ? Object.keys(scripts).filter(
-        (name) => !byName.has(name) && !COMMANDS.some((command) => command.script === name),
+        (name) =>
+          !byName.has(name) &&
+          !INTERNAL_SCRIPTS.has(name) &&
+          !COMMANDS.some((command) => command.script === name),
       )
     : [];
 
@@ -139,6 +148,9 @@ Examples:
   ${BIN} seed --class=UserSeeder
   ${BIN} make:model Post             # generator, also make:controller, make:migration, make:seeder
   ${BIN} test
+
+Creating a project is not part of this CLI:
+  bun create perogeremmer/horrra my-app
 
 Any package.json script also works as \`${BIN} <script>\`.
 Run \`${BIN} --version\` to print the CLI version.
@@ -158,6 +170,8 @@ if (["--version", "-v"].includes(commandName)) {
 }
 
 const scripts = readProjectScripts();
+const command = byName.get(commandName);
+
 if (!scripts) {
   console.error(
     `No package.json found in ${process.cwd()}.\nRun ${BIN} inside a Horrra project directory.`,
@@ -165,8 +179,9 @@ if (!scripts) {
   process.exit(1);
 }
 
-const command = byName.get(commandName);
-const script = command?.script ?? (commandName in scripts ? commandName : undefined);
+const script =
+  command?.script ??
+  (commandName in scripts && !INTERNAL_SCRIPTS.has(commandName) ? commandName : undefined);
 
 if (!script) {
   console.error(`Unknown command: ${commandName}\n`);

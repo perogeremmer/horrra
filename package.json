@@ -41,6 +41,7 @@
     "make:controller": "bun run scripts/make.ts controller",
     "make:migration": "bun run scripts/make.ts migration",
     "make:seeder": "bun run scripts/make.ts seeder",
+    "scaffold": "bun run scripts/scaffold.ts",
     "deploy": "bun run build && wrangler deploy",
     "preview": "bun run build && wrangler dev",
     "migrate": "bun run scripts/migrate.ts",
