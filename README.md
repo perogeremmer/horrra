@@ -1,8 +1,8 @@
 # Horrra
 
 **A Laravel-flavored Hono starter for Bun and Cloudflare Workers.**
-Routing, middleware, controllers, models, migrations, queues, and Blade-like templates —
-one codebase, two runtimes.
+Routing, middleware, controllers, models, migrations, queues, and Blade-like templates.
+One codebase, two runtimes.
 
 [![CI](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -51,10 +51,10 @@ one codebase, two runtimes.
   follow the Laravel flow: *route → middleware → controller → model → view*.
 - **Laravel-style database workflow.** Schema builder, migration batches with batch
   rollback, and idempotent seeder classes.
-- **Optional Artisan-like CLI.** `horrra run`, `horrra migrate`, `horrra seed` — or just
+- **Optional Artisan-like CLI.** `horrra run`, `horrra migrate`, `horrra seed`, or just
   keep using `bun run`.
 - **One codebase, two runtimes.** Develop with `bun:sqlite` and an in-memory queue; deploy to
-  Cloudflare Workers with **D1** and **Cloudflare Queues** — controllers and models stay
+  Cloudflare Workers with **D1** and **Cloudflare Queues**: controllers and models stay
   untouched.
 - **No heavyweight ORM.** A small ActiveRecord-style model layer, with raw SQL as a
   first-class escape hatch.
@@ -81,25 +81,24 @@ MemoryQueueDriver                        CloudflareQueueDriver
 | Tool | Version | Notes |
 | --- | --- | --- |
 | [Bun](https://bun.sh) | ≥ 1.1 | dev runtime, tests, and CLI |
-| Cloudflare account | — | deploy only (optional for development) |
+| Cloudflare account | n/a | deploy only (optional for development) |
 
 `wrangler` ships in `devDependencies`; no global install needed.
 
 ## Installation
 
-### Scaffold a new project
+### Create a new project
 
-From a Horrra checkout with the CLI linked (`bun link`, see [CLI](#cli)):
+Project creation is a package-manager concern, so it lives outside this CLI
+(`composer create-project` is not `php artisan` either):
 
 ```bash
-horrra new my-app            # creates ./my-app, runs bun install
-cd my-app
-bun run dev
+bun create perogeremmer/horrra my-app
 ```
 
-`horrra new` copies the starter, drops `.git`, `node_modules` and local databases,
-rewrites `package.json` for your app name, and writes `.env` from `.env.example`.
-Options: `--dir=<path>`, `--template=<dir|git-url>`, `--no-install`, `--force`.
+Inside a project, `horrra` only manages what already exists. From a local checkout of the
+starter, `bun run scaffold my-app` is available for maintainers; see
+[Scaffolding](#scaffolding).
 
 ### Or clone the starter manually
 
@@ -111,7 +110,7 @@ cd my-app
 # 2. install dependencies
 bun install
 
-# 3. set up environment (optional — sensible defaults are built in)
+# 3. set up environment (optional, sensible defaults are built in)
 cp .env.example .env
 
 # 4. start the app
@@ -148,9 +147,9 @@ Endpoints you can try immediately:
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/` | – | Home page (Eta) with database stats |
-| `GET` | `/users` | – | Server-rendered users table |
-| `GET` | `/api/health` | – | App status, DB driver, migration count |
+| `GET` | `/` | - | Home page (Eta) with database stats |
+| `GET` | `/users` | - | Server-rendered users table |
+| `GET` | `/api/health` | - | App status, DB driver, migration count |
 | `GET` | `/api/users` | Bearer | Paginated user list |
 | `POST` | `/api/users` | Bearer | Create user (Zod validation) + dispatch job |
 | `GET` | `/api/users/:id` | Bearer | User detail |
@@ -178,7 +177,7 @@ curl -X POST http://localhost:3000/api/users \
 ## Available commands
 
 `bun run <script>` is Bun's script runner and always works (CI uses it). Every command
-below is also available as `horrra <command>` once you run `bun link` — see [CLI](#cli).
+below is also available as `horrra <command>` once you run `bun link`, see [CLI](#cli).
 
 | Command | Purpose |
 | --- | --- |
@@ -192,7 +191,7 @@ below is also available as `horrra <command>` once you run `bun link` — see [C
 | `bun run make:controller Post` | Generate `app/Http/Controllers/PostController.ts` |
 | `bun run make:migration create_posts` | Generate a migration and refresh the registry |
 | `bun run make:seeder Post` | Generate `database/seeders/PostSeeder.ts` and register it |
-| `bun run new my-app` | Scaffold a new project (also `--dir=`, `--template=`, `--no-install`) |
+| `bun run scaffold my-app` | Create a project from this checkout (maintainers/offline) |
 | `bun run migrate` | Run pending migrations as a new batch |
 | `bun run migrate:status` | Show applied batches and pending migrations |
 | `bun run migrate:rollback` | Roll back the last batch |
@@ -219,10 +218,9 @@ horrra --version  # horrra 0.3.0
 horrra --help
 ```
 
-The CLI is a thin wrapper around package.json scripts — no magic, no hidden build steps:
+The CLI is a thin wrapper around package.json scripts, with no magic and no hidden build steps:
 
 ```bash
-horrra new my-app                 # scaffold a project (works outside a project)
 horrra run                        # bun run dev
 horrra serve                      # bun run start
 horrra migrate                    # apply pending migrations
@@ -247,14 +245,42 @@ checkout and in CI without a global install. `horrra <command>` simply spawns
 
 ## Scaffolding
 
-`horrra new` creates a fresh project from this starter. It is the only command that
-works outside a Horrra project directory:
+Creating a project is a package-manager job, not a CLI job: the same split Laravel has
+between `composer create-project` and `php artisan`. Horrra uses Bun's template support,
+so no tool needs to be installed first:
 
 ```bash
-horrra new my-app                      # ./my-app + bun install
-horrra new api --dir=~/code            # ~/code/api
-horrra new shop --no-install           # skip bun install
-horrra new demo --template=/path/to/horrra
+bun create perogeremmer/horrra my-app
+cd my-app
+bun run dev
+```
+
+Bun does the usual scaffolding work for you: it copies the template, sets `name` in
+`package.json` to the folder name, creates a git repository with an initial commit, and
+runs `bun install`. Only the environment file stays manual, and it is optional because
+sensible defaults are built in:
+
+```bash
+cp .env.example .env
+```
+
+The starter's `description`, `homepage`, `repository`, `bugs`, and `keywords` stay in your
+`package.json`; edit or drop them when you start your own app (or use the helper below,
+which does it for you).
+
+Once the package is on npm (see [roadmap](#roadmap)), the short form is
+`bun create horrra my-app`, backed by a `create-horrra` package.
+
+### From a local checkout (maintainers / offline)
+
+When you are working on the starter itself and want a project from the *current* working
+tree (including uncommitted changes), use the bundled helper:
+
+```bash
+bun run scaffold my-app                 # ./my-app + bun install
+bun run scaffold api --dir=~/code       # ~/code/api
+bun run scaffold demo --no-install      # skip bun install
+bun run scaffold demo --template=/path/to/horrra
 ```
 
 | Flag | Effect |
@@ -264,17 +290,15 @@ horrra new demo --template=/path/to/horrra
 | `--no-install` | Skip `bun install` |
 | `--force` | Continue when the target directory is not empty |
 
-What it does:
+It copies the checkout while skipping `node_modules`, `.git`, `.wrangler`, `dist`,
+`storage/*.sqlite`, `.dev.vars` and the template's own `.env`, then rewrites `package.json`
+(`name`, `version`, `description`, and drops `homepage`, `repository`, `bugs`, `keywords`)
+and writes `.env` from `.env.example`. Run `git init` afterwards, since the copied tree has
+no repository.
 
-1. Resolves the template — a local Horrra checkout or `git clone --depth 1` of the repo.
-2. Copies it, skipping `node_modules`, `.git`, `.wrangler`, `dist`, `storage/*.sqlite`,
-   `.dev.vars`, and the template's own `.env`.
-3. Rewrites `package.json` (`name`, `version`, `description`) and drops the starter's
-   `homepage`, `repository`, `bugs`, and `keywords`.
-4. Writes `.env` from `.env.example`, then runs `bun install` unless `--no-install`.
-
-Nothing else is left to configure — `bun run dev` boots the app, applies migrations, and
-serves on <http://localhost:3000>.
+`bun run scaffold` is deliberately *not* exposed as `horrra scaffold`: the `horrra` binary
+only manages an existing project (the `php artisan` role). This helper is also the engine a
+future `create-horrra` package will use.
 
 ## Generators
 
@@ -361,6 +385,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 
 | Laravel | Horrra |
 | --- | --- |
+| `composer create-project laravel/laravel my-app` | `bun create perogeremmer/horrra my-app` |
 | `routes/web.php` | `routes/web.ts` |
 | `routes/api.php` | `routes/api.ts` |
 | `app/Http/Middleware` | `app/Http/Middleware/` |
@@ -505,8 +530,8 @@ The application only depends on the `DatabaseDriver` contract
 
 | Runtime | Driver |
 | --- | --- |
-| Bun dev / CLI / tests | `BunSqliteDriver` — `bun:sqlite` |
-| Cloudflare Workers | `D1Driver` — Cloudflare D1 (SQLite) |
+| Bun dev / CLI / tests | `BunSqliteDriver` (`bun:sqlite`) |
+| Cloudflare Workers | `D1Driver` (Cloudflare D1, SQLite) |
 
 ### Raw queries
 
@@ -536,7 +561,7 @@ const users = await User.withPostCounts(); // JOIN users → posts
 ### Migrations
 
 Migrations are TypeScript modules so they stay portable to Workers (no filesystem
-access). Write them with the Schema builder (recommended) or raw SQL — `up` and `down`
+access). Write them with the Schema builder (recommended) or raw SQL; `up` and `down`
 accept either:
 
 ```ts
@@ -817,7 +842,8 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] HTTP/model/migration/seeder/queue/view tests
 - [x] `horrra` CLI runners (`horrra run`, `horrra migrate`, `horrra seed`, ...)
 - [x] `horrra make:*` generators (model, controller, migration, seeder)
-- [x] Project scaffolder (`horrra new`)
+- [x] Project creation through `bun create` (offline `bun run scaffold` helper)
+- [ ] `create-horrra` package on npm (`bun create horrra my-app`), needs npm publish
 - [ ] Publish the core package to npm
 - [ ] Session/JWT auth and rate limiting
 - [ ] Portable `Database.transaction()` (D1 `batch`)
@@ -839,4 +865,4 @@ Horrra is released under the [MIT License](LICENSE).
 
 Built on top of [Hono](https://hono.dev), [Eta](https://eta.js.org), and
 [Cloudflare Workers](https://workers.cloudflare.com). Inspired by
-[Laravel](https://laravel.com) — not affiliated with Laravel or Hono.
+[Laravel](https://laravel.com). Not affiliated with Laravel or Hono.

@@ -2,7 +2,7 @@
  * Generate `database/migrations/index.ts` dari semua file migration.
  *
  * Konvensi: nama file menentukan urutan (`0001_create_users.ts`).
- * Tidak perlu lagi mengedit registry manual — cukup jalankan:
+ * Tidak perlu lagi mengedit registry manual, cukup jalankan:
  *
  *   bun run build:migrations
  */
@@ -56,7 +56,7 @@ for (const [index, file] of files.entries()) {
 }
 
 const header = [
-  "// AUTO-GENERATED oleh scripts/build-migrations.ts — JANGAN diedit manual.",
+  "// AUTO-GENERATED oleh scripts/build-migrations.ts. JANGAN diedit manual.",
   "// Tambahkan file migration baru, lalu jalankan `bun run build:migrations`.",
   "",
   'import type { Migration } from "../../app/Database/Migrator";',

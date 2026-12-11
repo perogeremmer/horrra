@@ -1,4 +1,4 @@
-// AUTO-GENERATED oleh scripts/build-migrations.ts — JANGAN diedit manual.
+// AUTO-GENERATED oleh scripts/build-migrations.ts. JANGAN diedit manual.
 // Tambahkan file migration baru, lalu jalankan `bun run build:migrations`.
 
 import type { Migration } from "../../app/Database/Migrator";

@@ -16,13 +16,13 @@ const createUserSchema = z.object({
 });
 
 export class UserController extends Controller {
-  /** GET /users — halaman HTML. */
+  /** GET /users: halaman HTML. */
   webIndex = async (c: AppContext) => {
     const users = await User.all<UserRow>();
     return c.html(this.render("users/index.eta", { title: "Users", users }));
   };
 
-  /** GET /api/users — JSON. */
+  /** GET /api/users: JSON. */
   apiIndex = async (c: AppContext) => {
     const page = Number(c.req.query("page") ?? 1);
     const perPage = Number(c.req.query("per_page") ?? 15);
@@ -78,7 +78,7 @@ export class UserController extends Controller {
     return c.json({ message: `User ${id} dihapus`, deleted });
   };
 
-  /** GET /api/raw/users — contoh raw query (join + agregasi). */
+  /** GET /api/raw/users: contoh raw query (join + agregasi). */
   raw = async (c: AppContext) => {
     const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 10) || 10));
 

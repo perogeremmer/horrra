@@ -5,7 +5,7 @@
  * (`export class PostSeeder extends Seeder`), dan `DatabaseSeeder`
  * memanggil seeder lain secara eksplisit.
  *
- * Tidak perlu lagi mengedit registry manual — cukup jalankan:
+ * Tidak perlu lagi mengedit registry manual, cukup jalankan:
  *
  *   bun run build:seeders
  */
@@ -53,12 +53,12 @@ async function collectSeeders(): Promise<SeederEntry[]> {
 const seeders = await collectSeeders();
 
 if (seeders.length === 0) {
-  console.log("· tidak ada seeder ditemukan — index.ts tidak diubah");
+  console.log("· tidak ada seeder ditemukan, index.ts tidak diubah");
   process.exit(0);
 }
 
 const header = [
-  "// AUTO-GENERATED oleh scripts/build-seeders.ts — JANGAN diedit manual.",
+  "// AUTO-GENERATED oleh scripts/build-seeders.ts. JANGAN diedit manual.",
   "// Tambahkan file seeder baru, lalu jalankan `bun run build:seeders`.",
   "",
   'import { Seeder } from "./Seeder";',

@@ -5,7 +5,7 @@ import { UserController } from "../app/Http/Controllers/UserController";
 
 /**
  * Route web (HTML / template Eta).
- * Tambah route baru di sini — analog routes/web.php.
+ * Tambah route baru di sini: analog routes/web.php.
  */
 export function registerWebRoutes(app: AppHono, container: AppContainer): void {
   const home = new HomeController(container);

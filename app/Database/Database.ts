@@ -12,7 +12,7 @@ function driver(): DatabaseDriver {
 }
 
 /**
- * Facade database — analog `DB::` di Laravel.
+ * Facade database: analog `DB::` di Laravel.
  *
  * Contoh raw query:
  *   await Database.raw<UserRow>("SELECT * FROM users WHERE role = ?", ["admin"]);
