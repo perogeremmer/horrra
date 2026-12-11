@@ -23,6 +23,7 @@ one codebase, two runtimes.
 - [Installation](#installation)
 - [Running the app](#running-the-app)
 - [Available commands](#available-commands)
+- [CLI](#cli)
 - [Directory structure](#directory-structure)
 - [Laravel → Horrra mapping](#laravel--horrra-mapping)
 - [Routing](#routing)
@@ -48,6 +49,8 @@ one codebase, two runtimes.
   follow the Laravel flow: *route → middleware → controller → model → view*.
 - **Laravel-style database workflow.** Schema builder, migration batches with batch
   rollback, and idempotent seeder classes.
+- **Optional Artisan-like CLI.** `horrra run`, `horrra migrate`, `horrra seed` — or just
+  keep using `bun run`.
 - **One codebase, two runtimes.** Develop with `bun:sqlite` and an in-memory queue; deploy to
   Cloudflare Workers with **D1** and **Cloudflare Queues** — controllers and models stay
   untouched.
@@ -95,9 +98,22 @@ cp .env.example .env
 
 # 4. start the app
 bun run dev
+
+# 5. optional: register the `horrra` CLI globally
+bun link
 ```
 
 Open <http://localhost:3000>.
+
+After `bun link`, the same commands are available without `bun run`:
+
+```bash
+horrra run        # = bun run dev
+horrra migrate
+horrra test
+```
+
+`~/.bun/bin` must be on your `PATH` for the linked binary to be found.
 
 On first boot Horrra creates `storage/database.sqlite` and applies every pending migration
 (`APP_AUTO_MIGRATE=1` by default outside production).
@@ -143,6 +159,9 @@ curl -X POST http://localhost:3000/api/users \
 
 ## Available commands
 
+`bun run <script>` is Bun's script runner and always works (CI uses it). Every command
+below is also available as `horrra <command>` once you run `bun link` — see [CLI](#cli).
+
 | Command | Purpose |
 | --- | --- |
 | `bun run dev` | Dev server with watch |
@@ -162,8 +181,40 @@ curl -X POST http://localhost:3000/api/users \
 | `bun test` | Run all tests |
 | `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
-| `bun run deploy` | `build:views` + `wrangler deploy` |
+| `bun run deploy` | `bun run build` + `wrangler deploy` |
 | `bun run preview` | Local Workers simulation with D1 and Queues |
+
+## CLI
+
+`bun run <script>` has no setup cost and is what CI uses. If you want a more
+Laravel/Artisan-like workflow, link the bundled `horrra` binary once:
+
+```bash
+bun link          # or: bun run link
+horrra --version  # horrra 0.3.0
+horrra --help
+```
+
+The CLI is a thin wrapper around package.json scripts — no magic, no hidden build steps:
+
+```bash
+horrra run                        # bun run dev
+horrra serve                      # bun run start
+horrra migrate                    # apply pending migrations
+horrra migrate:status
+horrra migrate:rollback --step=2
+horrra migrate:refresh
+horrra seed --class=UserSeeder
+horrra test
+horrra typecheck
+```
+
+Aliases: `run` = `dev`, `serve` = `start`. Any other package.json script can be invoked
+directly too (`horrra test:watch`, `horrra cf-typegen`, `horrra deploy`).
+
+Why keep both? Linking is opt-in and machine-specific, while `bun run` works in any
+checkout and in CI without a global install. `horrra <command>` simply spawns
+`bun run <script>` in the current project directory and forwards stdio and the exit code.
 
 ## Directory structure
 
@@ -197,6 +248,7 @@ database/migrations/index.ts    # auto-generated registry (do not edit)
 database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
 resources/views/                # layouts, partials, home, users, errors
 routes/web.ts · routes/api.ts
+bin/horrra.ts                   # CLI: horrra run, horrra migrate, ...
 scripts/                        # build-views, build-migrations, migrate, seed
 src/server.ts                   # Bun entry point
 src/worker.ts                   # Cloudflare Workers entry point
@@ -214,16 +266,19 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `app/Models/User.php` | `app/Models/User.ts` |
 | `DB::table(...)` | `Database.raw(...)` |
 | `Schema::create(...)` | `schema.create(...)` (Schema builder) |
-| `php artisan migrate` | `bun run migrate` |
-| `php artisan migrate:rollback` | `bun run migrate:rollback` (last batch) |
-| `php artisan migrate:refresh` | `bun run migrate:refresh` |
-| `php artisan db:seed` | `bun run seed` |
-| `php artisan db:seed --class=X` | `bun run seed --class=X` |
+| `php artisan migrate` | `horrra migrate` |
+| `php artisan migrate:rollback` | `horrra migrate:rollback` (last batch) |
+| `php artisan migrate:refresh` | `horrra migrate:refresh` |
+| `php artisan db:seed` | `horrra seed` |
+| `php artisan db:seed --class=X` | `horrra seed --class=X` |
 | `DatabaseSeeder` | `database/seeders/DatabaseSeeder.ts` |
 | `resources/views/*.blade.php` | `resources/views/*.eta` |
 | `Queue::push(...)` | `Queue.dispatch(...)` |
-| `php artisan serve` | `bun run dev` |
-| `php artisan test` | `bun test` |
+| `php artisan serve` | `horrra serve` |
+| `php artisan test` | `horrra test` |
+
+`bun run <script>` is equivalent to every `horrra` command above when you prefer not to
+link the CLI.
 
 ## Routing
 
@@ -592,7 +647,7 @@ test("creates a user", async () => {
 ```
 
 ```bash
-bun test               # everything (60 tests)
+bun test               # everything (64 tests)
 bun test tests/http    # HTTP e2e only
 bun run test:watch
 ```
@@ -601,8 +656,8 @@ Current coverage: web/HTML routes, 404 HTML and JSON, 401 auth, 422 validation,
 user CRUD, posts with author relation, raw JOIN queries, models
 (CRUD/pagination/fillable), Schema builder (DDL generation + real tables), migrator
 (idempotency/status/batches/rollback by batch/step/reset/refresh/legacy upgrade),
-seeders (idempotency/ordering), queue (dispatch/drain/failure/ack-retry), and the
-view engine.
+seeders (idempotency/ordering), queue (dispatch/drain/failure/ack-retry), the view
+engine, and the `horrra` CLI (help/version/unknown command/script forwarding).
 
 ## Deploying to Cloudflare
 
@@ -658,7 +713,9 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] Queues (in-memory and Cloudflare Queues)
 - [x] Eta templates with layouts and partials
 - [x] HTTP/model/migration/seeder/queue/view tests
-- [ ] `horrra` CLI (`horrra new`, `horrra make:model`, `horrra make:controller`)
+- [x] `horrra` CLI runners (`horrra run`, `horrra migrate`, `horrra seed`, ...)
+- [ ] `horrra make:*` generators (model, controller, migration, seeder)
+- [ ] Project scaffolder (`horrra new`)
 - [ ] Publish the core package to npm
 - [ ] Session/JWT auth and rate limiting
 - [ ] Portable `Database.transaction()` (D1 `batch`)
