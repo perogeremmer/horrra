@@ -1,4 +1,5 @@
 import { createMiddleware } from "hono/factory";
+import { Log } from "../../Support/logger";
 import type { AppEnv } from "../context";
 
 export interface LoggerOptions {
@@ -20,7 +21,11 @@ export const requestLogger = (options: LoggerOptions = {}) =>
     const duration = (performance.now() - started).toFixed(1);
     const requestId = c.get("requestId") ?? "-";
     const status = c.res?.status ?? 0;
-    console.log(
-      `[http] ${c.req.method} ${c.req.path} ${status} ${duration}ms req=${requestId}`,
-    );
+    Log.info(`${c.req.method} ${c.req.path} ${status} ${duration}ms`, {
+      method: c.req.method,
+      path: c.req.path,
+      status,
+      durationMs: Number(duration),
+      requestId,
+    });
   });

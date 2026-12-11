@@ -37,10 +37,15 @@ export interface AppConfig {
   mailDriver: "log" | "resend";
   mailFrom: string;
   resendApiKey: string;
+  appKey: string;
+  locale: string;
+  fallbackLocale: string;
+  logChannel: "console" | "json";
 }
 
 /** Dipakai untuk mendeteksi secret default yang tidak aman di production. */
 export const DEFAULT_JWT_SECRET = "dev-jwt-secret-change-me-before-production";
+export const DEFAULT_APP_KEY = "dev-app-key-change-me-before-production";
 
 const SESSION_DRIVERS: SessionDriverName[] = ["database", "memory", "file", "cache"];
 const UPLOAD_KINDS: UploadKind[] = ["image", "pdf"];
@@ -91,10 +96,14 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     rawEnv === "production" || rawEnv === "test" ? rawEnv : "development";
 
   const jwtSecret = get("APP_JWT_SECRET", DEFAULT_JWT_SECRET);
+  const appKey = get("APP_KEY", DEFAULT_APP_KEY);
   if (appEnv === "production" && jwtSecret === DEFAULT_JWT_SECRET) {
     throw new Error(
       "APP_JWT_SECRET wajib diatur di production. Buat dengan: openssl rand -base64 48",
     );
+  }
+  if (appEnv === "production" && appKey === DEFAULT_APP_KEY) {
+    throw new Error("APP_KEY wajib diatur di production. Buat dengan: openssl rand -base64 32");
   }
 
   return {
@@ -122,5 +131,9 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     mailDriver: get("MAIL_DRIVER", "log") === "resend" ? "resend" : "log",
     mailFrom: get("MAIL_FROM", "no-reply@horrra.local"),
     resendApiKey: get("RESEND_API_KEY", ""),
+    appKey,
+    locale: get("APP_LOCALE", "en"),
+    fallbackLocale: get("APP_FALLBACK_LOCALE", "en"),
+    logChannel: get("LOG_CHANNEL", "console") === "json" ? "json" : "console",
   };
 }

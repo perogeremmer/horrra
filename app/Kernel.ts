@@ -4,6 +4,9 @@ import type { AppEnv, AppHono } from "./Http/context";
 import { Database } from "./Database/Database";
 import { Cache } from "./Cache/Cache";
 import { Mail } from "./Mail/Mail";
+import { Crypt } from "./Support/Crypt";
+import { Lang } from "./Support/lang";
+import { Log } from "./Support/logger";
 import { Queue } from "./Queue/Queue";
 import { registerMiddleware } from "./Http/Middleware";
 import { registerWebRoutes } from "../routes/web";
@@ -20,6 +23,9 @@ export function createApp(container: AppContainer): AppHono {
   Queue.use(container.queue);
   Cache.use(container.cache);
   Mail.use(container.mail);
+  Crypt.use(container.config.appKey);
+  Lang.use(container.config.locale, container.config.fallbackLocale);
+  Log.use(container.log);
 
   const app = new Hono<AppEnv>();
 

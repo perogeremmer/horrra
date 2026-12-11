@@ -2,6 +2,7 @@ import { Database } from "../Database/Database";
 import type { Row } from "../Database/types";
 import { randomToken } from "../Support/encoding";
 import { runJob } from "./Jobs";
+import { Log } from "../Support/logger";
 
 export interface FailedJobRow extends Row {
   id: number;
@@ -59,7 +60,7 @@ export const failedJobs = {
 
       return typeof result.lastInsertId === "number" ? result.lastInsertId : null;
     } catch (error) {
-      console.error("[queue] gagal mencatat failed job", error);
+      Log.error("gagal mencatat failed job", { error: String(error) });
       return null;
     }
   },

@@ -48,6 +48,7 @@ One codebase, two runtimes.
 - [Queues & jobs](#queues--jobs)
 - [Scheduled tasks](#scheduled-tasks)
 - [Mail and notifications](#mail-and-notifications)
+- [Encryption, localization, and logging](#encryption-localization-and-logging)
 - [Testing](#testing)
 - [Deploying to Cloudflare](#deploying-to-cloudflare)
 - [Configuration](#configuration)
@@ -421,6 +422,7 @@ app/
     cookies.ts · redirect.ts    # cookie and redirect helpers
     Controllers/                # Home, User, Post, Job, Health + base Controller
     Middleware/                 # auth, logger, requestId, error & 404 handler
+  Lang/                         # translation catalogs (en, id)
   Mail/                         # Mail facade with log, Resend, memory drivers
   Notifications/                # Notification base, Notifier, mail + database channels
   Models/
@@ -488,6 +490,9 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `$user->notify(new Welcome())` | `notifier.send(user, new WelcomeNotification())` |
 | `php artisan queue:failed` | `bun run queue:failed` |
 | `php artisan queue:retry all` | `bun run queue:retry --all` |
+| `Crypt::encrypt($value)` | `Crypt.encrypt(value)` |
+| `__('auth.failed')` | `t("auth.failed")` |
+| `Log::info('msg', [...])` | `Log.info("msg", { ... })` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -529,7 +534,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Laravel | Horrra | Notes |
 | --- | --- | --- |
 | Password hashing | yes | PBKDF2-SHA256, legacy sha256 still verifies |
-| Encryption (`Crypt`) | no | backlog item 10 |
+| Encryption (`Crypt`) | yes | AES-256-GCM over `APP_KEY`, `v1.<iv>.<ciphertext>` |
 | Session auth | yes | database, file, memory, and cache drivers |
 | JWT | yes | HS256/384/512 |
 | Guards and providers | no | two fixed middlewares instead |
@@ -566,7 +571,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Layouts and partials | yes | |
 | Components and slots | partial | includes only |
 | View composers and shared data | partial | `render()` injects app name and env |
-| Localization | no | backlog item 10 |
+| Localization | yes | `app/Lang` catalogs, `t()` with `:params`, fallback locale |
 | Asset pipeline (Vite) | no | |
 
 ### Storage, cache, sessions
@@ -605,7 +610,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Project scaffolding | yes | `bun create` plus `bun run scaffold` |
 | Env based config | yes | |
 | Config caching | no | |
-| Log channels | partial | console logging plus request logger |
+| Log channels | yes | `console`, `json`, and `memory` through the `Log` facade |
 | Debug tooling (Telescope-like) | no | stack traces in debug mode only |
 | HTTP tests | yes | 211 tests through `app.request()` |
 | Factories in tests | yes | `database/factories` |
@@ -1394,6 +1399,56 @@ export class WelcomeNotification extends Notification {
 - The seeded queue job `send-welcome-email` now renders `emails/welcome.eta` and sends it
   through `Mail` instead of logging.
 
+## Encryption, localization, and logging
+
+### Encryption
+
+`Crypt` wraps AES-256-GCM with a key derived from `APP_KEY`, so it works on Bun and Workers:
+
+```ts
+import { Crypt } from "../app/Support/Crypt";
+
+const token = await Crypt.encrypt({ userId: 7 });
+const data = await Crypt.decrypt<{ userId: number }>(token);
+```
+
+- Payload format is `v1.<iv>.<ciphertext>` with a fresh IV per call.
+- Tampering, a wrong key, or a changed AAD (`{ context: "user:7" }`) throws `CryptError`
+  instead of returning garbage.
+- Production refuses to boot while `APP_KEY` is still the development default.
+
+### Localization
+
+```ts
+import { Lang, t } from "../app/Support/lang";
+
+Lang.use("id", "en");
+t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
+```
+
+- Catalogs live in `app/Lang/{en,id}.ts` as flat key/value maps with `:param` placeholders.
+- A missing key falls back to `APP_FALLBACK_LOCALE`, then to the key itself, so a typo is
+  visible instead of blank.
+- `APP_LOCALE` and `APP_FALLBACK_LOCALE` pick the defaults, and every view receives `it.t`.
+
+### Logging
+
+```ts
+import { Log } from "../app/Support/logger";
+
+Log.info("user login", { userId: 7 });
+Log.error("pembayaran gagal", { orderId: 12 });
+```
+
+| Channel | Use |
+| --- | --- |
+| `console` (default) | human readable lines, `LOG_CHANNEL=console` |
+| `json` | one JSON object per line for collectors, `LOG_CHANNEL=json` |
+| `memory` | tests, keeps entries for assertions |
+
+The request logger, session save failures, queue retries, failed job recording, scheduler
+failures, and the log mail driver all report through this facade.
+
 ## Testing
 
 Tests use in-memory SQLite, an in-memory queue, and memory storage, with no server needed
@@ -1472,6 +1527,7 @@ bunx wrangler r2 bucket create horrra-uploads
 bunx wrangler secret put APP_API_TOKEN
 bunx wrangler secret put APP_JWT_SECRET   # production refuses to boot without a real value
 bunx wrangler secret put RESEND_API_KEY   # only when MAIL_DRIVER=resend
+bunx wrangler secret put APP_KEY          # encryption key, production refuses the default
 
 # 6. deploy
 bun run deploy
@@ -1519,6 +1575,10 @@ Notes:
 | `RESEND_API_KEY` | unset | Required when `MAIL_DRIVER=resend` |
 | `QUEUE_MAX_ATTEMPTS` | `3` | Attempts before a job lands in `failed_jobs` |
 | `QUEUE_BACKOFF` | `5` | Base delay in seconds between attempts |
+| `APP_KEY` | dev default | AES-256-GCM key; production refuses the default |
+| `APP_LOCALE` | `en` | Active translation locale |
+| `APP_FALLBACK_LOCALE` | `en` | Locale used when a key is missing |
+| `LOG_CHANNEL` | `console` | `console` or `json` |
 | `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
 | `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 
@@ -1560,7 +1620,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 7. Model factories for tests
 - [x] 8. Mail and notification drivers with templates
 - [x] 9. Failed jobs, retry, and backoff
-- [ ] 10. Encryption (`Crypt`), localization, log channels
+- [x] 10. Encryption (`Crypt`), localization, log channels
 
 ## Contributing
 

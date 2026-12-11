@@ -19,6 +19,7 @@ import { kvCacheStore, type KvNamespaceLike } from "../app/Cache/adapters";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import type { CacheStore } from "../app/Cache/types";
 import { createMailDriver } from "../app/Mail/factory";
+import { ConsoleLogChannel, JsonLogChannel } from "../app/Support/logger";
 import type { SessionStore } from "../app/Session/types";
 import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2StorageDriver";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
@@ -116,6 +117,7 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
   const rateLimitStore = new DatabaseRateLimitStore();
   const cache = createCache(env, config);
   const mail = createMailDriver(config);
+  const log = config.logChannel === "json" ? new JsonLogChannel() : new ConsoleLogChannel();
   const app = createApp({
     config,
     db,
@@ -125,6 +127,7 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
     rateLimitStore,
     cache,
     mail,
+    log,
   });
   return { app, db, queueMaxAttempts: config.queueMaxAttempts };
 }

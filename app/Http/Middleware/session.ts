@@ -2,6 +2,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
 import { Session } from "../../Session/Session";
+import { Log } from "../../Support/logger";
 import type { AppEnv } from "../context";
 
 /**
@@ -30,7 +31,7 @@ export const session = (container: AppContainer) =>
     try {
       await current.save();
     } catch (error) {
-      console.error("[session] gagal menyimpan session", error);
+      Log.error("session gagal disimpan", { error: String(error) });
     }
 
     const secure = config.env === "production";

@@ -1,5 +1,6 @@
 import { runJob } from "./Jobs";
 import { failedJobs } from "./FailedJobs";
+import { Log } from "../Support/logger";
 import type { MessageBatchLike } from "./types";
 
 export interface ConsumeResult {
@@ -47,14 +48,24 @@ export async function consumeQueueBatch(
         result.acked += 1;
 
         if (!options.silent) {
-          console.error(`[queue] failed ${message.body.name} (id=${message.id})`, error);
+          Log.error("job gagal setelah semua percobaan", {
+            job: message.body.name,
+            messageId: message.id,
+            attempts,
+            error: String(error),
+          });
         }
       } else {
         message.retry();
         result.retried += 1;
 
         if (!options.silent) {
-          console.error(`[queue] retry ${message.body.name} (id=${message.id})`, error);
+          Log.warn("job akan dicoba ulang", {
+            job: message.body.name,
+            messageId: message.id,
+            attempts,
+            error: String(error),
+          });
         }
       }
     }

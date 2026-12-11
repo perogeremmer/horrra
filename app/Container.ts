@@ -6,6 +6,7 @@ import type { StorageDriver } from "./Storage/types";
 import type { RateLimitStore } from "./RateLimit/types";
 import type { CacheStore } from "./Cache/types";
 import type { MailDriver } from "./Mail/types";
+import type { LogChannel } from "./Support/logger";
 
 /**
  * Dependency container yang disuntikkan ke app.
@@ -21,4 +22,5 @@ export interface AppContainer {
   rateLimitStore: RateLimitStore;
   cache: CacheStore;
   mail: MailDriver;
+  log: LogChannel;
 }
