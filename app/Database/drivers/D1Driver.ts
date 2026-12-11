@@ -1,6 +1,7 @@
 import {
   normalizeParams,
   splitStatements,
+  type BatchStatement,
   type DatabaseDriver,
   type DriverResult,
   type Row,
@@ -56,6 +57,24 @@ export class D1Driver implements DatabaseDriver {
       lastInsertId: result.meta?.last_row_id ?? null,
       changes: result.meta?.changes ?? 0,
     };
+  }
+
+  /**
+   * Transaksi D1: `batch()` menjalankan semua statement dalam satu transaksi
+   * implisit. Gagal di statement mana pun berarti seluruh batch dibatalkan.
+   */
+  async batch(statements: BatchStatement[]): Promise<DriverResult[]> {
+    if (statements.length === 0) return [];
+
+    const prepared = statements.map((statement) =>
+      this.db.prepare(statement.sql).bind(...normalizeParams(statement.params ?? [])),
+    );
+    const results = await this.db.batch(prepared);
+
+    return results.map((result) => ({
+      lastInsertId: result.meta?.last_row_id ?? null,
+      changes: result.meta?.changes ?? 0,
+    }));
   }
 
   async exec(sql: string): Promise<void> {

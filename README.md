@@ -363,7 +363,8 @@ app/
   Container.ts                  # dependency container (config, db, queue)
   Kernel.ts                     # createApp(): middleware → routes
   Database/
-    Database.ts                 # facade: Database.raw / execute / first
+    Database.ts                 # facade: Database.raw / execute / transaction
+    Transaction.ts              # portable batch transaction (SQLite + D1)
     Migrator.ts                 # migrate, status, rollback, reset, refresh
     types.ts                    # database driver contract
     drivers/BunSqliteDriver.ts  # bun:sqlite (dev, CLI, tests)
@@ -409,6 +410,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `app/Http/Controllers` | `app/Http/Controllers/` |
 | `app/Models/User.php` | `app/Models/User.ts` |
 | `DB::table(...)` | `Database.raw(...)` |
+| `DB::transaction(fn)` | `Database.transaction((tx) => tx.execute(...))` |
 | `Schema::create(...)` | `schema.create(...)` (Schema builder) |
 | `php artisan migrate` | `horrra migrate` |
 | `php artisan migrate:rollback` | `horrra migrate:rollback` (last batch) |
@@ -682,6 +684,30 @@ Through a model:
 const rows = await User.raw("SELECT COUNT(*) AS total FROM users");
 const users = await User.withPostCounts(); // JOIN users → posts
 ```
+
+### Transactions
+
+D1 has no interactive transactions, so a portable transaction has to be a batch
+of statements. Horrra makes that the only form, which means the same code is atomic on
+`bun:sqlite` (`BEGIN` / `COMMIT` / `ROLLBACK`) and on D1 (`batch()`):
+
+```ts
+const results = await Database.transaction((tx) => {
+  tx.execute("UPDATE accounts SET balance = balance - ? WHERE id = ?", [100, 1]);
+  tx.execute("UPDATE accounts SET balance = balance + ? WHERE id = ?", [100, 2]);
+});
+// results: DriverResult[], one per queued statement, in order
+```
+
+Rules that keep it portable:
+
+- The callback only queues work with `tx.execute(sql, params)` (`tx.run` is an alias).
+  Results arrive after the batch runs, so nothing is awaited inside the callback.
+- Reading inside the callback is rejected: `tx.query()`, `Database.raw()`,
+  `Database.execute()`, `Database.first()`, and model helpers all throw a
+  `TransactionError` while a transaction is open. Read before or after it.
+- One failing statement rolls the whole batch back on both runtimes.
+- Transactions do not nest.
 
 ### Migrations
 
@@ -991,7 +1017,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] JWT auth, PBKDF2 password hashing, and cookie sessions
 - [x] File uploads (image + PDF) with local and R2 drivers
 - [ ] Rate limiting
-- [ ] Portable `Database.transaction()` (D1 `batch`)
+- [x] Portable `Database.transaction()` (D1 `batch`)
 - [ ] Cron Trigger (`scheduled()`) for scheduled jobs
 
 ## Contributing
