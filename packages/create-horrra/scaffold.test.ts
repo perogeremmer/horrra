@@ -9,10 +9,10 @@ import {
   resolveTemplate,
   ScaffoldError,
   versionFromSpec,
-} from "../packages/create-horrra/scaffold";
+} from "./scaffold";
 
-const ROOT = join(import.meta.dir, "..");
-const CLI = join(ROOT, "packages", "create-horrra", "index.ts");
+const ROOT = join(import.meta.dir, "..", "..");
+const CLI = join(import.meta.dir, "index.ts");
 
 let workdir: string;
 let template: string;
@@ -195,7 +195,7 @@ describe("create-horrra CLI", () => {
   test("--version and --help", async () => {
     const version = await runCli(["--version"]);
     const pkg = JSON.parse(
-      await readFile(join(ROOT, "packages", "create-horrra", "package.json"), "utf8"),
+      await readFile(join(import.meta.dir, "package.json"), "utf8"),
     ) as { version: string };
     expect(version.code).toBe(0);
     expect(version.stdout.trim()).toBe(`create-horrra ${pkg.version}`);
