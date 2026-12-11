@@ -36,6 +36,13 @@ export function defaultTasks(): ScheduledTask[] {
   ];
 }
 
-export function createScheduler(tasks: ScheduledTask[] = defaultTasks()): Scheduler {
-  return new Scheduler().registerAll(tasks);
+export interface CreateSchedulerOptions {
+  lockTtlSeconds?: number;
+}
+
+export function createScheduler(
+  tasks: ScheduledTask[] = defaultTasks(),
+  options: CreateSchedulerOptions = {},
+): Scheduler {
+  return new Scheduler({ lockTtlSeconds: options.lockTtlSeconds }).registerAll(tasks);
 }

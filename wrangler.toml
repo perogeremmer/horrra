@@ -38,6 +38,7 @@ CORS_ORIGINS = "https://your-app.example.com"
 CORS_CREDENTIALS = "false"
 SECURITY_HEADERS = "1"
 MAX_BODY_BYTES = "1048576"
+SCHEDULER_LOCK_TTL = "300"
 QUEUE_MAX_ATTEMPTS = "3"
 QUEUE_BACKOFF = "5"
 # Set it with: wrangler secret put APP_KEY

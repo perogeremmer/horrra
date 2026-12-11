@@ -25,7 +25,7 @@ import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2Sto
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import type { StorageDriver } from "../app/Storage/types";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
-import { createScheduler } from "../app/Scheduler/tasks";
+import { createScheduler, defaultTasks } from "../app/Scheduler/tasks";
 import type { Scheduler } from "../app/Scheduler/Scheduler";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
@@ -57,10 +57,13 @@ interface Instance {
   app: AppHono;
   db: D1Driver;
   queueMaxAttempts: number;
+  scheduler: Scheduler;
 }
 
 /** One scheduler per isolate; the tasks use the Database from the bootstrap. */
-const scheduler: Scheduler = createScheduler();
+const scheduler: Scheduler = createScheduler(defaultTasks(), {
+  lockTtlSeconds: 300,
+});
 
 export interface ScheduledControllerLike {
   cron: string;
@@ -112,6 +115,9 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
     }
   }
 
+  const scheduler = createScheduler(defaultTasks(), {
+    lockTtlSeconds: config.schedulerLockTtlSeconds,
+  });
   const sessionStore = createSessionStore(env, config);
   const storage = createStorage(env);
   const rateLimitStore = new DatabaseRateLimitStore();
@@ -129,7 +135,7 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
     mail,
     log,
   });
-  return { app, db, queueMaxAttempts: config.queueMaxAttempts };
+  return { app, db, queueMaxAttempts: config.queueMaxAttempts, scheduler };
 }
 
 function bootstrap(env: WorkerEnv): Promise<Instance> {
@@ -174,7 +180,7 @@ export default {
     env: WorkerEnv,
     ctx: ExecutionContextLike,
   ): Promise<void> {
-    await bootstrap(env);
+    const { scheduler } = await bootstrap(env);
 
     const run = scheduler.run(controller.cron);
     ctx.waitUntil(run);

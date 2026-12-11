@@ -1256,7 +1256,8 @@ crons = ["0 * * * *", "*/15 * * * *"]
 
 - `src/worker.ts` exports `scheduled(controller, env, ctx)`. Cloudflare passes the configured expression in `controller.cron`, and only the tasks registered for that expression run.
 - Horrra does not parse cron itself: the runtime already decided when to fire, so the task list only has to reuse the same strings.
-- Failures are isolated and reported: one failing task does not stop the rest, and the result lists `ok`, `durationMs`, and `error` per task.
+- **No double runs.** Every task takes a lock in `scheduler_locks` before running, so two isolates that fire the same cron cannot execute it twice. An expired lock can be taken over, which covers a worker that died mid task. Mark a task with `overlap: true` if concurrent runs are fine.
+- Failures are isolated and reported: one failing task does not stop the rest, and the result lists `ok`, `skipped`, `durationMs`, and `error` per task. A failing task still releases its lock.
 - `bun run schedule` (or `horrra schedule`) runs the registry now, all tasks by default:
   `bun run schedule --cron="0 * * * *"`. `wrangler dev` does not fire cron triggers, so use this locally.
 - Add your own task by registering it in `app/Scheduler/tasks.ts`; the only contract is `{ name, cron, run() }`.
@@ -1509,6 +1510,7 @@ Notes:
 | `CORS_MAX_AGE` | `600` | Preflight cache in seconds |
 | `SECURITY_HEADERS` | `true` | nosniff, frame deny, referrer policy, CSP, HSTS |
 | `MAX_BODY_BYTES` | `1048576` | Largest accepted JSON or form body |
+| `SCHEDULER_LOCK_TTL` | `300` | Seconds a scheduled task may hold its lock |
 
 Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 `wrangler secret` for sensitive values.
