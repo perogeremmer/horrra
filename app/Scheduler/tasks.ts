@@ -1,6 +1,7 @@
 import { Scheduler, type ScheduledTask } from "./Scheduler";
 import { DatabaseSessionStore } from "../Session/drivers/DatabaseSessionStore";
 import { DatabaseRateLimitStore } from "../RateLimit/drivers/DatabaseRateLimitStore";
+import { refreshTokens } from "../Auth/RefreshTokens";
 
 /**
  * Default tasks. Their cron expressions must match the ones in
@@ -14,6 +15,14 @@ export function defaultTasks(): ScheduledTask[] {
       async run() {
         const removed = await new DatabaseSessionStore().prune();
         console.log(`[cron] sessions.prune: ${removed} expired sessions deleted`);
+      },
+    },
+    {
+      name: "refresh_tokens.prune",
+      cron: "0 * * * *",
+      async run() {
+        const removed = await refreshTokens.prune();
+        console.log(`[cron] refresh_tokens.prune: ${removed} expired or revoked tokens deleted`);
       },
     },
     {

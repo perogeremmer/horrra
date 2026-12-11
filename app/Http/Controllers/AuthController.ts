@@ -2,8 +2,15 @@ import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest } from "../FormRequest";
 import { HttpError } from "../../Support/HttpError";
+import { randomToken } from "../../Support/encoding";
 import { hashPassword, needsRehash, verifyPassword } from "../../Support/hash";
 import { signJwt } from "../../Support/jwt";
+import {
+  refreshTokens,
+  RefreshTokenError,
+  type IssuedRefreshToken,
+} from "../../Auth/RefreshTokens";
+import { clientIp } from "../Middleware/rateLimit";
 import { User, publicUser, type UserRow } from "../../Models/User";
 import type { Session } from "../../Session/Session";
 import type { AppContext, AuthUser } from "../context";
@@ -26,10 +33,32 @@ const loginSchema = z.object({
 const registerRequest = formRequest(registerSchema, "Invalid registration data");
 const loginRequest = formRequest(loginSchema, "Invalid login data");
 
+const refreshSchema = z.object({
+  refresh_token: z.string().min(10, "refresh_token is required").max(200),
+});
+
+const logoutSchema = z.object({
+  refresh_token: z.string().min(10).max(200).optional(),
+  all: z.coerce.boolean().optional(),
+});
+
+const refreshRequest = formRequest(refreshSchema, "Invalid refresh request");
+const logoutRequest = formRequest(logoutSchema, "Invalid logout request");
+
 export interface IssuedToken {
   token: string;
   token_type: "Bearer";
   expires_in: number;
+  refresh_token: string;
+  refresh_expires_in: number;
+}
+
+function unauthorizedRefresh(error: unknown): HttpError {
+  if (error instanceof RefreshTokenError) {
+    return new HttpError(401, error.message, { code: `refresh_token_${error.reason}` });
+  }
+
+  return HttpError.unauthorized("Invalid refresh token");
 }
 
 /**
@@ -56,7 +85,10 @@ export class AuthController extends Controller {
 
     this.attachSession(c.get("session"), user);
 
-    return c.json({ data: { user: publicUser(user), ...(await this.issueToken(user)) } }, 201);
+    return c.json(
+      { data: { user: publicUser(user), ...(await this.issueToken(user, c)) } },
+      201,
+    );
   };
 
   /** POST /api/auth/login */
@@ -76,7 +108,28 @@ export class AuthController extends Controller {
     // New session id after login (prevents session fixation).
     this.attachSession(c.get("session"), user);
 
-    return c.json({ data: { user: publicUser(user), ...(await this.issueToken(user)) } });
+    return c.json({ data: { user: publicUser(user), ...(await this.issueToken(user, c)) } });
+  };
+
+  /** POST /api/auth/refresh: rotate the refresh token and issue a new pair. */
+  refresh = async (c: AppContext) => {
+    const { refresh_token: token } = await refreshRequest.validate(c);
+
+    let rotated: { user_id: number; token: IssuedRefreshToken };
+    try {
+      rotated = await refreshTokens.rotate(token, this.#refreshMeta(c));
+    } catch (error) {
+      throw unauthorizedRefresh(error);
+    }
+
+    const user = await User.find<UserRow>(rotated.user_id);
+    if (!user) throw HttpError.unauthorized("The user of this token no longer exists");
+
+    this.attachSession(c.get("session"), user);
+
+    return c.json({
+      data: { user: publicUser(user), ...(await this.issueToken(user, c, rotated.token)) },
+    });
   };
 
   /** GET /api/auth/me */
@@ -92,14 +145,22 @@ export class AuthController extends Controller {
     });
   };
 
-  /** POST /api/auth/logout */
+  /** POST /api/auth/logout: revoke refresh tokens and invalidate the session. */
   logout = async (c: AppContext) => {
     const auth: AuthUser | undefined = c.get("user");
+    const body = await logoutRequest.validateOptional(c);
+
+    let revoked = 0;
+    if (body?.all === true && auth) {
+      revoked = await refreshTokens.revokeAllForUser(auth.id);
+    } else if (body?.refresh_token) {
+      revoked = (await refreshTokens.revoke(body.refresh_token)) ? 1 : 0;
+    }
 
     // Drop the session data and the old id; the middleware sends the empty cookie.
     c.get("session")?.invalidate();
 
-    return c.json({ data: { logged_out: true, user_id: auth?.id ?? null } });
+    return c.json({ data: { logged_out: true, user_id: auth?.id ?? null, revoked } });
   };
 
   /** Store the user in the session (login/registration). */
@@ -109,11 +170,26 @@ export class AuthController extends Controller {
     session.set("user_id", user.id);
   }
 
-  /** Issue a JWT for the user (used by register/login). */
-  private async issueToken(user: UserRow): Promise<IssuedToken> {
+  #refreshMeta(c: AppContext) {
+    return { userAgent: c.req.header("user-agent"), ip: clientIp(c) };
+  }
+
+  /** Issue an access token plus a rotating refresh token. */
+  private async issueToken(
+    user: UserRow,
+    c: AppContext,
+    existingRefresh?: IssuedRefreshToken,
+  ): Promise<IssuedToken> {
     const { config } = this.container;
     const token = await signJwt(
-      { sub: String(user.id), email: user.email, name: user.name, role: user.role },
+      {
+        sub: String(user.id),
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        // Unique per issue, so a refresh never returns the same string.
+        jti: randomToken(9),
+      },
       {
         secret: config.jwtSecret,
         issuer: config.jwtIssuer,
@@ -121,6 +197,14 @@ export class AuthController extends Controller {
       },
     );
 
-    return { token, token_type: "Bearer", expires_in: config.jwtTtlSeconds };
+    const refresh = existingRefresh ?? (await refreshTokens.issue(user.id, this.#refreshMeta(c)));
+
+    return {
+      token,
+      token_type: "Bearer",
+      expires_in: config.jwtTtlSeconds,
+      refresh_token: refresh.token,
+      refresh_expires_in: refresh.ttlSeconds,
+    };
   }
 }

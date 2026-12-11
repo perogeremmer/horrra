@@ -64,6 +64,23 @@ export class FormRequest<TSchema extends z.ZodTypeAny> {
     return parsed.data;
   }
 
+  /**
+   * Validate a body that may be absent (for example an optional logout
+   * payload). An empty body returns null instead of failing.
+   */
+  async validateOptional(c: AppContext): Promise<z.infer<TSchema> | null> {
+    const payload = await c.req.json().catch(() => null);
+    if (payload === null || payload === undefined) return null;
+
+    const parsed = this.schema.safeParse(payload);
+
+    if (!parsed.success) {
+      throw new ValidationError(issuesToFields(parsed.error.issues), this.message);
+    }
+
+    return parsed.data;
+  }
+
   /** Validate the query string (all values are strings, so use `z.coerce`). */
   async validateQuery(c: AppContext): Promise<z.infer<TSchema>> {
     const parsed = this.schema.safeParse(c.req.query());

@@ -31,6 +31,7 @@ export interface AppConfig {
   jwtSecret: string;
   jwtIssuer: string;
   jwtTtlSeconds: number;
+  refreshTtlSeconds: number;
   sessionCookie: string;
   sessionTtlSeconds: number;
   sessionDriver: SessionDriverName;
@@ -40,6 +41,9 @@ export interface AppConfig {
   uploadAllowed: UploadKind[];
   rateLimitMax: number;
   rateLimitWindow: number;
+  rateLimitAuth: number;
+  rateLimitRefresh: number;
+  rateLimitUpload: number;
   cachePrefix: string;
   mailDriver: "log" | "resend";
   mailFrom: string;
@@ -154,7 +158,8 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     queueBackoffSeconds: asInt(get("QUEUE_BACKOFF"), 5),
     jwtSecret,
     jwtIssuer: get("APP_JWT_ISSUER", "horrra"),
-    jwtTtlSeconds: asInt(get("APP_JWT_TTL"), 3600),
+    jwtTtlSeconds: asInt(get("APP_JWT_TTL"), 900),
+    refreshTtlSeconds: asInt(get("REFRESH_TTL"), 60 * 60 * 24 * 30),
     sessionCookie: get("SESSION_COOKIE", "horrra_session"),
     sessionTtlSeconds: asInt(get("SESSION_TTL"), 7200),
     sessionDriver: asSessionDriver(get("SESSION_DRIVER"), "database"),
@@ -164,6 +169,9 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     uploadAllowed: asUploadKinds(get("UPLOAD_ALLOWED"), ["image", "pdf"]),
     rateLimitMax: asInt(get("RATE_LIMIT_MAX"), 60),
     rateLimitWindow: asInt(get("RATE_LIMIT_WINDOW"), 60),
+    rateLimitAuth: asInt(get("RATE_LIMIT_AUTH"), 10),
+    rateLimitRefresh: asInt(get("RATE_LIMIT_REFRESH"), 30),
+    rateLimitUpload: asInt(get("RATE_LIMIT_UPLOAD"), 30),
     cachePrefix: get("CACHE_PREFIX", "horrra:cache:"),
     mailDriver: get("MAIL_DRIVER", "log") === "resend" ? "resend" : "log",
     mailFrom: get("MAIL_FROM", "no-reply@horrra.local"),
