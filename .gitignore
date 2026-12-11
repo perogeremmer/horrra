@@ -2,6 +2,10 @@
 node_modules/
 .wrangler/
 
+# local sessions & uploads
+storage/framework/
+storage/app/
+
 # local database
 storage/*.sqlite
 storage/*.sqlite-*

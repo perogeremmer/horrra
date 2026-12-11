@@ -15,6 +15,14 @@ APP_DEBUG = "0"
 APP_API_TOKEN = "change-me-in-production"
 APP_AUTO_MIGRATE = "1"
 APP_QUEUE_NAME = "horrra-default"
+# Ganti dengan secret asli: wrangler secret put APP_JWT_SECRET
+APP_JWT_SECRET = "replace-this-with-a-48-byte-random-secret-value"
+APP_JWT_ISSUER = "horrra"
+APP_JWT_TTL = "3600"
+SESSION_COOKIE = "horrra_session"
+SESSION_TTL = "7200"
+UPLOAD_MAX_BYTES = "5242880"
+UPLOAD_ALLOWED = "image,pdf"
 
 # SQLite di Cloudflare = D1.
 # Buat database dengan: wrangler d1 create horrra

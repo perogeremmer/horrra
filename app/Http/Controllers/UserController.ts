@@ -2,9 +2,9 @@ import { z } from "zod";
 import { Controller } from "./Controller";
 import { Database } from "../../Database/Database";
 import { HttpError } from "../../Support/HttpError";
-import { sha256 } from "../../Support/hash";
+import { hashPassword } from "../../Support/hash";
 import { Queue } from "../../Queue/Queue";
-import { User, type UserRow } from "../../Models/User";
+import { User, publicUser, type UserRow } from "../../Models/User";
 import { Post } from "../../Models/Post";
 import type { AppContext } from "../context";
 
@@ -27,7 +27,10 @@ export class UserController extends Controller {
     const page = Number(c.req.query("page") ?? 1);
     const perPage = Number(c.req.query("per_page") ?? 15);
     const result = await User.paginate<UserRow>(page, perPage);
-    return c.json({ data: result.data, meta: { ...result, data: undefined } });
+    return c.json({
+      data: result.data.map(publicUser),
+      meta: { ...result, data: undefined },
+    });
   };
 
   /** GET /api/users/:id */
@@ -35,7 +38,7 @@ export class UserController extends Controller {
     const id = this.numericParam(c, "id");
     const user = await User.find<UserRow>(id);
     if (!user) throw HttpError.notFound(`User dengan id ${id} tidak ditemukan`);
-    return c.json({ data: user });
+    return c.json({ data: publicUser(user) });
   };
 
   /** POST /api/users */
@@ -57,7 +60,7 @@ export class UserController extends Controller {
       name,
       email,
       role: role ?? "user",
-      password_hash: password ? await sha256(password) : null,
+      password_hash: password ? await hashPassword(password) : null,
     });
 
     // Contoh pemakaian queue: email welcome dikirim asynchronous.
@@ -67,7 +70,13 @@ export class UserController extends Controller {
       name: user.name,
     });
 
-    return c.json({ data: user, message: "User dibuat & job welcome email diantrekan" }, 201);
+    return c.json(
+      {
+        data: publicUser(user),
+        message: "User dibuat & job welcome email diantrekan",
+      },
+      201,
+    );
   };
 
   /** DELETE /api/users/:id */

@@ -1,6 +1,7 @@
 import type { AppConfig } from "./Support/config";
 import type { DatabaseDriver } from "./Database/types";
 import type { QueueDriver } from "./Queue/types";
+import type { SessionStore } from "./Session/types";
 
 /**
  * Dependency container yang disuntikkan ke app.
@@ -11,4 +12,5 @@ export interface AppContainer {
   config: AppConfig;
   db: DatabaseDriver;
   queue: QueueDriver;
+  sessionStore: SessionStore;
 }

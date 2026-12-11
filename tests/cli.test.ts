@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { migrations } from "../database/migrations";
 
 const ROOT = join(import.meta.dir, "..");
 const CLI = join(ROOT, "bin", "horrra.ts");
@@ -49,7 +50,7 @@ describe("horrra CLI", () => {
     const { stdout, code } = await runCli(["migrate:status"], { DB_FILE: ":memory:" });
 
     expect(code).toBe(0);
-    expect(stdout).toContain("Pending (3)");
+    expect(stdout).toContain(`Pending (${migrations.length})`);
     expect(stdout).toContain("0001_create_users");
   });
 });

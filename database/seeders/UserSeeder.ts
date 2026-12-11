@@ -1,5 +1,9 @@
 import { Seeder } from "./Seeder";
+import { hashPassword } from "../../app/Support/hash";
 import { User, type UserRow } from "../../app/Models/User";
+
+/** Password demo untuk semua user hasil seeder. */
+export const DEMO_PASSWORD = "password";
 
 export class UserSeeder extends Seeder {
   readonly name = "UserSeeder";
@@ -17,8 +21,11 @@ export class UserSeeder extends Seeder {
         console.log(`· skip ${seed.email} (exists)`);
         continue;
       }
-      const created = await User.create<UserRow>(seed);
-      console.log(`✓ user ${created.email}`);
+      const created = await User.create<UserRow>({
+        ...seed,
+        password_hash: await hashPassword(DEMO_PASSWORD),
+      });
+      console.log(`✓ user ${created.email} (password: ${DEMO_PASSWORD})`);
     }
   }
 }
