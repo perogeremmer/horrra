@@ -14,6 +14,7 @@ import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
 import { bunRedisCacheStore } from "../app/Session/drivers/cacheAdapters";
 import type { SessionStore } from "../app/Session/types";
 import { LocalStorageDriver } from "../app/Storage/drivers/LocalStorageDriver";
+import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
@@ -64,8 +65,9 @@ function createSessionStore(): SessionStore {
 
 const sessionStore = createSessionStore();
 const storage = new LocalStorageDriver(config.uploadDir);
+const rateLimitStore = new DatabaseRateLimitStore();
 
-const app = createApp({ config, db, queue, sessionStore, storage });
+const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore });
 const port = Number(process.env.PORT ?? 3000);
 
 const server = Bun.serve({
@@ -81,6 +83,7 @@ console.log(`
   ➜ Queue        : ${queue.name}
   ➜ Session      : ${sessionStore.name}
   ➜ Storage      : ${storage.name} (${config.uploadDir})
+  ➜ Rate limit   : ${rateLimitStore.name} (${config.rateLimitMax}/${config.rateLimitWindow}s)
   ➜ Environment  : ${config.env} (debug=${config.debug})
 
   Coba:

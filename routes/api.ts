@@ -9,6 +9,7 @@ import { UserController } from "../app/Http/Controllers/UserController";
 import { authenticate } from "../app/Http/Middleware/auth";
 import { authenticateJwt } from "../app/Http/Middleware/jwtAuth";
 import { authenticateSession } from "../app/Http/Middleware/sessionAuth";
+import { rateLimit, userOrIpKey } from "../app/Http/Middleware/rateLimit";
 
 /**
  * Route API (JSON): analog routes/api.php.
@@ -40,9 +41,10 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   app.get("/api", (c) => c.json({ name: container.config.name, status: "ok" }));
   app.get("/api/health", health.index);
 
-  // Auth JWT (publik untuk register/login)
-  app.post("/api/auth/register", authController.register);
-  app.post("/api/auth/login", authController.login);
+  // Auth JWT (publik untuk register/login), dibatasi per IP.
+  const authLimit = rateLimit(container, { scope: "auth" });
+  app.post("/api/auth/register", authLimit, authController.register);
+  app.post("/api/auth/login", authLimit, authController.login);
 
   const jwt = authenticateJwt(container.config);
   app.get("/api/auth/me", jwt, authController.me);
@@ -51,8 +53,9 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   // Auth berbasis session (cookie), untuk halaman web yang tidak membawa token.
   app.get("/api/auth/session", authenticateSession(container), authController.me);
 
-  // Upload file (image + PDF), JWT.
-  app.post("/api/uploads", jwt, uploads.store);
+  // Upload file (image + PDF), JWT, dibatasi per user.
+  const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey });
+  app.post("/api/uploads", jwt, uploadLimit, uploads.store);
   app.get("/api/uploads", jwt, uploads.index);
   app.get("/api/uploads/:id", jwt, uploads.show);
   app.delete("/api/uploads/:id", jwt, uploads.destroy);

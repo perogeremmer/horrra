@@ -23,6 +23,7 @@ import type { SessionStore } from "../app/Session/types";
 import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2StorageDriver";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import type { StorageDriver } from "../app/Storage/types";
+import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
@@ -92,7 +93,8 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
 
   const sessionStore = createSessionStore(env, config);
   const storage = createStorage(env);
-  const app = createApp({ config, db, queue, sessionStore, storage });
+  const rateLimitStore = new DatabaseRateLimitStore();
+  const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore });
   return { app, db };
 }
 

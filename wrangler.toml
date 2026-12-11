@@ -23,6 +23,8 @@ SESSION_COOKIE = "horrra_session"
 SESSION_TTL = "7200"
 UPLOAD_MAX_BYTES = "5242880"
 UPLOAD_ALLOWED = "image,pdf"
+RATE_LIMIT_MAX = "60"
+RATE_LIMIT_WINDOW = "60"
 
 # SQLite di Cloudflare = D1.
 # Buat database dengan: wrangler d1 create horrra

@@ -34,6 +34,7 @@ One codebase, two runtimes.
 - [Authentication](#authentication)
 - [Sessions](#sessions)
 - [Uploads](#uploads)
+- [Rate limiting](#rate-limiting)
 - [Models](#models)
 - [Database & migrations](#database--migrations)
 - [Seeders](#seeders)
@@ -382,11 +383,12 @@ app/
     Consumer.ts                 # Cloudflare Queues batch handler
     Jobs/index.ts               # job registry
     drivers/                    # MemoryQueueDriver, CloudflareQueueDriver
+  RateLimit/                    # RateLimiter + stores (database, memory)
   Session/                      # Session + stores (database, memory, file, cache)
   Storage/                      # StorageDriver (local, R2, memory) + Uploader
   Support/                      # config, HttpError, jwt, hashing, encoding, fileType
   Views/                        # Eta engine and precompile options
-database/migrations/            # 0001_create_users, ..., 0005_create_sessions, 0006_create_uploads
+database/migrations/            # 0001_create_users, ..., 0005_sessions, 0006_uploads, 0007_rate_limits
 database/migrations/index.ts    # auto-generated registry (do not edit)
 database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
 database/seeders/index.ts       # auto-generated registry (do not edit)
@@ -423,6 +425,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `Auth::attempt($credentials)` | `horrra`'s `/api/auth/login` + `signJwt` |
 | `session()->put(...)` | `c.get("session").set(...)` |
 | `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
+| `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
 | `php artisan serve` | `horrra serve` |
 | `php artisan test` | `horrra test` |
 
@@ -612,6 +615,42 @@ curl -X POST localhost:3000/api/uploads \
 
 A custom backend implements `StorageDriver` (`put`, `get`, `delete`, `exists`) and is passed
 as `container.storage`.
+
+## Rate limiting
+
+A fixed-window limiter that works on both runtimes. Login/register are limited per IP and
+uploads per user out of the box; both use the same middleware:
+
+```ts
+import { rateLimit, userOrIpKey } from "../app/Http/Middleware/rateLimit";
+
+const authLimit = rateLimit(container, { scope: "auth" });          // per IP
+app.post("/api/auth/login", authLimit, auth.login);
+
+const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey, max: 30 });
+app.post("/api/uploads", jwt, uploadLimit, uploads.store);
+```
+
+- `scope` keeps counters separate, so a login burst never blocks uploads.
+- The default key is the client IP (`cf-connecting-ip`, then `x-forwarded-for`, then
+  `x-real-ip`); pass `key` to count per user, per API token, or anything else.
+- Responses always carry `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and
+  `X-RateLimit-Reset`. When the limit is exceeded: 429 with `Retry-After` and
+  `{ error: { code: "rate_limited", retry_after } }`.
+- `RATE_LIMIT_MAX` (60) and `RATE_LIMIT_WINDOW` (60 seconds) set the defaults; `max` and
+  `windowSeconds` override them per route.
+- A failing store fails open: the request continues and the error is logged, so a broken
+  cache cannot take the API down.
+
+Stores follow the same pattern as sessions:
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `database` (default) | Bun + Workers | `rate_limits` table, one atomic UPSERT per hit |
+| `memory` | both | tests/dev, per process |
+
+A cache-backed store only needs `hit(key, windowSeconds)`; with Redis or KV, implement it
+with `INCR` plus `EXPIRE` and pass it as `container.rateLimitStore`.
 
 ## Models
 
@@ -994,6 +1033,8 @@ Notes:
 | `UPLOAD_DIR` | `storage/app` | Root directory of the local storage driver |
 | `UPLOAD_MAX_BYTES` | `5242880` | Maximum upload size (5 MB) |
 | `UPLOAD_ALLOWED` | `image,pdf` | Accepted upload kinds |
+| `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
+| `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 
 Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 `wrangler secret` for sensitive values.
@@ -1016,7 +1057,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [ ] Publish the core package to npm
 - [x] JWT auth, PBKDF2 password hashing, and cookie sessions
 - [x] File uploads (image + PDF) with local and R2 drivers
-- [ ] Rate limiting
+- [x] Rate limiting (fixed window, database and memory stores)
 - [x] Portable `Database.transaction()` (D1 `batch`)
 - [ ] Cron Trigger (`scheduled()`) for scheduled jobs
 

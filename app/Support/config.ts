@@ -29,6 +29,8 @@ export interface AppConfig {
   uploadDir: string;
   uploadMaxBytes: number;
   uploadAllowed: UploadKind[];
+  rateLimitMax: number;
+  rateLimitWindow: number;
 }
 
 /** Dipakai untuk mendeteksi secret default yang tidak aman di production. */
@@ -106,5 +108,7 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     uploadDir: get("UPLOAD_DIR", "storage/app"),
     uploadMaxBytes: asInt(get("UPLOAD_MAX_BYTES"), 5 * 1024 * 1024),
     uploadAllowed: asUploadKinds(get("UPLOAD_ALLOWED"), ["image", "pdf"]),
+    rateLimitMax: asInt(get("RATE_LIMIT_MAX"), 60),
+    rateLimitWindow: asInt(get("RATE_LIMIT_WINDOW"), 60),
   };
 }
