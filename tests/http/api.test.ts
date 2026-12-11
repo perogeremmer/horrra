@@ -66,13 +66,19 @@ describe("POST /api/users", () => {
 
     expect(res.status).toBe(201);
     const body = (await res.json()) as {
-      data: { id: number; name: string; email: string; role: string; password_hash: string };
+      data: { id: number; name: string; email: string; role: string; password_hash?: string };
     };
     expect(body.data.name).toBe("Siti");
     expect(body.data.email).toBe("siti@example.com");
     expect(body.data.role).toBe("admin");
-    expect(body.data.password_hash).not.toContain("rahasia123");
-    expect(body.data.password_hash).toHaveLength(64); // sha256 hex
+    // kolom rahasia tidak ikut di response; hash disimpan sebagai PBKDF2
+    expect(body.data.password_hash).toBeUndefined();
+
+    const stored = await ctx.db.query<{ password_hash: string }>(
+      "SELECT password_hash FROM users WHERE email = ?",
+      ["siti@example.com"],
+    );
+    expect(stored[0]?.password_hash).toStartWith("pbkdf2$");
     expect(ctx.queue.size).toBe(1);
   });
 

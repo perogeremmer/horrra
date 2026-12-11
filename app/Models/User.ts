@@ -35,5 +35,13 @@ export class UserModel extends BaseModel {
   }
 }
 
+/** User tanpa kolom rahasia, aman dikirim ke response. */
+export type PublicUser = Omit<UserRow, "password_hash">;
+
+export function publicUser(row: UserRow): PublicUser {
+  const { password_hash: _passwordHash, ...rest } = row;
+  return rest;
+}
+
 /** Instance tunggal, dipakai seperti `User::` di Laravel. */
 export const User = new UserModel();

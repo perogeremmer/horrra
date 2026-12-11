@@ -8,6 +8,11 @@ import { createApp } from "../app/Kernel";
 import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
 import { Migrator } from "../app/Database/Migrator";
 import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
+import { createPortableSessionStore } from "../app/Session/factory";
+import { FileSessionStore } from "../app/Session/drivers/FileSessionStore";
+import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
+import { bunRedisCacheStore } from "../app/Session/drivers/cacheAdapters";
+import type { SessionStore } from "../app/Session/types";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
@@ -33,7 +38,32 @@ if (config.autoMigrate) {
 const queue = new MemoryQueueDriver();
 queue.start(100);
 
-const app = createApp({ config, db, queue });
+/**
+ * Session di Bun: `file` untuk pengembangan tanpa database, `cache` untuk
+ * Redis lewat `Bun.RedisClient` (tanpa dependency), sisanya portabel.
+ */
+function createSessionStore(): SessionStore {
+  if (config.sessionDriver === "file") {
+    return new FileSessionStore(config.sessionFilesDir);
+  }
+
+  if (config.sessionDriver === "cache") {
+    const url = process.env.SESSION_REDIS_URL;
+    if (!url) {
+      throw new Error(
+        "SESSION_DRIVER=cache butuh SESSION_REDIS_URL (contoh: redis://localhost:6379). " +
+          "Pakai SESSION_DRIVER=database atau file bila tidak ada Redis.",
+      );
+    }
+    return new CacheSessionStore(bunRedisCacheStore(new Bun.RedisClient(url)));
+  }
+
+  return createPortableSessionStore(config);
+}
+
+const sessionStore = createSessionStore();
+
+const app = createApp({ config, db, queue, sessionStore });
 const port = Number(process.env.PORT ?? 3000);
 
 const server = Bun.serve({
@@ -47,6 +77,7 @@ console.log(`
   ➜ Bun server   : http://localhost:${server.port}
   ➜ DB           : ${dbFile} (${db.name})
   ➜ Queue        : ${queue.name}
+  ➜ Session      : ${sessionStore.name}
   ➜ Environment  : ${config.env} (debug=${config.debug})
 
   Coba:

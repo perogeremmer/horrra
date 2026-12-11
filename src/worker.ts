@@ -13,12 +13,21 @@ import type { CloudflareQueueLike } from "../app/Queue/types";
 import { CloudflareQueueDriver } from "../app/Queue/drivers/CloudflareQueueDriver";
 import { consumeQueueBatch } from "../app/Queue/Consumer";
 import { Migrator } from "../app/Database/Migrator";
+import { createPortableSessionStore } from "../app/Session/factory";
+import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
+import {
+  kvCacheStore,
+  type KvNamespaceLike,
+} from "../app/Session/drivers/cacheAdapters";
+import type { SessionStore } from "../app/Session/types";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
 export interface WorkerEnv {
   DB: D1DatabaseLike;
   QUEUE: CloudflareQueueLike;
+  /** Binding KV opsional untuk SESSION_DRIVER=cache. */
+  SESSIONS?: KvNamespaceLike;
   APP_NAME?: string;
   APP_ENV?: string;
   APP_DEBUG?: string;
@@ -38,6 +47,18 @@ interface Instance {
   db: D1Driver;
 }
 
+/**
+ * Session di Workers: D1 (default) atau KV lewat binding `SESSIONS`
+ * bila `SESSION_DRIVER=cache`. Redis TCP tidak tersedia di runtime ini.
+ */
+function createSessionStore(env: WorkerEnv, config: ReturnType<typeof loadConfig>): SessionStore {
+  if (config.sessionDriver === "cache" && env.SESSIONS) {
+    return new CacheSessionStore(kvCacheStore(env.SESSIONS));
+  }
+
+  return createPortableSessionStore(config);
+}
+
 let instance: Instance | undefined;
 let booting: Promise<Instance> | undefined;
 
@@ -53,7 +74,8 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
     }
   }
 
-  const app = createApp({ config, db, queue });
+  const sessionStore = createSessionStore(env, config);
+  const app = createApp({ config, db, queue, sessionStore });
   return { app, db };
 }
 

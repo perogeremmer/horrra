@@ -3,9 +3,13 @@
  * Di Workers, nilai datang dari `[vars]` di wrangler.toml / `wrangler secret`.
  * Di Bun, nilai datang dari `process.env` (Bun otomatis memuat `.env`).
  */
+import type { UploadKind } from "../Storage/types";
+
 export type EnvMap = Record<string, string | undefined>;
 
 export type AppEnv = "development" | "production" | "test";
+
+export type SessionDriverName = "database" | "memory" | "file" | "cache";
 
 export interface AppConfig {
   name: string;
@@ -14,7 +18,24 @@ export interface AppConfig {
   apiToken: string;
   autoMigrate: boolean;
   queueName: string;
+  /** Rahasia HMAC untuk JWT. */
+  jwtSecret: string;
+  jwtIssuer: string;
+  jwtTtlSeconds: number;
+  sessionCookie: string;
+  sessionTtlSeconds: number;
+  sessionDriver: SessionDriverName;
+  sessionFilesDir: string;
+  uploadDir: string;
+  uploadMaxBytes: number;
+  uploadAllowed: UploadKind[];
 }
+
+/** Dipakai untuk mendeteksi secret default yang tidak aman di production. */
+export const DEFAULT_JWT_SECRET = "dev-jwt-secret-change-me-before-production";
+
+const SESSION_DRIVERS: SessionDriverName[] = ["database", "memory", "file", "cache"];
+const UPLOAD_KINDS: UploadKind[] = ["image", "pdf"];
 
 function readFromProcessEnv(key: string): string | undefined {
   // `process` tidak ada di Workers tanpa nodejs_compat, jadi selalu pakai guard.
@@ -30,6 +51,29 @@ function asBool(value: string | undefined, fallback: boolean): boolean {
   return ["1", "true", "yes", "on"].includes(value.toLowerCase());
 }
 
+function asInt(value: string | undefined, fallback: number): number {
+  if (value === undefined || value === "") return fallback;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function asSessionDriver(value: string | undefined, fallback: SessionDriverName): SessionDriverName {
+  return SESSION_DRIVERS.includes(value as SessionDriverName)
+    ? (value as SessionDriverName)
+    : fallback;
+}
+
+function asUploadKinds(value: string | undefined, fallback: UploadKind[]): UploadKind[] {
+  if (!value) return fallback;
+
+  const parsed = value
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter((item): item is UploadKind => UPLOAD_KINDS.includes(item as UploadKind));
+
+  return parsed.length > 0 ? parsed : fallback;
+}
+
 export function loadConfig(env: EnvMap = {}): AppConfig {
   const get = (key: string, fallback = ""): string =>
     env[key] ?? readFromProcessEnv(key) ?? fallback;
@@ -38,6 +82,13 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
   const appEnv: AppEnv =
     rawEnv === "production" || rawEnv === "test" ? rawEnv : "development";
 
+  const jwtSecret = get("APP_JWT_SECRET", DEFAULT_JWT_SECRET);
+  if (appEnv === "production" && jwtSecret === DEFAULT_JWT_SECRET) {
+    throw new Error(
+      "APP_JWT_SECRET wajib diatur di production. Buat dengan: openssl rand -base64 48",
+    );
+  }
+
   return {
     name: get("APP_NAME", "Horrra"),
     env: appEnv,
@@ -45,5 +96,15 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     apiToken: get("APP_API_TOKEN", "dev-secret-token"),
     autoMigrate: asBool(get("APP_AUTO_MIGRATE"), appEnv !== "production"),
     queueName: get("APP_QUEUE_NAME", "horrra-default"),
+    jwtSecret,
+    jwtIssuer: get("APP_JWT_ISSUER", "horrra"),
+    jwtTtlSeconds: asInt(get("APP_JWT_TTL"), 3600),
+    sessionCookie: get("SESSION_COOKIE", "horrra_session"),
+    sessionTtlSeconds: asInt(get("SESSION_TTL"), 7200),
+    sessionDriver: asSessionDriver(get("SESSION_DRIVER"), "database"),
+    sessionFilesDir: get("SESSION_FILES", "storage/framework/sessions"),
+    uploadDir: get("UPLOAD_DIR", "storage/app/uploads"),
+    uploadMaxBytes: asInt(get("UPLOAD_MAX_BYTES"), 5 * 1024 * 1024),
+    uploadAllowed: asUploadKinds(get("UPLOAD_ALLOWED"), ["image", "pdf"]),
   };
 }

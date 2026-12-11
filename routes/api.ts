@@ -1,10 +1,13 @@
 import type { AppContainer } from "../app/Container";
 import type { AppHono } from "../app/Http/context";
+import { AuthController } from "../app/Http/Controllers/AuthController";
 import { HealthController } from "../app/Http/Controllers/HealthController";
 import { JobController } from "../app/Http/Controllers/JobController";
 import { PostController } from "../app/Http/Controllers/PostController";
 import { UserController } from "../app/Http/Controllers/UserController";
 import { authenticate } from "../app/Http/Middleware/auth";
+import { authenticateJwt } from "../app/Http/Middleware/jwtAuth";
+import { authenticateSession } from "../app/Http/Middleware/sessionAuth";
 
 /**
  * Route API (JSON): analog routes/api.php.
@@ -26,6 +29,7 @@ const PROTECTED_PREFIXES = [
 
 export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const health = new HealthController(container);
+  const authController = new AuthController(container);
   const users = new UserController(container);
   const posts = new PostController(container);
   const jobs = new JobController(container);
@@ -33,6 +37,17 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   // Publik
   app.get("/api", (c) => c.json({ name: container.config.name, status: "ok" }));
   app.get("/api/health", health.index);
+
+  // Auth JWT (publik untuk register/login)
+  app.post("/api/auth/register", authController.register);
+  app.post("/api/auth/login", authController.login);
+
+  const jwt = authenticateJwt(container.config);
+  app.get("/api/auth/me", jwt, authController.me);
+  app.post("/api/auth/logout", jwt, authController.logout);
+
+  // Auth berbasis session (cookie), untuk halaman web yang tidak membawa token.
+  app.get("/api/auth/session", authenticateSession(container), authController.me);
 
   // Terlindungi
   const auth = authenticate(container.config);

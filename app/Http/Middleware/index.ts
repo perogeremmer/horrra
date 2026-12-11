@@ -5,6 +5,7 @@ import type { AppHono } from "../context";
 import { HttpError } from "../../Support/HttpError";
 import { view } from "../../Views/view";
 import { requestId } from "./requestId";
+import { session } from "./session";
 import { requestLogger } from "./logger";
 
 /**
@@ -24,6 +25,7 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
       maxAge: 600,
     }),
   );
+  app.use(session(container));
 
   app.onError((error, c) => {
     const isApi = c.req.path.startsWith("/api");

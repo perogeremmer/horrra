@@ -64,11 +64,7 @@ describe("Migrator", () => {
     await migrator.migrate(migrations);
     const rolled = await migrator.rollback(migrations);
 
-    expect(rolled).toEqual([
-      "0003_create_activity_logs",
-      "0002_create_posts",
-      "0001_create_users",
-    ]);
+    expect(rolled).toEqual([...migrations].map((migration) => migration.name).reverse());
     expect(await migrator.applied()).toHaveLength(0);
 
     // Semua tabel sudah di-drop oleh `down`.
@@ -85,8 +81,8 @@ describe("Migrator", () => {
     await migrator.migrate(migrations);
     const rolled = await migrator.rollback(migrations, { step: 1 });
 
-    expect(rolled).toEqual(["0003_create_activity_logs"]);
-    expect(await migrator.applied()).toHaveLength(2);
+    expect(rolled).toEqual([migrations.at(-1)!.name]);
+    expect(await migrator.applied()).toHaveLength(migrations.length - 1);
     expect(await migrator.lastBatch()).toBe(1);
     db.close();
   });

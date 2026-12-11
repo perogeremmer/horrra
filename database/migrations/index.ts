@@ -5,9 +5,11 @@ import type { Migration } from "../../app/Database/Migrator";
 import { migration as migration_0001CreateUsers_0 } from "./0001_create_users";
 import { migration as migration_0002CreatePosts_1 } from "./0002_create_posts";
 import { migration as migration_0003CreateActivityLogs_2 } from "./0003_create_activity_logs";
+import { migration as migration_0005CreateSessions_3 } from "./0005_create_sessions";
 
 export const migrations: Migration[] = [
   migration_0001CreateUsers_0,
   migration_0002CreatePosts_1,
   migration_0003CreateActivityLogs_2,
+  migration_0005CreateSessions_3,
 ];
