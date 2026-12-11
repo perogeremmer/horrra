@@ -1,6 +1,6 @@
 {
   "name": "horrra",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A Laravel-flavored Hono starter for Bun and Cloudflare Workers: routing, middleware, models, migrations, queues, and Eta templates.",
   "license": "MIT",
   "author": "perogeremmer",
@@ -61,7 +61,8 @@
     "queue:failed": "bun run scripts/queue.ts --failed",
     "queue:retry": "bun run scripts/queue.ts --retry",
     "queue:forget": "bun run scripts/queue.ts --forget",
-    "queue:flush": "bun run scripts/queue.ts --flush"
+    "queue:flush": "bun run scripts/queue.ts --flush",
+    "create-horrra": "bun packages/create-horrra/index.ts"
   },
   "dependencies": {
     "eta": "^3.5.0",

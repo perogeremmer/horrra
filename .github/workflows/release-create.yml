@@ -1,0 +1,57 @@
+name: Release create-horrra
+
+# Release through a tag: git tag create-horrra-v0.1.0 && git push origin create-horrra-v0.1.0
+on:
+  push:
+    tags: ["create-horrra-v*"]
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    name: Publish create-horrra to npm
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Node (npm registry)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build (views + registries)
+        run: bun run build
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test
+        run: bun test
+
+      - name: Check tag matches package.json
+        working-directory: packages/create-horrra
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "create-horrra-v$VERSION" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match packages/create-horrra version (create-horrra-v$VERSION)" >&2
+            exit 1
+          fi
+
+      - name: Publish
+        working-directory: packages/create-horrra
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
