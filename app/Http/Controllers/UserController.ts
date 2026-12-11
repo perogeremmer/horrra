@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
+import { formRequest } from "../FormRequest";
+import { limitRequest, paginationRequest } from "../requests";
 import { Database } from "../../Database/Database";
 import { HttpError } from "../../Support/HttpError";
 import { hashPassword } from "../../Support/hash";
@@ -8,12 +10,15 @@ import { User, publicUser, type UserRow } from "../../Models/User";
 import { Post } from "../../Models/Post";
 import type { AppContext } from "../context";
 
-const createUserSchema = z.object({
-  name: z.string().trim().min(1, "Nama wajib diisi").max(100),
-  email: z.string().trim().email("Email tidak valid").max(255),
-  password: z.string().min(8, "Password minimal 8 karakter").max(200).optional(),
-  role: z.enum(["user", "admin"]).optional(),
-});
+const createUserRequest = formRequest(
+  z.object({
+    name: z.string().trim().min(1, "Nama wajib diisi").max(100),
+    email: z.string().trim().email("Email tidak valid").max(255),
+    password: z.string().min(8, "Password minimal 8 karakter").max(200).optional(),
+    role: z.enum(["user", "admin"]).optional(),
+  }),
+  "Data user tidak valid",
+);
 
 export class UserController extends Controller {
   /** GET /users: halaman HTML. */
@@ -24,8 +29,7 @@ export class UserController extends Controller {
 
   /** GET /api/users: JSON. */
   apiIndex = async (c: AppContext) => {
-    const page = Number(c.req.query("page") ?? 1);
-    const perPage = Number(c.req.query("per_page") ?? 15);
+    const { page, per_page: perPage } = await paginationRequest.validateQuery(c);
     const result = await User.paginate<UserRow>(page, perPage);
     return c.json({
       data: result.data.map(publicUser),
@@ -43,14 +47,7 @@ export class UserController extends Controller {
 
   /** POST /api/users */
   store = async (c: AppContext) => {
-    const payload = await c.req.json().catch(() => null);
-    const parsed = createUserSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      throw HttpError.unprocessable("Data user tidak valid", parsed.error.flatten());
-    }
-
-    const { name, email, password, role } = parsed.data;
+    const { name, email, password, role } = await createUserRequest.validate(c);
 
     if (await User.exists(email)) {
       throw new HttpError(409, `Email ${email} sudah terdaftar`);
@@ -89,7 +86,7 @@ export class UserController extends Controller {
 
   /** GET /api/raw/users: contoh raw query (join + agregasi). */
   raw = async (c: AppContext) => {
-    const limit = Math.min(50, Math.max(1, Number(c.req.query("limit") ?? 10) || 10));
+    const { limit } = await limitRequest.validateQuery(c);
 
     const rows = await Database.raw<{ id: number; name: string; email: string; posts: number }>(
       `SELECT u.id, u.name, u.email, COUNT(p.id) AS posts

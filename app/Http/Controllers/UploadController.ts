@@ -4,6 +4,7 @@ import { HttpError } from "../../Support/HttpError";
 import { UploadedFile } from "../../Support/UploadedFile";
 import { Upload, type UploadRow } from "../../Models/Upload";
 import { route } from "../Router";
+import { paginationRequest } from "../requests";
 import { Uploader, sanitizeFileName } from "../../Storage/Uploader";
 import type { AuthUser, AppContext } from "../context";
 
@@ -57,8 +58,7 @@ export class UploadController extends Controller {
   /** GET /api/uploads */
   index = async (c: AppContext) => {
     const user = this.#user(c);
-    const page = Math.max(1, Number(c.req.query("page") ?? 1) || 1);
-    const perPage = Math.min(100, Math.max(1, Number(c.req.query("per_page") ?? 15) || 15));
+    const { page, per_page: perPage } = await paginationRequest.validateQuery(c);
     const offset = (page - 1) * perPage;
 
     const rows = await Database.raw<UploadRow>(

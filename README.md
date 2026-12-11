@@ -33,6 +33,7 @@ One codebase, two runtimes.
 - [Routing](#routing)
 - [Middleware](#middleware)
 - [Controllers](#controllers)
+- [Validation](#validation)
 - [Authentication](#authentication)
 - [Authorization](#authorization)
 - [Sessions](#sessions)
@@ -464,6 +465,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
 | `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
+| `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
 | `$schedule->command(...)` | `Scheduler.register({ name, cron, run })` |
 | `php artisan serve` | `horrra serve` |
@@ -490,7 +492,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Middleware groups and aliases | no | every middleware is registered explicitly |
 | Resource routes and controllers | no | routes are written out |
 | Request object and input | partial | Hono's `c.req` directly |
-| Validation (`Validator`, `FormRequest`) | partial | Zod schemas inline in controllers |
+| Validation (`Validator`, `FormRequest`) | yes | `formRequest(schema).validate(c)`, one error shape |
 | JSON and HTML responses | yes | `c.json`, `c.html`, `c.body` |
 | Redirects and flash | partial | `c.redirect` exists, flash lives in the session |
 | Cookie helpers | partial | used internally by the session middleware |
@@ -700,6 +702,48 @@ throw HttpError.notFound("Not found");
 throw HttpError.unauthorized();
 throw HttpError.unprocessable("Invalid payload", parsed.error.flatten());
 ```
+
+## Validation
+
+Schemas stay Zod; the framework only adds one request object and one error shape.
+
+```ts
+import { z } from "zod";
+import { formRequest } from "../app/Http/FormRequest";
+
+const createUserRequest = formRequest(
+  z.object({
+    name: z.string().trim().min(1, "Nama wajib diisi").max(100),
+    email: z.string().trim().email("Email tidak valid").max(255),
+    password: z.string().min(8, "Password minimal 8 karakter").max(200).optional(),
+  }),
+  "Data user tidak valid",
+);
+
+store = async (c: AppContext) => {
+  const { name, email, password } = await createUserRequest.validate(c);
+  // ...
+};
+```
+
+Every failure answers `422` with the same body, so clients only parse one shape:
+
+```json
+{
+  "error": {
+    "message": "Data user tidak valid",
+    "details": { "fields": { "email": ["Email tidak valid"], "name": ["Nama wajib diisi"] } }
+  }
+}
+```
+
+- `validate(c)` reads the JSON body; a body that is not JSON is a validation failure, not a 500.
+- `validateQuery(c)` reads the query string, which is why `page` and `per_page` use `z.coerce`:
+  `?page=2&per_page=50` is parsed, `?page=0` is rejected. Root level errors land under `_`.
+- Ready-made query requests live in `app/Http/requests.ts` (`paginationRequest`, `limitRequest`),
+  shared by the user, post, and upload list endpoints.
+- Errors thrown by the request are ordinary `HttpError`s, so `onError` keeps returning JSON for
+  `/api/*` and HTML elsewhere.
 
 ## Authentication
 
@@ -1315,7 +1359,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 
 - [x] 1. Authorization: gates and policies, `authorize()` in controllers
 - [x] 2. Named routes, `route()` helper, `route:list`
-- [ ] 3. Validation layer: form requests with one error shape
+- [x] 3. Validation layer: form requests with one error shape
 - [ ] 4. Model relationships (`hasMany`, `belongsTo`)
 - [ ] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
 - [ ] 6. CSRF tokens plus cookie and redirect helpers
