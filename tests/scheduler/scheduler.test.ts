@@ -85,8 +85,12 @@ describe("default tasks", () => {
   test("registered with the cron used by wrangler.toml", () => {
     const tasks = defaultTasks();
 
-    expect(tasks.map((item) => item.name)).toEqual(["sessions.prune", "rate_limits.prune"]);
-    expect(tasks.map((item) => item.cron)).toEqual(["0 * * * *", "*/15 * * * *"]);
+    expect(tasks.map((item) => item.name)).toEqual([
+      "sessions.prune",
+      "refresh_tokens.prune",
+      "rate_limits.prune",
+    ]);
+    expect(tasks.map((item) => item.cron)).toEqual(["0 * * * *", "0 * * * *", "*/15 * * * *"]);
   });
 
   test("sessions.prune deletes expired sessions", async () => {
@@ -105,7 +109,7 @@ describe("default tasks", () => {
       ],
     );
 
-    const run = await createScheduler([defaultTasks()[0]!]).run("0 * * * *");
+    const run = await createScheduler([defaultTasks().find((task) => task.name === "sessions.prune")!]).run("0 * * * *");
 
     expect(run.failed).toBe(0);
     const rows = await Database.query<{ id: string }>("SELECT id FROM sessions");
@@ -122,7 +126,7 @@ describe("default tasks", () => {
       ["new", 1, new Date(Date.now() + 60_000).toISOString()],
     );
 
-    const run = await createScheduler([defaultTasks()[1]!]).run("*/15 * * * *");
+    const run = await createScheduler([defaultTasks().find((task) => task.name === "rate_limits.prune")!]).run("*/15 * * * *");
 
     expect(run.failed).toBe(0);
     const rows = await Database.query<{ key: string }>("SELECT key FROM rate_limits");

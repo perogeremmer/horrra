@@ -48,9 +48,18 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   router.get("api.health.ready", "/api/health/ready", health.ready);
 
   // JWT auth (public for register/login), limited per IP.
-  const authLimit = rateLimit(container, { scope: "auth" });
+  const authLimit = rateLimit(container, {
+    scope: "auth",
+    max: container.config.rateLimitAuth,
+  });
+  const refreshLimit = rateLimit(container, {
+    scope: "refresh",
+    max: container.config.rateLimitRefresh,
+  });
+
   router.post("api.auth.register", "/api/auth/register", authLimit, authController.register);
   router.post("api.auth.login", "/api/auth/login", authLimit, authController.login);
+  router.post("api.auth.refresh", "/api/auth/refresh", refreshLimit, authController.refresh);
 
   const jwt = authenticateJwt(container.config);
   router.get("api.auth.me", "/api/auth/me", jwt, authController.me);
@@ -60,7 +69,11 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   router.get("api.auth.session", "/api/auth/session", authenticateSession(container), authController.me);
 
   // File uploads (image + PDF), JWT, limited per user.
-  const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey });
+  const uploadLimit = rateLimit(container, {
+    scope: "uploads",
+    key: userOrIpKey,
+    max: container.config.rateLimitUpload,
+  });
   router.post("api.uploads.store", "/api/uploads", jwt, uploadLimit, uploads.store);
   router.get("api.uploads.index", "/api/uploads", jwt, uploads.index);
   router.get("api.uploads.show", "/api/uploads/:id", jwt, uploads.show);

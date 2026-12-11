@@ -123,7 +123,7 @@ describe("RateLimiter", () => {
 
 describe("middleware rateLimit", () => {
   test("429 once the limit is exceeded, with headers and Retry-After", async () => {
-    const small = await createTestContext({ RATE_LIMIT_MAX: "2", RATE_LIMIT_WINDOW: "60" });
+    const small = await createTestContext({ RATE_LIMIT_AUTH: "2", RATE_LIMIT_WINDOW: "60" });
     const body = { email: "missing@example.com", password: "anything-goes" };
 
     const first = await small.app.request("/api/auth/login", {
@@ -157,7 +157,7 @@ describe("middleware rateLimit", () => {
   });
 
   test("the limit is counted per IP", async () => {
-    const small = await createTestContext({ RATE_LIMIT_MAX: "1" });
+    const small = await createTestContext({ RATE_LIMIT_AUTH: "1" });
     const body = { email: "missing@example.com", password: "x" };
 
     const fromA = await small.app.request("/api/auth/login", {
@@ -180,7 +180,7 @@ describe("middleware rateLimit", () => {
   });
 
   test("the auth and uploads scopes do not affect each other", async () => {
-    const small = await createTestContext({ RATE_LIMIT_MAX: "1" });
+    const small = await createTestContext({ RATE_LIMIT_AUTH: "1" });
 
     await small.app.request("/api/auth/login", {
       method: "POST",

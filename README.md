@@ -174,7 +174,8 @@ Endpoints you can try immediately:
 | `GET` | `/api/jobs` | Bearer | Registered jobs + recent activity |
 | `POST` | `/api/jobs/welcome-email` | Bearer | Dispatch a job onto the queue |
 | `POST` | `/api/auth/register` | - | Create an account, returns a JWT and starts a session |
-| `POST` | `/api/auth/login` | - | Exchange email + password for a JWT |
+| `POST` | `/api/auth/login` | - | Exchange email + password for an access and refresh token |
+| `POST` | `/api/auth/refresh` | - | Rotate the refresh token and issue a new pair |
 | `GET` | `/api/auth/me` | JWT | Current user from the token claims |
 | `GET` | `/api/auth/session` | Cookie | Current user from the session |
 | `POST` | `/api/auth/logout` | JWT + Cookie | Invalidate the session and return a fresh id |
@@ -731,6 +732,28 @@ const cookieAuth = authenticateSession(container);   // session-based alternativ
 app.get("/api/auth/session", cookieAuth, handler);
 ```
 
+### Refresh tokens
+
+Login and registration return two tokens: a short lived JWT (`expires_in`, 15 minutes by
+default) and an opaque refresh token (`refresh_expires_in`, 30 days).
+
+```bash
+curl -X POST localhost:3000/api/auth/refresh \
+  -H "content-type: application/json" \
+  -d '{"refresh_token":"<token>"}'
+```
+
+- Only the sha256 of the refresh token is stored in `refresh_tokens`, so a database dump
+  cannot be replayed against the API.
+- Every refresh **rotates**: the old token is revoked and a new pair is returned. Reusing a
+  rotated token is treated as a leak and revokes every refresh token for that user.
+- Access tokens carry a unique `jti`, so a refresh never returns the same string twice.
+- `POST /api/auth/logout` revokes the token in the body, or every token with `{"all": true}`.
+- `REFRESH_TTL` sets the refresh lifetime, `APP_JWT_TTL` the access lifetime. Expired and
+  revoked rows are pruned hourly by the `refresh_tokens.prune` scheduled task.
+- Refresh tokens live in the database, so `POST /api/auth/refresh` needs the `database`
+  driver (the default everywhere).
+
 **Passwords.** `hashPassword` uses PBKDF2-HMAC-SHA256 (120k iterations, per-password salt).
 `verifyPassword` still accepts the previous sha256 hex format and `needsRehash()` upgrades it
 on the next login. `password_hash` is never serialized into a response.
@@ -1138,8 +1161,10 @@ app.post("/api/uploads", jwt, uploadLimit, uploads.store);
 - Responses always carry `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and
   `X-RateLimit-Reset`. When the limit is exceeded: 429 with `Retry-After` and
   `{ error: { code: "rate_limited", retry_after } }`.
-- `RATE_LIMIT_MAX` (60) and `RATE_LIMIT_WINDOW` (60 seconds) set the defaults; `max` and
-  `windowSeconds` override them per route.
+- `RATE_LIMIT_WINDOW` (60 seconds) is shared by every scope. Each scope has its own ceiling:
+  `RATE_LIMIT_AUTH` (10, register and login), `RATE_LIMIT_REFRESH` (30), and
+  `RATE_LIMIT_UPLOAD` (30). `RATE_LIMIT_MAX` (60) remains the fallback for custom scopes, and
+  `max` / `windowSeconds` still override per route.
 - A failing store fails open: the request continues and the error is logged, so a broken
   cache cannot take the API down.
 
@@ -1217,6 +1242,7 @@ Cron runs on Cloudflare Triggers, and the same registry can be executed from the
 export function defaultTasks(): ScheduledTask[] {
   return [
     { name: "sessions.prune", cron: "0 * * * *", run: async () => { /* ... */ } },
+    { name: "refresh_tokens.prune", cron: "0 * * * *", run: async () => { /* ... */ } },
     { name: "rate_limits.prune", cron: "*/15 * * * *", run: async () => { /* ... */ } },
   ];
 }
@@ -1452,7 +1478,8 @@ Notes:
 | `DB_FILE` | `storage/database.sqlite` | Local SQLite file |
 | `APP_JWT_SECRET` | dev default | HMAC secret for JWT; production refuses the default |
 | `APP_JWT_ISSUER` | `horrra` | `iss` claim written and verified |
-| `APP_JWT_TTL` | `3600` | Token lifetime in seconds |
+| `APP_JWT_TTL` | `900` | Access token lifetime in seconds |
+| `REFRESH_TTL` | `2592000` | Refresh token lifetime in seconds (30 days) |
 | `SESSION_DRIVER` | `database` | `database` / `memory` / `file` / `cache` |
 | `SESSION_COOKIE` | `horrra_session` | Cookie name |
 | `SESSION_TTL` | `7200` | Session lifetime in seconds |
@@ -1472,7 +1499,10 @@ Notes:
 | `APP_LOCALE` | `en` | Active translation locale |
 | `APP_FALLBACK_LOCALE` | `en` | Locale used when a key is missing |
 | `LOG_CHANNEL` | `console` | `console` or `json` |
-| `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
+| `RATE_LIMIT_MAX` | `60` | Fallback ceiling for custom scopes |
+| `RATE_LIMIT_AUTH` | `10` | Register and login ceiling per window |
+| `RATE_LIMIT_REFRESH` | `30` | Refresh endpoint ceiling per window |
+| `RATE_LIMIT_UPLOAD` | `30` | Upload ceiling per window |
 | `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 | `CORS_ORIGINS` | `*` | Comma separated allow list of origins |
 | `CORS_CREDENTIALS` | `false` | Send credentials; needs explicit origins |

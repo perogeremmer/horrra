@@ -4,6 +4,7 @@ import type { AppEnv, AppHono } from "./Http/context";
 import { Database } from "./Database/Database";
 import { Cache } from "./Cache/Cache";
 import { Mail } from "./Mail/Mail";
+import { refreshTokens } from "./Auth/RefreshTokens";
 import { Crypt } from "./Support/Crypt";
 import { Lang } from "./Support/lang";
 import { Log } from "./Support/logger";
@@ -24,6 +25,7 @@ export function createApp(container: AppContainer): AppHono {
   Cache.use(container.cache);
   Mail.use(container.mail);
   Crypt.use(container.config.appKey);
+  refreshTokens.configure(container.config.refreshTtlSeconds);
   Lang.use(container.config.locale, container.config.fallbackLocale);
   Log.use(container.log);
 
