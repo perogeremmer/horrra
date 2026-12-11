@@ -14,19 +14,19 @@ beforeEach(async () => {
 
 function userRow(email: string) {
   const now = new Date().toISOString();
-  return ["Uji", email, "user", now, now];
+  return ["Test", email, "user", now, now];
 }
 
 describe("Database.transaction (bun:sqlite)", () => {
-  test("commit: semua statement tersimpan", async () => {
+  test("commit: every statement is stored", async () => {
     const results = await Database.transaction((tx) => {
       tx.execute(
         "INSERT INTO users (name, email, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-        userRow("satu@example.com"),
+        userRow("one@example.com"),
       );
       tx.execute(
         "INSERT INTO users (name, email, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-        userRow("dua@example.com"),
+        userRow("two@example.com"),
       );
     });
 
@@ -36,17 +36,17 @@ describe("Database.transaction (bun:sqlite)", () => {
     expect(await User.count()).toBe(2);
   });
 
-  test("rollback: statement pertama dibatalkan saat statement kedua gagal", async () => {
+  test("rollback: the first statement is reverted when the second one fails", async () => {
     await expect(
       Database.transaction((tx) => {
         tx.execute(
           "INSERT INTO users (name, email, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-          userRow("satu@example.com"),
+          userRow("one@example.com"),
         );
-        // email duplikat: unique constraint gagal
+        // duplicate email: the unique constraint fails
         tx.execute(
           "INSERT INTO users (name, email, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-          userRow("satu@example.com"),
+          userRow("one@example.com"),
         );
       }),
     ).rejects.toThrow();
@@ -54,26 +54,26 @@ describe("Database.transaction (bun:sqlite)", () => {
     expect(await User.count()).toBe(0);
   });
 
-  test("callback tanpa statement tidak menyentuh database", async () => {
+  test("a callback without statements does not touch the database", async () => {
     const results = await Database.transaction(() => {});
     expect(results).toEqual([]);
   });
 
-  test("callback yang melempar error tidak mengeksekusi apa pun", async () => {
+  test("a callback that throws executes nothing", async () => {
     await expect(
       Database.transaction((tx) => {
         tx.execute(
           "INSERT INTO users (name, email, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-          userRow("tiga@example.com"),
+          userRow("three@example.com"),
         );
-        throw new Error("batal");
+        throw new Error("cancelled");
       }),
-    ).rejects.toThrow(/batal/);
+    ).rejects.toThrow(/cancelled/);
 
     expect(await User.count()).toBe(0);
   });
 
-  test("transaksi tidak bisa bersarang", async () => {
+  test("transactions cannot be nested", async () => {
     await expect(
       Database.transaction(async () => {
         await Database.transaction(() => {});
@@ -81,63 +81,63 @@ describe("Database.transaction (bun:sqlite)", () => {
     ).rejects.toBeInstanceOf(TransactionError);
   });
 
-  test("query dan model ditolak di dalam transaksi", async () => {
+  test("query and models are rejected inside a transaction", async () => {
     await Database.transaction(async (tx) => {
-      expect(() => tx.query()).toThrow(/query tidak tersedia/);
-      expect(() => tx.first()).toThrow(/query tidak tersedia/);
-      await expect(Database.raw("SELECT 1")).rejects.toThrow(/di dalam transaksi/);
-      await expect(Database.execute("SELECT 1")).rejects.toThrow(/di dalam transaksi/);
-      await expect(User.count()).rejects.toThrow(/di dalam transaksi/);
+      expect(() => tx.query()).toThrow(/query is not available/);
+      expect(() => tx.first()).toThrow(/query is not available/);
+      await expect(Database.raw("SELECT 1")).rejects.toThrow(/cannot be used inside a transaction/);
+      await expect(Database.execute("SELECT 1")).rejects.toThrow(/cannot be used inside a transaction/);
+      await expect(User.count()).rejects.toThrow(/cannot be used inside a transaction/);
     });
 
-    // setelah transaksi selesai, facade kembali normal
+    // after the transaction finishes the facade is back to normal
     expect(await User.count()).toBe(0);
   });
 
-  test("SQL kosong ditolak", async () => {
+  test("empty SQL is rejected", async () => {
     await expect(
       Database.transaction((tx) => {
         tx.execute("   ");
       }),
-    ).rejects.toThrow(/SQL kosong/);
+    ).rejects.toThrow(/Empty SQL/);
   });
 
-  test("statement DDL ikut dalam batch", async () => {
+  test("DDL statements join the batch", async () => {
     await Database.transaction((tx) => {
-      tx.execute("CREATE TABLE sementara (id INTEGER PRIMARY KEY, nama TEXT)");
-      tx.execute("INSERT INTO sementara (nama) VALUES (?)", ["a"]);
+      tx.execute("CREATE TABLE temporary (id INTEGER PRIMARY KEY, name TEXT)");
+      tx.execute("INSERT INTO temporary (name) VALUES (?)", ["a"]);
     });
 
-    expect(await Database.first("SELECT nama FROM sementara")).toEqual({ nama: "a" });
+    expect(await Database.first("SELECT name FROM temporary")).toEqual({ name: "a" });
 
-    await Database.execute("DROP TABLE sementara");
+    await Database.execute("DROP TABLE temporary");
   });
 });
 
 describe("DatabaseDriver.batch", () => {
-  test("BunSqliteDriver.batch mengembalikan hasil per statement", async () => {
+  test("BunSqliteDriver.batch returns one result per statement", async () => {
     const db = new BunSqliteDriver(":memory:");
     const results = await db.batch([
-      { sql: "CREATE TABLE u (id INTEGER PRIMARY KEY, nama TEXT)" },
-      { sql: "INSERT INTO u (nama) VALUES (?)", params: ["a"] },
-      { sql: "INSERT INTO u (nama) VALUES (?)", params: [undefined] },
+      { sql: "CREATE TABLE u (id INTEGER PRIMARY KEY, name TEXT)" },
+      { sql: "INSERT INTO u (name) VALUES (?)", params: ["a"] },
+      { sql: "INSERT INTO u (name) VALUES (?)", params: [undefined] },
     ]);
 
     expect(results).toHaveLength(3);
     expect(results[2]?.changes).toBe(1);
 
-    const rows = await db.query<{ nama: string | null }>("SELECT nama FROM u ORDER BY id");
-    expect(rows).toEqual([{ nama: "a" }, { nama: null }]);
+    const rows = await db.query<{ name: string | null }>("SELECT name FROM u ORDER BY id");
+    expect(rows).toEqual([{ name: "a" }, { name: null }]);
     db.close();
   });
 
-  test("BunSqliteDriver.batch tanpa statement tidak membuka transaksi", async () => {
+  test("BunSqliteDriver.batch without statements does not open a transaction", async () => {
     const db = new BunSqliteDriver(":memory:");
     expect(await db.batch([])).toEqual([]);
     db.close();
   });
 
-  test("D1Driver.batch memakai D1 batch, bukan run per statement", async () => {
+  test("D1Driver.batch uses a D1 batch instead of running each statement", async () => {
     const calls: { sql: string; params: unknown[] }[] = [];
     let batchCalls = 0;
 
@@ -175,7 +175,7 @@ describe("DatabaseDriver.batch", () => {
     ]);
 
     expect(batchCalls).toBe(1);
-    // parameter dinormalisasi (boolean -> 1) sebelum di-bind
+    // parameters are normalized (boolean -> 1) before being bound
     expect(calls).toEqual([
       { sql: "INSERT INTO a VALUES (?)", params: ["x"] },
       { sql: "UPDATE b SET c = ?", params: [1] },
@@ -186,7 +186,7 @@ describe("DatabaseDriver.batch", () => {
     ]);
   });
 
-  test("D1Driver.batch meneruskan kegagalan dari D1", async () => {
+  test("D1Driver.batch forwards failures from D1", async () => {
     const fake: D1DatabaseLike = {
       prepare: () =>
         ({

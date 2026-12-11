@@ -14,8 +14,8 @@ beforeEach(async () => {
   await Database.execute("DELETE FROM users");
 });
 
-describe("Factory dasar", () => {
-  test("make tidak menyentuh database", async () => {
+describe("Factory basics", () => {
+  test("make does not touch the database", async () => {
     const attributes = await users().make();
 
     expect(attributes.name).toBeTruthy();
@@ -24,7 +24,7 @@ describe("Factory dasar", () => {
     expect(await User.count()).toBe(0);
   });
 
-  test("createOne menyimpan satu baris", async () => {
+  test("createOne stores a single row", async () => {
     const user = await users().createOne();
 
     expect(user.id).toBeGreaterThan(0);
@@ -32,7 +32,7 @@ describe("Factory dasar", () => {
     expect(await User.findByEmail(user.email)).toMatchObject({ id: user.id });
   });
 
-  test("count membuat beberapa baris dengan email unik", async () => {
+  test("count creates several rows with unique emails", async () => {
     const rows = await users().count(3).create();
 
     expect(rows).toHaveLength(3);
@@ -40,12 +40,12 @@ describe("Factory dasar", () => {
     expect(await User.count()).toBe(3);
   });
 
-  test("count(0) tidak membuat apa pun", async () => {
+  test("count(0) creates nothing", async () => {
     expect(await users().count(0).create()).toEqual([]);
     expect(await User.count()).toBe(0);
   });
 
-  test("state dan override diterapkan", async () => {
+  test("state and overrides are applied", async () => {
     const user = await users()
       .admin()
       .named("Rina")
@@ -56,7 +56,7 @@ describe("Factory dasar", () => {
     expect(user.email).toBe("rina@example.com");
   });
 
-  test("instance factory tidak berbagi state", async () => {
+  test("factory instances do not share state", async () => {
     const admin = await users().admin().createOne();
     const plain = await users().createOne();
 
@@ -64,33 +64,33 @@ describe("Factory dasar", () => {
     expect(plain.role).toBe("user");
   });
 
-  test("withPassword menyimpan hash PBKDF2", async () => {
-    const user = await users().withPassword("rahasia-rahasia").createOne();
+  test("withPassword stores a PBKDF2 hash", async () => {
+    const user = await users().withPassword("secret-secret").createOne();
 
     const row = await User.find<UserRow>(user.id);
     expect(row?.password_hash).toStartWith("pbkdf2$");
-    expect(await verifyPassword("rahasia-rahasia", row?.password_hash ?? null)).toBe(true);
-    expect(await verifyPassword("salah", row?.password_hash ?? null)).toBe(false);
+    expect(await verifyPassword("secret-secret", row?.password_hash ?? null)).toBe(true);
+    expect(await verifyPassword("wrong", row?.password_hash ?? null)).toBe(false);
   });
 
-  test("count negatif ditolak", () => {
-    expect(() => users().count(-1)).toThrow(/tidak valid/);
+  test("a negative count is rejected", () => {
+    expect(() => users().count(-1)).toThrow(/Invalid factory count/);
   });
 });
 
-describe("PostFactory dan UploadFactory", () => {
-  test("post butuh user lewat forUser()", async () => {
+describe("PostFactory and UploadFactory", () => {
+  test("a post needs a user through forUser()", async () => {
     const author = await users().createOne();
     const post = await posts().forUser(author).createOne();
 
     expect(post.user_id).toBe(author.id);
-    expect(post.published).toBe(1); // SQLite menyimpan boolean sebagai 0/1
+    expect(post.published).toBe(1); // SQLite stores booleans as 0/1
 
     const draft = await posts().forUser(author.id).draft().createOne();
     expect(draft.published).toBe(0);
   });
 
-  test("upload punya path dan mime default, bisa diganti ke pdf", async () => {
+  test("an upload has a default path and mime, and can switch to pdf", async () => {
     const owner = await users().createOne();
 
     const image = await uploads().forUser(owner).createOne();
@@ -103,7 +103,7 @@ describe("PostFactory dan UploadFactory", () => {
     expect(pdf.path).toEndWith(".pdf");
   });
 
-  test("factory bisa dipakai untuk menyiapkan data endpoint", async () => {
+  test("factories can be used to prepare endpoint data", async () => {
     const author = await users().createOne({ email: "budi@example.com" });
     await posts().forUser(author).count(2).create();
 

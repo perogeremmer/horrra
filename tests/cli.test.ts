@@ -29,7 +29,7 @@ describe("horrra CLI", () => {
     expect(stdout.trim()).toMatch(/^horrra \d+\.\d+\.\d+$/);
   });
 
-  test("versi CLI mengikuti package.json", async () => {
+  test("the CLI version follows package.json", async () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
       version: string;
     };

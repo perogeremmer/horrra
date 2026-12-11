@@ -21,7 +21,7 @@ import { Database } from "../../app/Database/Database";
 const TTL = 7200;
 
 describe("Session (memory store)", () => {
-  test("menyimpan dan memuat kembali data", async () => {
+  test("stores and loads the data back", async () => {
     const store = new MemorySessionStore();
 
     const { session, existing } = await Session.start(store, { ttlSeconds: TTL });
@@ -38,10 +38,10 @@ describe("Session (memory store)", () => {
     expect(loaded.session.getId()).toBe(id);
   });
 
-  test("id tidak valid atau hilang menghasilkan session baru", async () => {
+  test("an invalid or missing id produces a new session", async () => {
     const store = new MemorySessionStore();
 
-    for (const id of [undefined, "pendek", "../../etc/passwd", "a".repeat(200)]) {
+    for (const id of [undefined, "short", "../../etc/passwd", "a".repeat(200)]) {
       const { session, existing } = await Session.start(store, { id, ttlSeconds: TTL });
       expect(existing).toBe(false);
       expect(session.getId().length).toBeGreaterThanOrEqual(40);
@@ -54,7 +54,7 @@ describe("Session (memory store)", () => {
 
     session.set("a", 1);
     expect(session.has("a")).toBe(true);
-    expect(session.get("tidak-ada", "default")).toBe("default");
+    expect(session.get("missing", "default")).toBe("default");
 
     expect(session.increment("hits")).toBe(1);
     expect(session.increment("hits", 2)).toBe(3);
@@ -70,25 +70,25 @@ describe("Session (memory store)", () => {
     expect(session.all()).toEqual({});
   });
 
-  test("flash hanya bertahan satu request", async () => {
+  test("a flash value only survives one request", async () => {
     const store = new MemorySessionStore();
 
     const first = await Session.start(store, { ttlSeconds: TTL });
-    first.session.flash("status", "Tersimpan");
-    // terbaca di request yang sama
-    expect(first.session.get<string>("status")).toBe("Tersimpan");
+    first.session.flash("status", "Saved");
+    // readable in the same request
+    expect(first.session.get<string>("status")).toBe("Saved");
     const id = first.session.getId();
     await first.session.save();
 
     const second = await Session.start(store, { id, ttlSeconds: TTL });
-    expect(second.session.get<string>("status")).toBe("Tersimpan");
+    expect(second.session.get<string>("status")).toBe("Saved");
     await second.session.save();
 
     const third = await Session.start(store, { id, ttlSeconds: TTL });
     expect(third.session.get<string>("status")).toBeNull();
   });
 
-  test("reflash memperpanjang flash", async () => {
+  test("reflash extends the flash data", async () => {
     const store = new MemorySessionStore();
 
     const first = await Session.start(store, { ttlSeconds: TTL });
@@ -104,7 +104,7 @@ describe("Session (memory store)", () => {
     expect(third.session.get<string>("status")).toBe("ok");
   });
 
-  test("regenerate mengganti id dan membuang id lama", async () => {
+  test("regenerate replaces the id and discards the old one", async () => {
     const store = new MemorySessionStore();
 
     const { session } = await Session.start(store, { ttlSeconds: TTL });
@@ -123,7 +123,7 @@ describe("Session (memory store)", () => {
     expect(after.session.get<number>("user_id")).toBe(1);
   });
 
-  test("invalidate mengosongkan data dan id", async () => {
+  test("invalidate clears the data and the id", async () => {
     const store = new MemorySessionStore();
 
     const { session } = await Session.start(store, { ttlSeconds: TTL });
@@ -139,7 +139,7 @@ describe("Session (memory store)", () => {
     expect(session.getId()).not.toBe(oldId);
   });
 
-  test("destroy menghapus session dari store", async () => {
+  test("destroy removes the session from the store", async () => {
     const store = new MemorySessionStore();
 
     const { session } = await Session.start(store, { ttlSeconds: TTL });
@@ -154,7 +154,7 @@ describe("Session (memory store)", () => {
     expect(session.isDestroyed()).toBe(true);
   });
 
-  test("session kedaluwarsa tidak bisa dibaca", async () => {
+  test("an expired session cannot be read", async () => {
     let clock = 1_000_000;
     const store = new MemorySessionStore(() => clock);
 
@@ -179,7 +179,7 @@ describe("Session (database store)", () => {
     await Database.execute("DELETE FROM sessions");
   });
 
-  test("roundtrip lewat tabel sessions", async () => {
+  test("roundtrip through the sessions table", async () => {
     const store = new DatabaseSessionStore();
 
     const { session } = await Session.start(store, { ttlSeconds: TTL });
@@ -201,7 +201,7 @@ describe("Session (database store)", () => {
     expect(ctx.db).toBeDefined();
   });
 
-  test("session kedaluwarsa dihapus saat dibaca + prune", async () => {
+  test("an expired session is deleted on read + prune", async () => {
     let clock = 2_000_000;
     const store = new DatabaseSessionStore(() => clock);
 
@@ -218,7 +218,7 @@ describe("Session (database store)", () => {
     expect(await store.prune()).toBeGreaterThanOrEqual(0);
   });
 
-  test("write kedua meng-update baris yang sama", async () => {
+  test("a second write updates the same row", async () => {
     const store = new DatabaseSessionStore();
     const expiresAt = new Date(Date.now() + TTL * 1000);
 
@@ -242,7 +242,7 @@ describe("Session (file store)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  test("roundtrip lewat file", async () => {
+  test("roundtrip through a file", async () => {
     const store = new FileSessionStore(dir);
     const expiresAt = new Date(Date.now() + 60_000);
     const id = "a".repeat(43);
@@ -252,11 +252,11 @@ describe("Session (file store)", () => {
 
     await store.delete(id);
     expect(await store.read(id)).toBeNull();
-    // delete pada file yang sudah tidak ada tidak melempar error
+    // deleting a file that is already gone does not throw
     await store.delete(id);
   });
 
-  test("file kedaluwarsa dibersihkan saat dibaca", async () => {
+  test("an expired file is cleaned up on read", async () => {
     let clock = 5_000_000;
     const store = new FileSessionStore(dir, () => clock);
     const id = "b".repeat(43);
@@ -267,17 +267,17 @@ describe("Session (file store)", () => {
     expect(await store.read(id)).toBeNull();
   });
 
-  test("menolak id tidak valid (anti path traversal)", async () => {
+  test("rejects an invalid id (anti path traversal)", async () => {
     const store = new FileSessionStore(dir);
 
-    await expect(store.read("../../etc/passwd")).rejects.toThrow(/tidak valid/);
+    await expect(store.read("../../etc/passwd")).rejects.toThrow(/Invalid session id/);
     await expect(
       store.write("../x", {}, new Date(Date.now() + 1000)),
-    ).rejects.toThrow(/tidak valid/);
+    ).rejects.toThrow(/Invalid session id/);
   });
 });
 
-/** CacheStore palsu dengan TTL, untuk menguji CacheSessionStore + adapter. */
+/** Fake CacheStore with a TTL, used to test CacheSessionStore + adapters. */
 function fakeCacheStore(): CacheStore & { entries: Map<string, { value: string; ttl: number }> } {
   const entries = new Map<string, { value: string; ttl: number }>();
 
@@ -297,7 +297,7 @@ function fakeCacheStore(): CacheStore & { entries: Map<string, { value: string; 
 }
 
 describe("Session (cache store)", () => {
-  test("roundtrip dan TTL dihitung dari expiresAt", async () => {
+  test("roundtrip and the TTL derived from expiresAt", async () => {
     const cache = fakeCacheStore();
     const store = new CacheSessionStore(cache);
     const id = "c".repeat(43);
@@ -311,7 +311,7 @@ describe("Session (cache store)", () => {
     expect(await store.read(id)).toBeNull();
   });
 
-  test("entri kedaluwarsa dianggap tidak ada", async () => {
+  test("an expired entry is treated as missing", async () => {
     const cache = fakeCacheStore();
     let clock = 9_000_000;
     const store = new CacheSessionStore(cache, { now: () => clock });
@@ -322,15 +322,15 @@ describe("Session (cache store)", () => {
     expect(await store.read(id)).toBeNull();
   });
 
-  test("menolak id tidak valid", async () => {
+  test("rejects an invalid id", async () => {
     const store = new CacheSessionStore(fakeCacheStore());
-    expect(await store.read("pendek")).toBeNull();
+    expect(await store.read("short")).toBeNull();
     await expect(store.write("x", {}, new Date(Date.now() + 1000))).rejects.toThrow();
   });
 });
 
 describe("cache adapters", () => {
-  test("kvCacheStore memakai prefix + expirationTtl minimal 60", async () => {
+  test("kvCacheStore uses a prefix + an expirationTtl of at least 60", async () => {
     const calls: { key: string; value: string; ttl?: number }[] = [];
     const kv: KvNamespaceLike = {
       async get(key) {
@@ -351,7 +351,7 @@ describe("cache adapters", () => {
     await store.delete("k");
   });
 
-  test("bunRedisCacheStore memakai SET key value EX ttl", async () => {
+  test("bunRedisCacheStore uses SET key value EX ttl", async () => {
     const data = new Map<string, string>();
     const commands: unknown[][] = [];
     const client: RedisClientLike = {
@@ -377,14 +377,14 @@ describe("cache adapters", () => {
     expect(await store.get("id")).toBeNull();
   });
 
-  test("upstashCacheStore mengirim perintah Redis sebagai JSON", async () => {
+  test("upstashCacheStore sends Redis commands as JSON", async () => {
     const sent: unknown[][] = [];
     const fetchImpl = (async (_url: string, init?: RequestInit) => {
       const command = JSON.parse(String(init?.body)) as unknown[];
       sent.push(command);
 
       const result =
-        command[0] === "GET" ? "nilai" : command[0] === "DEL" ? 1 : "OK";
+        command[0] === "GET" ? "value" : command[0] === "DEL" ? 1 : "OK";
 
       return new Response(JSON.stringify({ result }), {
         headers: { "content-type": "application/json" },
@@ -400,12 +400,12 @@ describe("cache adapters", () => {
 
     await store.set("k", "v", 30);
     expect(sent[0]).toEqual(["SET", "app:k", "v", "EX", 30]);
-    expect(await store.get("k")).toBe("nilai");
+    expect(await store.get("k")).toBe("value");
     await store.delete("k");
     expect(sent.at(-1)).toEqual(["DEL", "app:k"]);
   });
 
-  test("upstashCacheStore melempar error dari server", async () => {
+  test("upstashCacheStore throws errors from the server", async () => {
     const fetchImpl = (async () =>
       new Response(JSON.stringify({ error: "WRONGPASS" }), { status: 200 })) as unknown as typeof fetch;
 

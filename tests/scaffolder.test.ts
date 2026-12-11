@@ -11,7 +11,7 @@ let workdir: string;
 let template: string;
 let output: string;
 
-/** Template tiruan: file penting + file yang harus diabaikan. */
+/** Fake template: important files + files that must be ignored. */
 async function createTemplate(dir: string): Promise<void> {
   const write = async (path: string, content = "// stub\n") => {
     const full = join(dir, path);
@@ -48,7 +48,7 @@ async function createTemplate(dir: string): Promise<void> {
   await write(".env.example", "PORT=3000\nAPP_NAME=\"Horrra\"\n");
   await write(".gitignore", "node_modules/\n");
 
-  // harus diabaikan
+  // must be ignored
   await write(".env", "PORT=9999\nSECRET=template-only\n");
   await write(".dev.vars", "SECRET=x\n");
   await write("node_modules/hono/index.js");
@@ -90,7 +90,7 @@ afterEach(async () => {
 });
 
 describe("bun run scaffold", () => {
-  test("menyalin template dan menulis ulang manifest", async () => {
+  test("copies the template and rewrites the manifest", async () => {
     const { stdout, code } = await scaffold(
       ["demo", `--template=${template}`, `--dir=${output}`, "--no-install"],
       output,
@@ -111,22 +111,22 @@ describe("bun run scaffold", () => {
     expect(manifest.version).toBe("0.1.0");
     expect(manifest.private).toBe(true);
     expect(manifest.description).toContain("demo");
-    // metadata milik starter dibuang
+    // starter metadata is dropped
     expect(manifest.homepage).toBeUndefined();
     expect(manifest.repository).toBeUndefined();
     expect(manifest.bugs).toBeUndefined();
     expect(manifest.keywords).toBeUndefined();
-    // konfigurasi proyek tetap utuh
+    // project configuration stays intact
     expect(manifest.license).toBe("MIT");
     expect(manifest.scripts.dev).toContain("src/server.ts");
     expect(manifest.bin.horrra).toBe("./bin/horrra.ts");
 
-    // `.env` dibuat dari contoh, bukan disalin dari template
+    // `.env` is generated from the example, not copied from the template
     expect(await read(join(target, ".env"))).toContain('APP_NAME="Horrra"');
     expect(await read(join(target, ".env"))).not.toContain("template-only");
   });
 
-  test("mengabaikan artefak template", async () => {
+  test("ignores template artifacts", async () => {
     await scaffold(["demo", `--template=${template}`, `--dir=${output}`, "--no-install"], output);
 
     const target = join(output, "demo");
@@ -138,9 +138,9 @@ describe("bun run scaffold", () => {
     expect(existsSync(join(target, "worker-configuration.d.ts"))).toBe(false);
   });
 
-  test("menolak direktori tujuan yang sudah terisi", async () => {
+  test("rejects a target directory that is not empty", async () => {
     await mkdir(join(output, "demo"), { recursive: true });
-    await writeFile(join(output, "demo", "catatan.txt"), "x", "utf8");
+    await writeFile(join(output, "demo", "notes.txt"), "x", "utf8");
 
     const { code, stderr } = await scaffold(
       ["demo", `--template=${template}`, `--dir=${output}`, "--no-install"],
@@ -148,13 +148,13 @@ describe("bun run scaffold", () => {
     );
 
     expect(code).toBe(1);
-    expect(stderr).toContain("sudah terisi");
+    expect(stderr).toContain("is not empty");
     expect(stderr).toContain("--force");
   });
 
-  test("--force tetap menyalin ke direktori terisi", async () => {
+  test("--force still copies into a non-empty directory", async () => {
     await mkdir(join(output, "demo"), { recursive: true });
-    await writeFile(join(output, "demo", "catatan.txt"), "x", "utf8");
+    await writeFile(join(output, "demo", "notes.txt"), "x", "utf8");
 
     const { code } = await scaffold(
       ["demo", `--template=${template}`, `--dir=${output}`, "--no-install", "--force"],
@@ -163,13 +163,13 @@ describe("bun run scaffold", () => {
 
     expect(code).toBe(0);
     expect(existsSync(join(output, "demo", "app", "Kernel.ts"))).toBe(true);
-    expect(existsSync(join(output, "demo", "catatan.txt"))).toBe(true);
+    expect(existsSync(join(output, "demo", "notes.txt"))).toBe(true);
   });
 
-  test("menolak template yang bukan Horrra", async () => {
-    const notTemplate = join(workdir, "bukan-template");
+  test("rejects a template that is not Horrra", async () => {
+    const notTemplate = join(workdir, "not-a-template");
     await mkdir(notTemplate, { recursive: true });
-    await writeFile(join(notTemplate, "package.json"), '{"name":"lain"}', "utf8");
+    await writeFile(join(notTemplate, "package.json"), '{"name":"other"}', "utf8");
 
     const { code, stderr } = await scaffold(
       ["demo", `--template=${notTemplate}`, `--dir=${output}`, "--no-install"],
@@ -177,21 +177,21 @@ describe("bun run scaffold", () => {
     );
 
     expect(code).toBe(1);
-    expect(stderr).toContain("bukan template Horrra");
+    expect(stderr).toContain("is not a Horrra template");
   });
 
-  test("menolak nama proyek tidak valid", async () => {
+  test("rejects an invalid project name", async () => {
     const { code, stderr } = await scaffold(
       ["bad/name", `--template=${template}`, `--dir=${output}`, "--no-install"],
       output,
     );
 
     expect(code).toBe(1);
-    expect(stderr).toContain("tidak valid");
+    expect(stderr).toContain("is invalid");
   });
 
-  test("tidak menyalin salinan ke dalam dirinya sendiri", async () => {
-    // target berada di dalam template
+  test("does not copy a copy into itself", async () => {
+    // the target sits inside the template
     const { code } = await scaffold(
       ["nested", `--template=${template}`, `--dir=${template}`, "--no-install"],
       template,
@@ -202,7 +202,7 @@ describe("bun run scaffold", () => {
     expect(existsSync(join(template, "nested", "nested"))).toBe(false);
   });
 
-  test("tanpa nama menampilkan usage", async () => {
+  test("without a name it prints usage", async () => {
     const { stdout, code } = await scaffold(["--help"], output);
 
     expect(code).toBe(0);
@@ -225,7 +225,7 @@ describe("CLI boundary", () => {
     return { stdout, stderr, code: await proc.exited };
   }
 
-  test("scaffolder bukan perintah horrra", async () => {
+  test("the scaffolder is not a horrra command", async () => {
     const { code, output } = await runCli(["scaffold", "demo"], ROOT).then((result) => ({
       code: result.code,
       output: `${result.stdout}${result.stderr}`,
@@ -235,7 +235,7 @@ describe("CLI boundary", () => {
     expect(output).toContain("Unknown command: scaffold");
   });
 
-  test("`horrra new` juga bukan perintah", async () => {
+  test("`horrra new` is not a command either", async () => {
     const { code, output } = await runCli(["new", "demo"], ROOT).then((result) => ({
       code: result.code,
       output: `${result.stdout}${result.stderr}`,
@@ -245,13 +245,13 @@ describe("CLI boundary", () => {
     expect(output).toContain("Unknown command: new");
   });
 
-  test("--help mengarahkan pembuatan proyek ke bun create", async () => {
+  test("--help points project creation to bun create", async () => {
     const { stdout, code } = await runCli(["--help"], ROOT);
 
     expect(code).toBe(0);
     expect(stdout).toContain("bun create perogeremmer/horrra my-app");
     expect(stdout).not.toContain("Scaffold a new Horrra project");
-    // script internal tidak muncul di daftar "Other package.json scripts"
+    // internal scripts do not show up in "Other package.json scripts"
     expect(stdout).not.toContain("  scaffold");
   });
 });

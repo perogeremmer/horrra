@@ -21,46 +21,46 @@ afterEach(() => {
 });
 
 describe("Crypt", () => {
-  test("roundtrip object, array, dan string", async () => {
+  test("roundtrips objects, arrays, and strings", async () => {
     const object = { userId: 7, role: "admin" };
     const encrypted = await Crypt.encrypt(object);
 
     expect(encrypted).toStartWith("v1.");
     expect(await Crypt.decrypt(encrypted)).toEqual(object);
 
-    for (const value of [["a", "b"], "teks", 42, true, null]) {
+    for (const value of [["a", "b"], "text", 42, true, null]) {
       expect(await Crypt.decrypt(await Crypt.encrypt(value))).toEqual(value);
     }
   });
 
-  test("iv acak membuat ciphertext berbeda", async () => {
-    const first = await Crypt.encrypt("sama");
-    const second = await Crypt.encrypt("sama");
+  test("a random iv makes each ciphertext different", async () => {
+    const first = await Crypt.encrypt("same");
+    const second = await Crypt.encrypt("same");
 
     expect(first).not.toBe(second);
-    expect(await Crypt.decrypt(second)).toBe("sama");
+    expect(await Crypt.decrypt(second)).toBe("same");
   });
 
-  test("kunci berbeda gagal mendekripsi", async () => {
+  test("a different key fails to decrypt", async () => {
     const encrypted = await Crypt.encrypt({ a: 1 });
 
-    Crypt.use("kunci-lain-yang-cukup-panjang");
+    Crypt.use("another-key-long-enough");
 
     await expect(Crypt.decrypt(encrypted)).rejects.toBeInstanceOf(CryptError);
     Crypt.use(ctx.config.appKey);
   });
 
-  test("payload diubah ditolak", async () => {
-    const encrypted = await Crypt.encrypt({ saldo: 100 });
+  test("a tampered payload is rejected", async () => {
+    const encrypted = await Crypt.encrypt({ balance: 100 });
     const parts = encrypted.split(".");
     const tampered = `${parts[0]}.${parts[1]}.${parts[2]!.slice(0, -2)}AA`;
 
-    await expect(Crypt.decrypt(tampered)).rejects.toThrow(/kunci salah atau data diubah/);
-    await expect(Crypt.decrypt("bukan.payload")).rejects.toThrow(/Format/);
-    await expect(Crypt.decrypt("v2.a.b")).rejects.toThrow(/Format/);
+    await expect(Crypt.decrypt(tampered)).rejects.toThrow(/wrong key or tampered data/);
+    await expect(Crypt.decrypt("not.a.payload")).rejects.toThrow(/Unrecognized encrypted payload format/);
+    await expect(Crypt.decrypt("v2.a.b")).rejects.toThrow(/Unrecognized encrypted payload format/);
   });
 
-  test("context (AAD) harus sama", async () => {
+  test("the context (AAD) must match", async () => {
     const encrypted = await Crypt.encrypt({ a: 1 }, { context: "user:1" });
 
     await expect(Crypt.decrypt(encrypted, { context: "user:2" })).rejects.toBeInstanceOf(
@@ -69,19 +69,19 @@ describe("Crypt", () => {
     expect(await Crypt.decrypt(encrypted, { context: "user:1" })).toEqual({ a: 1 });
   });
 
-  test("production menolak APP_KEY default", () => {
+  test("production rejects the default APP_KEY", () => {
     expect(() =>
       loadConfig({
         APP_ENV: "production",
-        APP_JWT_SECRET: "secret-production-yang-panjang",
+        APP_JWT_SECRET: "production-secret-long-enough",
       }),
     ).toThrow(/APP_KEY/);
 
     expect(() =>
       loadConfig({
         APP_ENV: "production",
-        APP_JWT_SECRET: "secret-production-yang-panjang",
-        APP_KEY: "app-key-production-yang-panjang",
+        APP_JWT_SECRET: "production-secret-long-enough",
+        APP_KEY: "production-app-key-long-enough",
       }),
     ).not.toThrow();
 
@@ -90,7 +90,7 @@ describe("Crypt", () => {
 });
 
 describe("Lang", () => {
-  test("locale default en dan interpolasi", () => {
+  test("the default locale is en and interpolation works", () => {
     Lang.use("en", "en");
 
     expect(Lang.locale).toBe("en");
@@ -98,7 +98,7 @@ describe("Lang", () => {
     expect(t("http.not_found")).toBe("Not found");
   });
 
-  test("pindah ke id", () => {
+  test("switching to id", () => {
     Lang.use("id", "en");
 
     expect(t("app.welcome", { app: "Horrra" })).toBe("Selamat datang di Horrra");
@@ -107,24 +107,24 @@ describe("Lang", () => {
     Lang.use("en", "en");
   });
 
-  test("key hilang jatuh ke fallback, lalu ke key-nya", () => {
+  test("a missing key falls back, then to the key itself", () => {
     Lang.use("id", "en");
 
     expect(Lang.has("auth.failed", "id")).toBe(true);
     expect(Lang.t("auth.failed")).toBe("Email atau password salah");
-    expect(t("tidak.ada")).toBe("tidak.ada");
+    expect(t("missing.key")).toBe("missing.key");
 
     Lang.use("en", "en");
   });
 
-  test("setLocale tidak dikenal ditolak dan locales terdaftar", () => {
+  test("an unknown setLocale is rejected and locales are listed", () => {
     expect(Lang.locales()).toEqual(["en", "id"]);
-    expect(() => Lang.setLocale("fr")).toThrow(/tidak tersedia/);
+    expect(() => Lang.setLocale("fr")).toThrow(/is not available/);
     expect(Lang.setLocale("id")).toBeUndefined();
     Lang.setLocale("en");
   });
 
-  test("config menentukan locale dan template mendapat helper t", () => {
+  test("config sets the locale and templates get the t helper", () => {
     const localContext = ctx.container;
     expect(localContext.config.locale).toBe("en");
     expect(localContext.config.fallbackLocale).toBe("en");
@@ -132,27 +132,27 @@ describe("Lang", () => {
 });
 
 describe("Log", () => {
-  test("MemoryLogChannel mencatat level dan context", () => {
+  test("MemoryLogChannel records the level and context", () => {
     const memory = new MemoryLogChannel();
     Log.use(memory);
 
-    Log.info("permintaan", { path: "/api/users" });
-    Log.warn("lambat");
-    Log.error("gagal", { code: 500 });
+    Log.info("request", { path: "/api/users" });
+    Log.warn("slow");
+    Log.error("failure", { code: 500 });
 
     expect(memory.entries).toHaveLength(3);
-    expect(memory.entries[0]).toMatchObject({ level: "info", message: "permintaan" });
+    expect(memory.entries[0]).toMatchObject({ level: "info", message: "request" });
     expect(memory.entries[0]?.context).toEqual({ path: "/api/users" });
-    expect(memory.entries[2]).toMatchObject({ level: "error", message: "gagal" });
+    expect(memory.entries[2]).toMatchObject({ level: "error", message: "failure" });
   });
 
-  test("createApp memakai channel dari container", () => {
+  test("createApp uses the channel from the container", () => {
     expect(Log.channel).toBe(ctx.log);
-    Log.info("halo");
-    expect(ctx.log.entries.at(-1)?.message).toBe("halo");
+    Log.info("hello");
+    expect(ctx.log.entries.at(-1)?.message).toBe("hello");
   });
 
-  test("JsonLogChannel menulis JSON satu baris", () => {
+  test("JsonLogChannel writes single line JSON", () => {
     const lines: string[] = [];
     const original = console.log;
     console.log = (...args: unknown[]) => {
@@ -160,17 +160,17 @@ describe("Log", () => {
     };
 
     try {
-      new JsonLogChannel().write("info", "halo", { requestId: "abc" });
+      new JsonLogChannel().write("info", "hello", { requestId: "abc" });
     } finally {
       console.log = original;
     }
 
     const payload = JSON.parse(lines[0]!) as Record<string, unknown>;
-    expect(payload).toMatchObject({ level: "info", message: "halo", requestId: "abc" });
+    expect(payload).toMatchObject({ level: "info", message: "hello", requestId: "abc" });
     expect(typeof payload.time).toBe("string");
   });
 
-  test("request logger memakai Log saat diaktifkan", async () => {
+  test("the request logger uses Log when enabled", async () => {
     const dev = await createTestContext({ APP_ENV: "development" });
 
     await dev.app.request("/api/health");

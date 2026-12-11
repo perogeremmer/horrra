@@ -24,13 +24,13 @@ async function register(overrides: Record<string, unknown> = {}) {
     ...jsonRequest({
       name: "Rina",
       email: "rina@example.com",
-      password: "rahasia-rahasia",
+      password: "secret-secret",
       ...overrides,
     }),
   });
 }
 
-async function login(email = "rina@example.com", password = "rahasia-rahasia") {
+async function login(email = "rina@example.com", password = "secret-secret") {
   return ctx.app.request("/api/auth/login", {
     method: "POST",
     ...jsonRequest({ email, password }),
@@ -38,7 +38,7 @@ async function login(email = "rina@example.com", password = "rahasia-rahasia") {
 }
 
 describe("POST /api/auth/register", () => {
-  test("201 dengan user publik + token", async () => {
+  test("201 with the public user + token", async () => {
     const res = await register();
 
     expect(res.status).toBe(201);
@@ -57,7 +57,7 @@ describe("POST /api/auth/register", () => {
     expect(payload.email).toBe("rina@example.com");
   });
 
-  test("password disimpan sebagai hash PBKDF2", async () => {
+  test("stores the password as a PBKDF2 hash", async () => {
     await register();
 
     const row = await ctx.db.query<{ password_hash: string }>(
@@ -66,19 +66,19 @@ describe("POST /api/auth/register", () => {
     );
 
     expect(row[0]?.password_hash).toStartWith("pbkdf2$");
-    expect(row[0]?.password_hash).not.toContain("rahasia-rahasia");
+    expect(row[0]?.password_hash).not.toContain("secret-secret");
   });
 
-  test("422 untuk payload tidak valid", async () => {
-    const res = await register({ email: "bukan-email", password: "pendek" });
+  test("422 for an invalid payload", async () => {
+    const res = await register({ email: "not-an-email", password: "short" });
 
     expect(res.status).toBe(422);
     const body = (await res.json()) as { error: { message: string; details: unknown } };
-    expect(body.error.message).toContain("tidak valid");
+    expect(body.error.message).toContain("Invalid registration data");
     expect(body.error.details).toBeDefined();
   });
 
-  test("409 untuk email duplikat", async () => {
+  test("409 for a duplicate email", async () => {
     await register();
     const res = await register();
 
@@ -87,7 +87,7 @@ describe("POST /api/auth/register", () => {
 });
 
 describe("POST /api/auth/login", () => {
-  test("200 dengan kredensial benar", async () => {
+  test("200 with correct credentials", async () => {
     await register();
     const res = await login();
 
@@ -97,24 +97,24 @@ describe("POST /api/auth/login", () => {
     expect(body.data.user.password_hash).toBeUndefined();
   });
 
-  test("401 untuk password salah", async () => {
+  test("401 for a wrong password", async () => {
     await register();
-    const res = await login("rina@example.com", "password-salah");
+    const res = await login("rina@example.com", "wrong-password");
 
     expect(res.status).toBe(401);
     const body = (await res.json()) as { error: { message: string } };
-    expect(body.error.message).toContain("Email atau password salah");
+    expect(body.error.message).toContain("Incorrect email or password");
   });
 
-  test("401 untuk email tidak terdaftar", async () => {
-    const res = await login("tidak-ada@example.com", "apa-saja-boleh");
+  test("401 for an unregistered email", async () => {
+    const res = await login("missing@example.com", "anything-goes");
 
     expect(res.status).toBe(401);
   });
 
-  test("hash legacy sha256 tetap bisa login", async () => {
+  test("a legacy sha256 hash can still log in", async () => {
     const legacy = await hashPassword("legacy-password");
-    // simulasikan hash lama: sha256 hex
+    // simulate an old hash: sha256 hex
     const { sha256 } = await import("../../app/Support/hash");
     await ctx.db.run(
       "INSERT INTO users (name, email, password_hash, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -125,7 +125,7 @@ describe("POST /api/auth/login", () => {
     const res = await login("legacy@example.com", "legacy-password");
     expect(res.status).toBe(200);
 
-    // setelah login, hash di-upgrade ke PBKDF2
+    // after login the hash is upgraded to PBKDF2
     const row = await ctx.db.query<{ password_hash: string }>(
       "SELECT password_hash FROM users WHERE email = ?",
       ["legacy@example.com"],
@@ -135,7 +135,7 @@ describe("POST /api/auth/login", () => {
 });
 
 describe("GET /api/auth/me", () => {
-  test("200 dengan token valid", async () => {
+  test("200 with a valid token", async () => {
     const registerRes = await register();
     const { data } = (await registerRes.json()) as AuthBody;
 
@@ -151,7 +151,7 @@ describe("GET /api/auth/me", () => {
     expect(body.data.claims.sub).toBe(String(data.user.id));
   });
 
-  test("401 tanpa token", async () => {
+  test("401 without a token", async () => {
     const res = await ctx.app.request("/api/auth/me");
 
     expect(res.status).toBe(401);
@@ -159,15 +159,15 @@ describe("GET /api/auth/me", () => {
     expect(body.error.code).toBe("token_missing");
   });
 
-  test("401 untuk token rusak", async () => {
+  test("401 for a broken token", async () => {
     const res = await ctx.app.request("/api/auth/me", {
-      headers: { authorization: "Bearer bukan.jwt.valid" },
+      headers: { authorization: "Bearer not.a.valid.jwt" },
     });
 
     expect(res.status).toBe(401);
   });
 
-  test("401 untuk token kedaluwarsa", async () => {
+  test("401 for an expired token", async () => {
     const { signJwt } = await import("../../app/Support/jwt");
     const expired = await signJwt(
       { sub: "1" },
@@ -185,7 +185,7 @@ describe("GET /api/auth/me", () => {
 });
 
 describe("POST /api/auth/logout", () => {
-  test("200 dan mengembalikan id user", async () => {
+  test("200 and returns the user id", async () => {
     const registerRes = await register();
     const { data } = (await registerRes.json()) as AuthBody;
 
@@ -202,19 +202,19 @@ describe("POST /api/auth/logout", () => {
 });
 
 describe("password hashing", () => {
-  test("verifyPassword menerima PBKDF2 dan menolak password salah", async () => {
-    const hash = await hashPassword("kata-sandi-aman");
+  test("verifyPassword accepts PBKDF2 and rejects a wrong password", async () => {
+    const hash = await hashPassword("safe-password");
 
-    expect(await verifyPassword("kata-sandi-aman", hash)).toBe(true);
-    expect(await verifyPassword("kata-sandi-lain", hash)).toBe(false);
-    expect(await verifyPassword("apa pun", null)).toBe(false);
+    expect(await verifyPassword("safe-password", hash)).toBe(true);
+    expect(await verifyPassword("other-password", hash)).toBe(false);
+    expect(await verifyPassword("anything", null)).toBe(false);
     expect(needsRehash(hash)).toBe(false);
   });
 
-  test("hash dengan iterasi lebih rendah perlu rehash", async () => {
-    const weak = await hashPassword("kata-sandi-aman", 1000);
+  test("a hash with fewer iterations needs a rehash", async () => {
+    const weak = await hashPassword("safe-password", 1000);
 
-    expect(await verifyPassword("kata-sandi-aman", weak)).toBe(true);
+    expect(await verifyPassword("safe-password", weak)).toBe(true);
     expect(needsRehash(weak)).toBe(true);
     expect(needsRehash("0".repeat(64))).toBe(true);
   });

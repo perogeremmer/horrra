@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 describe("GET /api/health", () => {
-  test("publik dan mengembalikan status db + queue", async () => {
+  test("is public and returns the db + queue status", async () => {
     const res = await ctx.app.request("/api/health");
 
     expect(res.status).toBe(200);
@@ -24,42 +24,42 @@ describe("GET /api/health", () => {
 });
 
 describe("middleware auth", () => {
-  test("401 tanpa token", async () => {
+  test("401 without a token", async () => {
     const res = await ctx.app.request("/api/users");
     expect(res.status).toBe(401);
   });
 
-  test("401 dengan token salah", async () => {
+  test("401 with a wrong token", async () => {
     const res = await ctx.app.request("/api/users", {
-      headers: { authorization: "Bearer salah" },
+      headers: { authorization: "Bearer wrong" },
     });
     expect(res.status).toBe(401);
   });
 
-  test("200 dengan token benar", async () => {
+  test("200 with a valid token", async () => {
     const res = await ctx.app.request("/api/users", { headers: ctx.authHeaders });
     expect(res.status).toBe(200);
   });
 });
 
 describe("POST /api/users", () => {
-  test("422 untuk payload tidak valid", async () => {
+  test("422 for an invalid payload", async () => {
     const res = await ctx.app.request("/api/users", {
       method: "POST",
-      ...jsonRequest({ name: "", email: "bukan-email" }, ctx.authHeaders),
+      ...jsonRequest({ name: "", email: "not-an-email" }, ctx.authHeaders),
     });
 
     expect(res.status).toBe(422);
     const body = (await res.json()) as { error: { message: string; details: unknown } };
-    expect(body.error.message).toContain("tidak valid");
+    expect(body.error.message).toContain("Invalid user data");
     expect(body.error.details).toBeDefined();
   });
 
-  test("201 saat membuat user + job welcome email diantrekan", async () => {
+  test("201 when creating a user + welcome email job is queued", async () => {
     const res = await ctx.app.request("/api/users", {
       method: "POST",
       ...jsonRequest(
-        { name: "Siti", email: "siti@example.com", password: "rahasia123", role: "admin" },
+        { name: "Siti", email: "siti@example.com", password: "secret123", role: "admin" },
         ctx.authHeaders,
       ),
     });
@@ -71,7 +71,7 @@ describe("POST /api/users", () => {
     expect(body.data.name).toBe("Siti");
     expect(body.data.email).toBe("siti@example.com");
     expect(body.data.role).toBe("admin");
-    // kolom rahasia tidak ikut di response; hash disimpan sebagai PBKDF2
+    // the secret column is left out of the response; the hash is stored as PBKDF2
     expect(body.data.password_hash).toBeUndefined();
 
     const stored = await ctx.db.query<{ password_hash: string }>(
@@ -82,8 +82,8 @@ describe("POST /api/users", () => {
     expect(ctx.queue.size).toBe(1);
   });
 
-  test("409 untuk email duplikat", async () => {
-    const payload = { name: "Siti Lagi", email: "siti@example.com" };
+  test("409 for a duplicate email", async () => {
+    const payload = { name: "Siti Again", email: "siti@example.com" };
     const res = await ctx.app.request("/api/users", {
       method: "POST",
       ...jsonRequest(payload, ctx.authHeaders),
@@ -108,7 +108,7 @@ describe("GET/DELETE /api/users", () => {
     expect(body.meta).toMatchObject({ total: 1, page: 1, perPage: 5, lastPage: 1 });
   });
 
-  test("detail user", async () => {
+  test("shows the user detail", async () => {
     const res = await ctx.app.request("/api/users/1", { headers: ctx.authHeaders });
 
     expect(res.status).toBe(200);
@@ -116,12 +116,12 @@ describe("GET/DELETE /api/users", () => {
     expect(body.data.email).toBe("siti@example.com");
   });
 
-  test("404 untuk user yang tidak ada", async () => {
+  test("404 for a user that does not exist", async () => {
     const res = await ctx.app.request("/api/users/9999", { headers: ctx.authHeaders });
     expect(res.status).toBe(404);
   });
 
-  test("hapus user", async () => {
+  test("deletes the user", async () => {
     const res = await ctx.app.request("/api/users/1", {
       method: "DELETE",
       headers: ctx.authHeaders,
@@ -137,7 +137,7 @@ describe("GET/DELETE /api/users", () => {
 });
 
 describe("posts + raw query", () => {
-  test("buat post lalu ambil dengan author", async () => {
+  test("creates a post then fetches it with its author", async () => {
     const created = await ctx.app.request("/api/users", {
       method: "POST",
       ...jsonRequest({ name: "Andi", email: "andi@example.com" }, ctx.authHeaders),
@@ -146,12 +146,12 @@ describe("posts + raw query", () => {
 
     const res = await ctx.app.request("/api/posts", {
       method: "POST",
-      ...jsonRequest({ user_id: user.data.id, title: "Halo", body: "Isi" }, ctx.authHeaders),
+      ...jsonRequest({ user_id: user.data.id, title: "Hello", body: "Body" }, ctx.authHeaders),
     });
 
     expect(res.status).toBe(201);
     const post = (await res.json()) as { data: { id: number; title: string } };
-    expect(post.data.title).toBe("Halo");
+    expect(post.data.title).toBe("Hello");
 
     const detail = await ctx.app.request(`/api/posts/${post.data.id}`, {
       headers: ctx.authHeaders,
@@ -173,10 +173,10 @@ describe("posts + raw query", () => {
     expect(andi?.posts).toBe(1);
   });
 
-  test("422 saat user_id tidak ada", async () => {
+  test("422 when user_id does not exist", async () => {
     const res = await ctx.app.request("/api/posts", {
       method: "POST",
-      ...jsonRequest({ user_id: 9999, title: "Gagal" }, ctx.authHeaders),
+      ...jsonRequest({ user_id: 9999, title: "Failure" }, ctx.authHeaders),
     });
     expect(res.status).toBe(422);
   });

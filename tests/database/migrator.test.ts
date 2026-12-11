@@ -23,7 +23,7 @@ const custom: Migration[] = [
 ];
 
 describe("Migrator", () => {
-  test("migrate mencatat migration dalam satu batch dan idempotent", async () => {
+  test("migrate records migrations in one batch and is idempotent", async () => {
     const db = new BunSqliteDriver(":memory:");
     Database.use(db);
     const migrator = new Migrator(db);
@@ -41,7 +41,7 @@ describe("Migrator", () => {
     db.close();
   });
 
-  test("status mengelompokkan applied per batch", async () => {
+  test("status groups applied migrations per batch", async () => {
     const db = new BunSqliteDriver(":memory:");
     const migrator = new Migrator(db);
 
@@ -56,7 +56,7 @@ describe("Migrator", () => {
     db.close();
   });
 
-  test("rollback default mengembalikan seluruh batch terakhir", async () => {
+  test("the default rollback reverts the whole last batch", async () => {
     const db = new BunSqliteDriver(":memory:");
     Database.use(db);
     const migrator = new Migrator(db);
@@ -67,13 +67,13 @@ describe("Migrator", () => {
     expect(rolled).toEqual([...migrations].map((migration) => migration.name).reverse());
     expect(await migrator.applied()).toHaveLength(0);
 
-    // Semua tabel sudah di-drop oleh `down`.
+    // Every table has been dropped by `down`.
     await expect(Database.raw("SELECT * FROM activity_logs")).rejects.toThrow();
     await expect(Database.raw("SELECT * FROM users")).rejects.toThrow();
     db.close();
   });
 
-  test("rollback dengan step hanya N migration terakhir", async () => {
+  test("rollback with step reverts only the last N migrations", async () => {
     const db = new BunSqliteDriver(":memory:");
     Database.use(db);
     const migrator = new Migrator(db);
@@ -87,12 +87,12 @@ describe("Migrator", () => {
     db.close();
   });
 
-  test("batch kedua di-rollback tanpa menyentuh batch pertama", async () => {
+  test("the second batch is rolled back without touching the first", async () => {
     const db = new BunSqliteDriver(":memory:");
     const migrator = new Migrator(db);
 
     await migrator.migrate([custom[0]!]); // batch 1
-    await migrator.migrate(custom); // batch 2 (hanya 0002)
+    await migrator.migrate(custom); // batch 2 (0002 only)
     expect(await migrator.lastBatch()).toBe(2);
 
     const rolled = await migrator.rollback(custom);
@@ -102,7 +102,7 @@ describe("Migrator", () => {
     db.close();
   });
 
-  test("reset rollback semua, refresh reset + migrate", async () => {
+  test("reset rolls everything back, refresh resets + migrates", async () => {
     const db = new BunSqliteDriver(":memory:");
     const migrator = new Migrator(db);
 
@@ -114,12 +114,12 @@ describe("Migrator", () => {
     expect(refreshed).toHaveLength(migrations.length);
     expect(await migrator.applied()).toHaveLength(migrations.length);
 
-    // `fresh` adalah alias `refresh`.
+    // `fresh` is an alias of `refresh`.
     expect(await migrator.fresh(migrations)).toHaveLength(migrations.length);
     db.close();
   });
 
-  test("migration hilang dari registry -> error jelas", async () => {
+  test("a migration missing from the registry -> clear error", async () => {
     const db = new BunSqliteDriver(":memory:");
     const migrator = new Migrator(db);
 
@@ -129,7 +129,7 @@ describe("Migrator", () => {
     db.close();
   });
 
-  test("upgrade tabel migrations lama yang belum punya kolom batch", async () => {
+  test("upgrades an old migrations table without the batch column", async () => {
     const db = new BunSqliteDriver(":memory:");
     await db.exec(`CREATE TABLE migrations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -145,7 +145,7 @@ describe("Migrator", () => {
     expect(await migrator.applied()).toEqual(["0001_create_a"]);
     expect(await migrator.lastBatch()).toBe(1);
 
-    // Batch berikutnya harus dimulai dari 2.
+    // The next batch starts at 2.
     await migrator.migrate(custom);
     expect(await migrator.lastBatch()).toBe(2);
 
@@ -161,16 +161,16 @@ describe("driver & config", () => {
     await db.exec("CREATE TABLE demo (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, active INTEGER)");
 
     const inserted = await db.run("INSERT INTO demo (name, active) VALUES (?, ?)", [
-      "contoh",
+      "example",
       true,
     ]);
     expect(inserted.lastInsertId).toBe(1);
     expect(inserted.changes).toBe(1);
 
     const rows = await db.query<{ name: string; active: number }>("SELECT * FROM demo");
-    expect(rows).toEqual([{ id: 1, name: "contoh", active: 1 }] as never);
+    expect(rows).toEqual([{ id: 1, name: "example", active: 1 }] as never);
 
-    const updated = await db.run("UPDATE demo SET name = ? WHERE id = ?", ["baru", 1]);
+    const updated = await db.run("UPDATE demo SET name = ? WHERE id = ?", ["updated", 1]);
     expect(updated.changes).toBe(1);
     db.close();
   });
@@ -192,7 +192,7 @@ describe("driver & config", () => {
     db.close();
   });
 
-  test("loadConfig memprioritaskan env yang diberikan", () => {
+  test("loadConfig prioritizes the env it is given", () => {
     const config = loadConfig({
       APP_ENV: "test",
       APP_DEBUG: "1",

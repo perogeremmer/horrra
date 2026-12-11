@@ -25,7 +25,7 @@ function uploaded(bytes: Uint8Array, name: string, type = "application/octet-str
 }
 
 describe("detectFileType", () => {
-  test("mengenali format yang didukung", () => {
+  test("recognizes the supported formats", () => {
     expect(detectFileType(PNG)).toMatchObject({ kind: "image", mime: "image/png", extension: "png" });
     expect(detectFileType(JPEG)).toMatchObject({ mime: "image/jpeg", extension: "jpg" });
     expect(detectFileType(GIF)).toMatchObject({ mime: "image/gif", extension: "gif" });
@@ -33,11 +33,11 @@ describe("detectFileType", () => {
     expect(detectFileType(PDF)).toMatchObject({ kind: "pdf", mime: "application/pdf" });
   });
 
-  test("menolak konten lain", () => {
+  test("rejects other content", () => {
     expect(detectFileType(new Uint8Array([...Buffer.from("<html><script>")]))).toBeNull();
     expect(detectFileType(new Uint8Array([...Buffer.from("MZ")]))).toBeNull();
     expect(detectFileType(new Uint8Array(0))).toBeNull();
-    // RIFF tapi bukan WEBP (misal WAV)
+    // RIFF but not WEBP (a WAV file, for example)
     expect(
       detectFileType(new Uint8Array([...Buffer.from("RIFF"), 0, 0, 0, 0, ...Buffer.from("WAVE")])),
     ).toBeNull();
@@ -45,53 +45,53 @@ describe("detectFileType", () => {
 });
 
 describe("sanitizeFileName", () => {
-  test("membuang path dan karakter kontrol", () => {
+  test("strips the path and control characters", () => {
     expect(sanitizeFileName("../../etc/passwd")).toBe("passwd");
-    expect(sanitizeFileName("foto cantik.png")).toBe("foto cantik.png");
-    expect(sanitizeFileName('na"ma\u0000.png')).toBe("nama.png");
+    expect(sanitizeFileName("nice photo.png")).toBe("nice photo.png");
+    expect(sanitizeFileName('na"me\u0000.png')).toBe("name.png");
     expect(sanitizeFileName("")).toBe("file");
     expect(sanitizeFileName("a".repeat(300)).length).toBe(120);
   });
 });
 
 describe("Uploader", () => {
-  test("menyimpan PNG dengan nama acak + metadata asli", async () => {
+  test("stores a PNG with a random name + the original metadata", async () => {
     const storage = new MemoryStorageDriver();
     const uploader = new Uploader(storage, { directory: "uploads", maxBytes: 1024 });
 
-    const stored = await uploader.store(uploaded(PNG, "../../foto.png"));
+    const stored = await uploader.store(uploaded(PNG, "../../photo.png"));
 
     expect(stored.mime).toBe("image/png");
-    expect(stored.originalName).toBe("foto.png");
+    expect(stored.originalName).toBe("photo.png");
     expect(stored.size).toBe(PNG.byteLength);
     expect(stored.path).toMatch(/^uploads\/\d{4}\/\d{2}\/[A-Za-z0-9_-]+\.png$/);
     expect(await storage.exists(stored.path)).toBe(true);
   });
 
-  test("menerima PDF dan menghitung ukuran dari isi file", async () => {
+  test("accepts a PDF and computes the size from the file contents", async () => {
     const storage = new MemoryStorageDriver();
-    const stored = await new Uploader(storage).store(uploaded(PDF, "laporan.pdf"));
+    const stored = await new Uploader(storage).store(uploaded(PDF, "report.pdf"));
 
     expect(stored.mime).toBe("application/pdf");
     expect(stored.kind).toBe("pdf");
     expect((await storage.get(stored.path))?.bytes.byteLength).toBe(PDF.byteLength);
   });
 
-  test("menolak file kosong", async () => {
+  test("rejects an empty file", async () => {
     const uploader = new Uploader(new MemoryStorageDriver());
 
-    await expect(uploader.store(uploaded(new Uint8Array(0), "kosong.png"))).rejects.toMatchObject({
+    await expect(uploader.store(uploaded(new Uint8Array(0), "empty.png"))).rejects.toMatchObject({
       status: 422,
     });
   });
 
-  test("menolak file melebihi batas", async () => {
+  test("rejects a file that exceeds the limit", async () => {
     const uploader = new Uploader(new MemoryStorageDriver(), { maxBytes: 8 });
 
-    await expect(uploader.store(uploaded(PNG, "besar.png"))).rejects.toMatchObject({ status: 413 });
+    await expect(uploader.store(uploaded(PNG, "large.png"))).rejects.toMatchObject({ status: 413 });
   });
 
-  test("menolak tipe yang tidak dikenali walau ekstensi .png", async () => {
+  test("rejects an unrecognized type even with a .png extension", async () => {
     const uploader = new Uploader(new MemoryStorageDriver());
 
     await expect(
@@ -99,18 +99,18 @@ describe("Uploader", () => {
     ).rejects.toMatchObject({ status: 422 });
   });
 
-  test("menolak jenis yang tidak diizinkan", async () => {
+  test("rejects a disallowed type", async () => {
     const uploader = new Uploader(new MemoryStorageDriver(), { allowed: ["pdf"] });
 
-    await expect(uploader.store(uploaded(PNG, "foto.png"))).rejects.toMatchObject({ status: 415 });
+    await expect(uploader.store(uploaded(PNG, "photo.png"))).rejects.toMatchObject({ status: 415 });
   });
 
-  test("directory tidak valid ditolak", async () => {
+  test("an invalid directory is rejected", async () => {
     const uploader = new Uploader(new MemoryStorageDriver());
 
     await expect(
-      uploader.store(uploaded(PNG, "foto.png"), { directory: "../luar" }),
-    ).rejects.toThrow(/tidak valid/);
+      uploader.store(uploaded(PNG, "photo.png"), { directory: "../outside" }),
+    ).rejects.toThrow(/Invalid upload directory/);
   });
 });
 
@@ -127,11 +127,11 @@ describe("MemoryStorageDriver", () => {
     expect(await storage.get("a/b.txt")).toBeNull();
   });
 
-  test("menolak path traversal", async () => {
+  test("rejects path traversal", async () => {
     const storage = new MemoryStorageDriver();
 
-    await expect(storage.get("../../etc/passwd")).rejects.toThrow(/tidak valid/);
-    await expect(storage.put("/absolut", new Uint8Array([1]))).rejects.toThrow(/tidak valid/);
+    await expect(storage.get("../../etc/passwd")).rejects.toThrow(/Invalid storage path/);
+    await expect(storage.put("/absolute", new Uint8Array([1]))).rejects.toThrow(/Invalid storage path/);
   });
 });
 
@@ -146,7 +146,7 @@ describe("LocalStorageDriver", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  test("menulis ke disk dan membaca kembali", async () => {
+  test("writes to disk and reads it back", async () => {
     const storage = new LocalStorageDriver(dir);
 
     await storage.put("uploads/2024/01/abc.png", PNG, { contentType: "image/png" });
@@ -159,12 +159,12 @@ describe("LocalStorageDriver", () => {
     expect(await storage.exists("uploads/2024/01/abc.png")).toBe(false);
   });
 
-  test("menolak path traversal dan tidak melempar saat delete file hilang", async () => {
+  test("rejects path traversal and does not throw when deleting a missing file", async () => {
     const storage = new LocalStorageDriver(dir);
 
-    await expect(storage.put("../keluar.png", PNG)).rejects.toThrow(/tidak valid/);
-    await expect(storage.get("../../etc/passwd")).rejects.toThrow(/tidak valid/);
-    await storage.delete("tidak/ada.png");
+    await expect(storage.put("../outside.png", PNG)).rejects.toThrow(/Invalid storage path/);
+    await expect(storage.get("../../etc/passwd")).rejects.toThrow(/Invalid storage path/);
+    await storage.delete("missing/none.png");
   });
 });
 
@@ -212,7 +212,7 @@ describe("R2StorageDriver", () => {
     return bucket;
   }
 
-  test("put/get/exists/delete lewat arrayBuffer", async () => {
+  test("put/get/exists/delete through arrayBuffer", async () => {
     const storage = new R2StorageDriver(fakeBucket("arrayBuffer"));
 
     await storage.put("uploads/a.png", PNG, { contentType: "image/png" });
@@ -226,22 +226,22 @@ describe("R2StorageDriver", () => {
     expect(await storage.get("uploads/a.png")).toBeNull();
   });
 
-  test("mendukung objek dengan body ReadableStream", async () => {
+  test("supports objects with a ReadableStream body", async () => {
     const storage = new R2StorageDriver(fakeBucket("stream"));
 
     await storage.put("uploads/b.png", PNG, { contentType: "image/png" });
     expect((await storage.get("uploads/b.png"))?.bytes).toEqual(PNG);
   });
 
-  test("menolak path traversal", async () => {
+  test("rejects path traversal", async () => {
     const storage = new R2StorageDriver(fakeBucket());
 
-    await expect(storage.get("../secret")).rejects.toThrow(/tidak valid/);
+    await expect(storage.get("../secret")).rejects.toThrow(/Invalid storage path/);
   });
 });
 
 describe("HttpError status", () => {
-  test("413 dan 415 memakai class yang sama", () => {
+  test("413 and 415 use the same class", () => {
     expect(new HttpError(413, "x").status).toBe(413);
     expect(new HttpError(415, "y").status).toBe(415);
   });

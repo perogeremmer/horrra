@@ -15,29 +15,29 @@ beforeEach(async () => {
 });
 
 const personSchema = z.object({
-  name: z.string().min(1, "Nama wajib diisi"),
-  age: z.coerce.number().int().min(17, "Minimal 17 tahun"),
+  name: z.string().min(1, "Name is required"),
+  age: z.coerce.number().int().min(17, "Must be at least 17"),
 });
 
 describe("issuesToFields", () => {
-  test("mengelompokkan pesan per field dan memakai _ untuk error root", () => {
+  test("groups messages per field and uses _ for a root error", () => {
     const fields = issuesToFields([
-      { path: ["email"], message: "Email tidak valid" },
-      { path: ["email"], message: "Email wajib diisi" },
-      { path: ["profile", "age"], message: "Minimal 17 tahun" },
-      { path: [], message: "Data harus berupa object" },
+      { path: ["email"], message: "Invalid email" },
+      { path: ["email"], message: "Email is required" },
+      { path: ["profile", "age"], message: "Must be at least 17" },
+      { path: [], message: "Data must be an object" },
     ]);
 
     expect(fields).toEqual({
-      email: ["Email tidak valid", "Email wajib diisi"],
-      "profile.age": ["Minimal 17 tahun"],
-      _: ["Data harus berupa object"],
+      email: ["Invalid email", "Email is required"],
+      "profile.age": ["Must be at least 17"],
+      _: ["Data must be an object"],
     });
   });
 });
 
 describe("FormRequest", () => {
-  test("mengembalikan data hasil parse", async () => {
+  test("returns the parsed data", async () => {
     const form = formRequest(personSchema);
     const context = {
       req: { json: async () => ({ name: "Budi", age: "20" }) },
@@ -48,34 +48,34 @@ describe("FormRequest", () => {
     expect(data).toEqual({ name: "Budi", age: 20 });
   });
 
-  test("melempar ValidationError dengan field yang benar", async () => {
-    const form = formRequest(personSchema, "Data orang tidak valid");
+  test("throws a ValidationError with the right fields", async () => {
+    const form = formRequest(personSchema, "Invalid person data");
     const context = {
       req: { json: async () => ({ name: "", age: 10 }) },
     } as never;
 
     try {
       await form.validate(context);
-      throw new Error("harusnya gagal");
+      throw new Error("it should have failed");
     } catch (error) {
       expect(error).toBeInstanceOf(ValidationError);
       const validation = error as ValidationError;
       expect(validation.status).toBe(422);
-      expect(validation.message).toBe("Data orang tidak valid");
+      expect(validation.message).toBe("Invalid person data");
       expect(validation.fields).toEqual({
-        name: ["Nama wajib diisi"],
-        age: ["Minimal 17 tahun"],
+        name: ["Name is required"],
+        age: ["Must be at least 17"],
       });
       expect(validation.details).toEqual({ fields: validation.fields });
     }
   });
 
-  test("body bukan JSON dianggap gagal validasi", async () => {
+  test("a non-JSON body counts as a validation failure", async () => {
     const form = formRequest(personSchema);
     const context = {
       req: {
         json: async () => {
-          throw new Error("bukan json");
+          throw new Error("not json");
         },
       },
     } as never;
@@ -83,7 +83,7 @@ describe("FormRequest", () => {
     await expect(form.validate(context)).rejects.toBeInstanceOf(ValidationError);
   });
 
-  test("validateQuery memakai default dan menolak nilai di luar batas", async () => {
+  test("validateQuery applies defaults and rejects out-of-range values", async () => {
     const context = (query: Record<string, string>) =>
       ({ req: { query: () => query } }) as never;
 
@@ -108,36 +108,36 @@ describe("FormRequest", () => {
 
 });
 
-describe("bentuk error validasi di endpoint", () => {
+describe("validation error shape in the endpoints", () => {
   test("POST /api/users: field errors", async () => {
     const res = await ctx.app.request("/api/users", {
       method: "POST",
-      ...jsonRequest({ name: "", email: "bukan-email" }, ctx.authHeaders),
+      ...jsonRequest({ name: "", email: "not-an-email" }, ctx.authHeaders),
     });
 
     expect(res.status).toBe(422);
     const body = (await res.json()) as {
       error: { message: string; details: { fields: Record<string, string[]> } };
     };
-    expect(body.error.message).toBe("Data user tidak valid");
-    expect(body.error.details.fields.email).toContain("Email tidak valid");
-    expect(body.error.details.fields.name).toContain("Nama wajib diisi");
+    expect(body.error.message).toBe("Invalid user data");
+    expect(body.error.details.fields.email).toContain("Invalid email");
+    expect(body.error.details.fields.name).toContain("Name is required");
   });
 
-  test("POST /api/auth/register: password terlalu pendek", async () => {
+  test("POST /api/auth/register: password too short", async () => {
     const res = await ctx.app.request("/api/auth/register", {
       method: "POST",
-      ...jsonRequest({ name: "Rina", email: "rina@example.com", password: "pendek" }),
+      ...jsonRequest({ name: "Rina", email: "rina@example.com", password: "short" }),
     });
 
     expect(res.status).toBe(422);
     const body = (await res.json()) as {
       error: { details: { fields: Record<string, string[]> } };
     };
-    expect(body.error.details.fields.password?.[0]).toContain("minimal 8");
+    expect(body.error.details.fields.password?.[0]).toContain("at least 8");
   });
 
-  test("POST /api/posts: field user_id dan title", async () => {
+  test("POST /api/posts: user_id and title fields", async () => {
     const res = await ctx.app.request("/api/posts", {
       method: "POST",
       ...jsonRequest({ user_id: "abc", title: "" }, ctx.authHeaders),
@@ -150,21 +150,21 @@ describe("bentuk error validasi di endpoint", () => {
     expect(Object.keys(body.error.details.fields).sort()).toEqual(["title", "user_id"]);
   });
 
-  test("POST /api/jobs/welcome-email: email tidak valid", async () => {
+  test("POST /api/jobs/welcome-email: invalid email", async () => {
     const res = await ctx.app.request("/api/jobs/welcome-email", {
       method: "POST",
-      ...jsonRequest({ email: "bukan-email" }, ctx.authHeaders),
+      ...jsonRequest({ email: "not-an-email" }, ctx.authHeaders),
     });
 
     expect(res.status).toBe(422);
     const body = (await res.json()) as {
       error: { message: string; details: { fields: Record<string, string[]> } };
     };
-    expect(body.error.message).toBe("Payload job tidak valid");
+    expect(body.error.message).toBe("Invalid job payload");
     expect(body.error.details.fields.email).toBeDefined();
   });
 
-  test("GET /api/users: pagination valid dipakai, tidak valid ditolak", async () => {
+  test("GET /api/users: a valid pagination is used, an invalid one is rejected", async () => {
     const ok = await ctx.app.request("/api/users?page=1&per_page=5", {
       headers: ctx.authHeaders,
     });

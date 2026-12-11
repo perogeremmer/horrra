@@ -20,7 +20,7 @@ function sessionCookieFrom(res: Response): string | undefined {
   return raw.split(";")[0];
 }
 
-async function login(email = "rina@example.com", password = "rahasia-rahasia") {
+async function login(email = "rina@example.com", password = "secret-secret") {
   await ctx.app.request("/api/auth/register", {
     method: "POST",
     ...jsonRequest({ name: "Rina", email, password }),
@@ -35,7 +35,7 @@ async function login(email = "rina@example.com", password = "rahasia-rahasia") {
 }
 
 describe("session cookie", () => {
-  test("login membuat session di store + cookie HttpOnly", async () => {
+  test("login creates a session in the store + an HttpOnly cookie", async () => {
     const { res, cookie, body } = await login();
 
     expect(res.status).toBe(200);
@@ -54,7 +54,7 @@ describe("session cookie", () => {
     expect(row?.payload).toContain(String(body.data.user.id));
   });
 
-  test("cookie saja cukup untuk /api/auth/session", async () => {
+  test("the cookie alone is enough for /api/auth/session", async () => {
     const { cookie, body } = await login();
 
     const res = await ctx.app.request("/api/auth/session", {
@@ -66,7 +66,7 @@ describe("session cookie", () => {
     expect(payload.data.user.email).toBe(body.data.user.email);
   });
 
-  test("tanpa cookie ditolak 401", async () => {
+  test("without a cookie it is rejected with 401", async () => {
     const res = await ctx.app.request("/api/auth/session");
 
     expect(res.status).toBe(401);
@@ -74,7 +74,7 @@ describe("session cookie", () => {
     expect(body.error.code).toBe("session_missing");
   });
 
-  test("cookie dengan id tidak dikenal ditolak", async () => {
+  test("a cookie with an unknown id is rejected", async () => {
     const res = await ctx.app.request("/api/auth/session", {
       headers: { cookie: `${ctx.config.sessionCookie}=${"z".repeat(43)}` },
     });
@@ -82,12 +82,12 @@ describe("session cookie", () => {
     expect(res.status).toBe(401);
   });
 
-  test("login berikutnya meregenerasi id session (anti fixation)", async () => {
+  test("the next login regenerates the session id (anti fixation)", async () => {
     const first = await login();
 
     const second = await ctx.app.request("/api/auth/login", {
       method: "POST",
-      ...jsonRequest({ email: "rina@example.com", password: "rahasia-rahasia" }),
+      ...jsonRequest({ email: "rina@example.com", password: "secret-secret" }),
       headers: { cookie: first.cookie! },
     });
 
@@ -99,7 +99,7 @@ describe("session cookie", () => {
     expect(await Database.first("SELECT id FROM sessions WHERE id = ?", [oldId])).toBeNull();
   });
 
-  test("logout mengosongkan session dan mengganti cookie", async () => {
+  test("logout empties the session and replaces the cookie", async () => {
     const { cookie, body } = await login();
     const oldId = cookie?.split("=")[1] ?? "";
 
@@ -125,7 +125,7 @@ describe("session cookie", () => {
     expect(payload?.payload).not.toContain("user_id");
   });
 
-  test("request tanpa session tidak membuat baris baru", async () => {
+  test("a request without a session creates no new row", async () => {
     const before = await Database.query("SELECT id FROM sessions");
     await ctx.app.request("/api/health");
     const after = await Database.query("SELECT id FROM sessions");

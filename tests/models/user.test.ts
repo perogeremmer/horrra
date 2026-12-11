@@ -15,7 +15,7 @@ beforeEach(async () => {
   await Database.execute("DELETE FROM users");
 });
 
-describe("User model (ActiveRecord ringan)", () => {
+describe("User model (lightweight ActiveRecord)", () => {
   test("create + find + timestamps", async () => {
     const user = await User.create<UserRow>({
       name: "Budi",
@@ -32,7 +32,7 @@ describe("User model (ActiveRecord ringan)", () => {
     expect(await User.count()).toBe(1);
   });
 
-  test("mass assignment hanya untuk kolom fillable", async () => {
+  test("mass assignment only for fillable columns", async () => {
     const user = await User.create<UserRow>({
       id: 999,
       name: "Siti",
@@ -59,19 +59,19 @@ describe("User model (ActiveRecord ringan)", () => {
 
     const found = await User.findByEmail("a@example.com");
     expect(found?.name).toBe("A");
-    expect(await User.exists("tidak-ada@example.com")).toBe(false);
+    expect(await User.exists("missing@example.com")).toBe(false);
   });
 
-  test("update mengubah kolom + updated_at", async () => {
+  test("update changes columns + updated_at", async () => {
     const user = await User.create<UserRow>({ name: "A", email: "a@example.com" });
 
-    const updated = await User.update<UserRow>(user.id, { name: "A Baru", role: "admin" });
-    expect(updated?.name).toBe("A Baru");
+    const updated = await User.update<UserRow>(user.id, { name: "A New", role: "admin" });
+    expect(updated?.name).toBe("A New");
     expect(updated?.role).toBe("admin");
     expect(updated?.updated_at).toBeTruthy();
   });
 
-  test("delete mengembalikan jumlah baris", async () => {
+  test("delete returns the number of rows", async () => {
     const user = await User.create<UserRow>({ name: "A", email: "a@example.com" });
 
     expect(await User.delete(user.id)).toBe(1);
@@ -91,17 +91,17 @@ describe("User model (ActiveRecord ringan)", () => {
     expect(page.data[0]?.name).toBe("User 3");
   });
 
-  test("raw query lewat model (join)", async () => {
+  test("raw query through the model (join)", async () => {
     const user = await User.create<UserRow>({ name: "Budi", email: "budi@example.com" });
-    await Post.create({ user_id: user.id, title: "Satu" });
-    await Post.create({ user_id: user.id, title: "Dua" });
+    await Post.create({ user_id: user.id, title: "One" });
+    await Post.create({ user_id: user.id, title: "Two" });
 
     const rows = await User.withPostCounts();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.posts).toBe(2);
   });
 
-  test("identifier kolom divalidasi (anti injection)", async () => {
+  test("column identifiers are validated (anti injection)", async () => {
     await expect(User.where("role; DROP TABLE users", "admin")).rejects.toThrow();
     await expect(User.findByEmail("x")).resolves.toBeNull();
   });
@@ -110,15 +110,15 @@ describe("User model (ActiveRecord ringan)", () => {
 describe("Post model", () => {
   test("byUser + author", async () => {
     const user = await User.create<UserRow>({ name: "Budi", email: "budi@example.com" });
-    const post = await Post.create<PostRow>({ user_id: user.id, title: "Halo", published: true });
+    const post = await Post.create<PostRow>({ user_id: user.id, title: "Hello", published: true });
 
-    expect(post.published).toBe(1); // boolean disimpan sebagai 0/1 di SQLite
+    expect(post.published).toBe(1); // booleans are stored as 0/1 in SQLite
 
     const posts = await Post.byUser(user.id);
     expect(posts).toHaveLength(1);
 
     const author = await Post.author(post).get();
     expect(author?.email).toBe("budi@example.com");
-    expect(await Post.author(post.id).get()).toBeNull(); // id post bukan user id
+    expect(await Post.author(post.id).get()).toBeNull(); // the post id is not a user id
   });
 });
