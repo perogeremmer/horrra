@@ -1,3 +1,4 @@
+import { gate } from "../../Auth/abilities";
 import type { AppContainer } from "../../Container";
 import type { AppContext } from "../context";
 import { HttpError } from "../../Support/HttpError";
@@ -15,6 +16,15 @@ export abstract class Controller {
       env: this.container.config.env,
       ...data,
     });
+  }
+
+  /**
+   * Lempar 403 bila user saat ini tidak boleh melakukan aksi pada subject.
+   *
+   *   await this.authorize(c, "upload.delete", row);
+   */
+  protected async authorize(c: AppContext, ability: string, ...subject: unknown[]): Promise<void> {
+    await gate.authorize(c.get("user"), ability, ...subject);
   }
 
   protected requireParam(c: AppContext, key: string): string {

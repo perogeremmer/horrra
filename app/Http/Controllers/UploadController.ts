@@ -78,7 +78,8 @@ export class UploadController extends Controller {
 
   /** GET /api/uploads/:id: stream file yang tersimpan. */
   show = async (c: AppContext) => {
-    const row = await this.#findOwned(c);
+    const row = await this.#load(c);
+    await this.authorize(c, "upload.view", row);
     const object = await this.container.storage.get(row.path);
 
     if (!object) throw HttpError.notFound("File tidak ada di storage");
@@ -96,7 +97,8 @@ export class UploadController extends Controller {
 
   /** DELETE /api/uploads/:id */
   destroy = async (c: AppContext) => {
-    const row = await this.#findOwned(c);
+    const row = await this.#load(c);
+    await this.authorize(c, "upload.delete", row);
 
     await this.container.storage.delete(row.path);
     await Upload.delete(row.id);
@@ -104,18 +106,12 @@ export class UploadController extends Controller {
     return c.json({ data: { id: row.id, deleted: true } });
   };
 
-  /** Ambil upload milik user saat ini (admin boleh akses semua). */
-  async #findOwned(c: AppContext): Promise<UploadRow> {
-    const user = this.#user(c);
+  /** Ambil baris upload atau 404. Hak akses dicek lewat `authorize()`. */
+  async #load(c: AppContext): Promise<UploadRow> {
     const id = this.numericParam(c, "id");
 
     const row = await Upload.find<UploadRow>(id);
     if (!row) throw HttpError.notFound(`Upload dengan id ${id} tidak ditemukan`);
-
-    const isOwner = Number(row.user_id) === Number(user.id);
-    if (!isOwner && user.role !== "admin") {
-      throw new HttpError(403, "Bukan pemilik file ini");
-    }
 
     return row;
   }

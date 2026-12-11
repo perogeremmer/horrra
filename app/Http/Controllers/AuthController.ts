@@ -7,11 +7,14 @@ import { User, publicUser, type UserRow } from "../../Models/User";
 import type { Session } from "../../Session/Session";
 import type { AppContext, AuthUser } from "../context";
 
+/**
+ * Registrasi publik tidak menerima `role`: peran hanya bisa diberikan lewat
+ * seeder, admin, atau perubahan langsung di database.
+ */
 const registerSchema = z.object({
   name: z.string().trim().min(1, "Nama wajib diisi").max(100),
   email: z.string().trim().email("Email tidak valid").max(255),
   password: z.string().min(8, "Password minimal 8 karakter").max(200),
-  role: z.enum(["user", "admin"]).optional(),
 });
 
 const loginSchema = z.object({
@@ -42,7 +45,7 @@ export class AuthController extends Controller {
       throw HttpError.unprocessable("Data registrasi tidak valid", parsed.error.flatten());
     }
 
-    const { name, email, password, role } = parsed.data;
+    const { name, email, password } = parsed.data;
     if (await User.exists(email)) {
       throw new HttpError(409, `Email ${email} sudah terdaftar`);
     }
@@ -50,7 +53,7 @@ export class AuthController extends Controller {
     const user = await User.create<UserRow>({
       name,
       email,
-      role: role ?? "user",
+      role: "user",
       password_hash: await hashPassword(password),
     });
 
