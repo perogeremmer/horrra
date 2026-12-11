@@ -1,12 +1,4 @@
-/**
- * `CacheStore`: kontrak key-value dengan TTL, sengaja hanya 3 method supaya
- * backend apa pun bisa dipakai untuk session tanpa dependency baru.
- */
-export interface CacheStore {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string, ttlSeconds: number): Promise<void>;
-  delete(key: string): Promise<void>;
-}
+import type { CacheStore } from "./types";
 
 /** Bentuk minimal Cloudflare KV (binding `KV_NAMESPACE`). */
 export interface KvNamespaceLike {
@@ -39,6 +31,7 @@ export function kvCacheStore(
   const key = prefixer(options.prefix);
 
   return {
+    name: "kv",
     async get(name) {
       return kv.get(key(name));
     },
@@ -59,6 +52,7 @@ export function bunRedisCacheStore(
   const key = prefixer(options.prefix);
 
   return {
+    name: "redis",
     async get(name) {
       return client.get(key(name));
     },
@@ -108,6 +102,7 @@ export function upstashCacheStore(options: UpstashOptions): CacheStore {
   }
 
   return {
+    name: "upstash",
     async get(name) {
       const result = await command("GET", key(name));
       return typeof result === "string" ? result : null;

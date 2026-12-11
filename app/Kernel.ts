@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppContainer } from "./Container";
 import type { AppEnv, AppHono } from "./Http/context";
 import { Database } from "./Database/Database";
+import { Cache } from "./Cache/Cache";
 import { Queue } from "./Queue/Queue";
 import { registerMiddleware } from "./Http/Middleware";
 import { registerWebRoutes } from "../routes/web";
@@ -16,6 +17,7 @@ export type { AppContainer };
 export function createApp(container: AppContainer): AppHono {
   Database.use(container.db);
   Queue.use(container.queue);
+  Cache.use(container.cache);
 
   const app = new Hono<AppEnv>();
 

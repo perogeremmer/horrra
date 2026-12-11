@@ -38,6 +38,7 @@ One codebase, two runtimes.
 - [Authorization](#authorization)
 - [Sessions](#sessions)
 - [Uploads](#uploads)
+- [Cache](#cache)
 - [Rate limiting](#rate-limiting)
 - [Models](#models)
 - [Database & migrations](#database--migrations)
@@ -419,6 +420,7 @@ app/
     Consumer.ts                 # Cloudflare Queues batch handler
     Jobs/index.ts               # job registry
     drivers/                    # MemoryQueueDriver, CloudflareQueueDriver
+  Cache/                        # Cache facade + memory/Redis/KV/Upstash stores
   RateLimit/                    # RateLimiter + stores (database, memory)
   Scheduler/                    # Scheduled tasks + cron registry
   Session/                      # Session + stores (database, memory, file, cache)
@@ -465,6 +467,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
 | `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
 | `$user->posts` | `User.posts(user.id).get()` |
+| `Cache::remember('stats', 30, fn)` | `Cache.remember("stats", 30, fn)` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -554,7 +557,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Public disk and public URLs | partial | files are streamed by an authenticated controller |
 | Temporary or signed URLs | no | |
 | Image manipulation | no | |
-| Cache facade (`get`, `put`, `remember`, `increment`) | partial | `CacheStore` exists (KV, Upstash, Redis, Bun) but only sessions and rate limits use it |
+| Cache facade (`get`, `put`, `remember`, `increment`) | yes | `app/Cache`, memory plus Redis, KV, and Upstash drivers |
 | Sessions with flash, regenerate, invalidate | yes | |
 
 ### Async and integrations
@@ -879,6 +882,39 @@ curl -X POST localhost:3000/api/uploads \
 
 A custom backend implements `StorageDriver` (`put`, `get`, `delete`, `exists`) and is passed
 as `container.storage`.
+
+## Cache
+
+One store contract (`get`, `set` with TTL, `delete`) behind a small facade:
+
+```ts
+import { Cache } from "../app/Cache/Cache";
+
+await Cache.put("user:1", user, 60);
+const cached = await Cache.get<UserRow>("user:1");
+
+const stats = await Cache.remember("home.stats", 30, async () => loadStats());
+await Cache.increment("visits:home");
+await Cache.forget("user:1");
+```
+
+- Values are stored as JSON, so objects, arrays, numbers, and booleans round-trip.
+- `remember` computes once per TTL; a `null` result is not cached, so the next call tries again.
+- `increment` is read-modify-write, which is fine for a single instance. For exact counters
+  across instances use your backend's `INCR` or a database table.
+- Keys are validated (`A-Z a-z 0-9 : _ . -`, up to 200 chars) before reaching the driver.
+
+Drivers (all share the `CacheStore` contract):
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `MemoryCacheStore` (default) | both | per process, TTL enforced on read |
+| `bunRedisCacheStore` | Bun | `Bun.RedisClient`, no dependency; enabled by `CACHE_REDIS_URL` |
+| `kvCacheStore` | Workers | KV binding `CACHE` |
+| `upstashCacheStore` | Workers | Upstash REST over fetch |
+
+The same stores also back the session `cache` driver and can back a rate limit store. The
+home page uses `Cache.remember("home.stats", 30, ...)` as a working example.
 
 ## Rate limiting
 
@@ -1326,6 +1362,8 @@ Notes:
 | `UPLOAD_DIR` | `storage/app` | Root directory of the local storage driver |
 | `UPLOAD_MAX_BYTES` | `5242880` | Maximum upload size (5 MB) |
 | `UPLOAD_ALLOWED` | `image,pdf` | Accepted upload kinds |
+| `CACHE_PREFIX` | `horrra:cache:` | Key prefix for Redis, KV, and Upstash |
+| `CACHE_REDIS_URL` | unset | Enables the Redis cache driver on Bun |
 | `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
 | `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 
@@ -1362,7 +1400,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 2. Named routes, `route()` helper, `route:list`
 - [x] 3. Validation layer: form requests with one error shape
 - [x] 4. Model relationships (`hasMany`, `belongsTo`)
-- [ ] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
+- [x] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
 - [ ] 6. CSRF tokens plus cookie and redirect helpers
 - [ ] 7. Model factories for tests
 - [ ] 8. Mail and notification drivers with templates

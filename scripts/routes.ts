@@ -13,6 +13,7 @@ import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { DatabaseSessionStore } from "../app/Session/drivers/DatabaseSessionStore";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
+import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import { loadConfig } from "../app/Support/config";
 import { namedRoutes } from "../app/Http/Router";
 
@@ -26,6 +27,7 @@ const app = createApp({
   sessionStore: new DatabaseSessionStore(),
   storage: new MemoryStorageDriver(),
   rateLimitStore: new DatabaseRateLimitStore(),
+  cache: new MemoryCacheStore(),
 });
 
 const names = new Map(namedRoutes.all().map((item) => [`${item.method} ${item.path}`, item.name]));

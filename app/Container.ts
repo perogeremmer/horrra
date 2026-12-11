@@ -4,6 +4,7 @@ import type { QueueDriver } from "./Queue/types";
 import type { SessionStore } from "./Session/types";
 import type { StorageDriver } from "./Storage/types";
 import type { RateLimitStore } from "./RateLimit/types";
+import type { CacheStore } from "./Cache/types";
 
 /**
  * Dependency container yang disuntikkan ke app.
@@ -17,4 +18,5 @@ export interface AppContainer {
   sessionStore: SessionStore;
   storage: StorageDriver;
   rateLimitStore: RateLimitStore;
+  cache: CacheStore;
 }
