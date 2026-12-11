@@ -10,7 +10,7 @@ import { csrfProtection } from "../Csrf";
 import { requestLogger } from "./logger";
 
 /**
- * Registrasi middleware global + error/404 handler.
+ * Global middleware registration plus the error/404 handler.
  */
 export function registerMiddleware(app: AppHono, container: AppContainer): void {
   const { config } = container;
@@ -27,7 +27,7 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
     }),
   );
   app.use(session(container));
-  // API memakai JWT/token, jadi CSRF hanya berlaku untuk route berbasis cookie.
+  // The API uses JWT/tokens, so CSRF only applies to cookie based routes.
   app.use(csrfProtection({ exempt: (c) => c.req.path.startsWith("/api") }));
 
   app.onError((error, c) => {
@@ -86,7 +86,7 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
   app.notFound((c) => {
     const path = c.req.path;
     if (path.startsWith("/api")) {
-      return c.json({ error: { message: `Route ${path} tidak ditemukan` } }, 404);
+      return c.json({ error: { message: `Route ${path} not found` } }, 404);
     }
     return c.html(
       view("errors/404.eta", {

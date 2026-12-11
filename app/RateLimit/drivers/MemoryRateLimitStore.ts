@@ -6,8 +6,8 @@ interface Entry {
 }
 
 /**
- * Rate limit di memori proses (test dan development).
- * Data hilang saat proses berhenti dan tidak dibagi antar instance.
+ * In-process memory rate limit (tests and development).
+ * Data is lost when the process stops and is not shared across instances.
  */
 export class MemoryRateLimitStore implements RateLimitStore {
   readonly name = "memory";
@@ -29,7 +29,7 @@ export class MemoryRateLimitStore implements RateLimitStore {
     return { count: existing.count, resetAt: new Date(existing.expiresAt) };
   }
 
-  /** Hapus jendela yang sudah kedaluwarsa. */
+  /** Delete windows that have already expired. */
   prune(): number {
     const now = this.now();
     let removed = 0;

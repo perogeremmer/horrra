@@ -21,7 +21,7 @@ export class PostModel extends BaseModel {
     return this.where<PostRow>("user_id", userId);
   }
 
-  /** Relasi belongsTo: `await Post.author(post.user_id).get()`. */
+  /** belongsTo relation: `await Post.author(post.user_id).get()`. */
   author(post: PostRow | number | string) {
     return this.belongsTo<UserRow>("users", "id", keyOf(post, "user_id"));
   }

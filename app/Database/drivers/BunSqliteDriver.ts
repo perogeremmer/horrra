@@ -8,8 +8,8 @@ import {
 } from "../types";
 
 /**
- * Driver SQLite lokal berbasis `bun:sqlite`.
- * Dipakai untuk development (`bun run dev`), CLI migration, dan unit test.
+ * Local SQLite driver based on `bun:sqlite`.
+ * Used for development (`bun run dev`), the migration CLI, and unit tests.
  */
 export class BunSqliteDriver implements DatabaseDriver {
   readonly name = "bun-sqlite";
@@ -42,8 +42,8 @@ export class BunSqliteDriver implements DatabaseDriver {
   }
 
   /**
-   * Transaksi sungguhan untuk Bun: BEGIN, jalankan semua statement, COMMIT.
-   * Satu statement gagal berarti ROLLBACK, jadi tidak ada yang tersimpan.
+   * Real transaction for Bun: BEGIN, run every statement, COMMIT.
+   * One failing statement means ROLLBACK, so nothing is persisted.
    */
   async batch(statements: BatchStatement[]): Promise<DriverResult[]> {
     if (statements.length === 0) return [];

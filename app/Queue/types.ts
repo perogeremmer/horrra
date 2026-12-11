@@ -4,18 +4,18 @@ export interface QueueEnvelope {
   enqueuedAt: string;
 }
 
-/** Kontrak driver queue. */
+/** Queue driver contract. */
 export interface QueueDriver {
   readonly name: string;
   push(job: string, payload?: unknown): Promise<void>;
 }
 
-/** Bentuk minimal Cloudflare Queue producer. */
+/** Minimal shape of a Cloudflare Queue producer. */
 export interface CloudflareQueueLike {
   send(body: QueueEnvelope): Promise<void>;
 }
 
-/** Bentuk minimal message Cloudflare Queues (untuk consumer). */
+/** Minimal shape of a Cloudflare Queues message (for the consumer). */
 export interface MessageLike<Body = QueueEnvelope> {
   id: string;
   timestamp?: Date;

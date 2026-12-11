@@ -9,8 +9,8 @@ export { UploadFactory } from "./UploadFactory";
 export { UserFactory } from "./UserFactory";
 
 /**
- * Factory selalu dibuat baru, supaya `state()`/`count()` tidak bocor ke
- * pemakaian berikutnya (misalnya antar test).
+ * Factories are always created fresh so `state()`/`count()` does not leak into
+ * the next use (between tests, for example).
  */
 export function users(): UserFactory {
   return new UserFactory();

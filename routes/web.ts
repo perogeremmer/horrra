@@ -5,9 +5,9 @@ import { HomeController } from "../app/Http/Controllers/HomeController";
 import { UserController } from "../app/Http/Controllers/UserController";
 
 /**
- * Route web (HTML / template Eta).
- * Tambah route baru di sini: analog routes/web.php.
- * Nama route dipakai `route("users.index")` dan `route:list`.
+ * Web routes (HTML / Eta templates).
+ * Add new routes here: the analog of routes/web.php.
+ * Route names are used by `route("users.index")` and `route:list`.
  */
 export function registerWebRoutes(app: AppHono, container: AppContainer): void {
   const router = createRouter(app);

@@ -7,15 +7,15 @@ export class PostSeeder extends Seeder {
   readonly name = "PostSeeder";
 
   readonly posts = [
-    { title: "Hello Hono + Bun", body: "Contoh post pertama.", published: true },
-    { title: "Deploy ke Cloudflare Workers", body: "D1 + Queues + Eta.", published: true },
-    { title: "Draft", body: "Belum dipublish.", published: false },
+    { title: "Hello Hono + Bun", body: "The first example post.", published: true },
+    { title: "Deploying to Cloudflare Workers", body: "D1 + Queues + Eta.", published: true },
+    { title: "Draft", body: "Not published yet.", published: false },
   ];
 
   async run(): Promise<void> {
     const users = await User.all<UserRow>();
     if (users.length === 0) {
-      console.log("· skip PostSeeder (belum ada user; jalankan UserSeeder dulu)");
+      console.log("· skip PostSeeder (no users yet; run UserSeeder first)");
       return;
     }
 
@@ -32,7 +32,7 @@ export class PostSeeder extends Seeder {
       if (!author) continue;
 
       const created = await Post.create({ ...seed, user_id: author.id });
-      console.log(`✓ post "${created.title}" oleh ${author.email}`);
+      console.log(`✓ post "${created.title}" by ${author.email}`);
     }
   }
 }

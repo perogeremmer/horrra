@@ -1,26 +1,26 @@
-/** Satu baris hasil query (mirip array assoc di Laravel). */
+/** One row of a query result (like an associative array in Laravel). */
 export type Row = Record<string, unknown>;
 
-/** Satu statement yang ikut dalam batch/transaksi. */
+/** One statement that takes part in a batch/transaction. */
 export interface BatchStatement {
   sql: string;
   params?: unknown[];
 }
 
 export interface DriverResult {
-  /** ID baris yang baru di-insert (kalau ada). */
+  /** ID of the newly inserted row (when available). */
   lastInsertId: number | string | null;
-  /** Jumlah baris yang terpengaruh. */
+  /** Number of affected rows. */
   changes: number;
 }
 
 /**
- * Kontrak driver database.
+ * Database driver contract.
  *
- * Aplikasi (model/controller) hanya bergantung pada interface ini, sehingga:
- * - Bun dev/test  -> BunSqliteDriver (bun:sqlite)
- * - Cloudflare    -> D1Driver (SQLite milik Cloudflare)
- * - test cepat    -> bisa dibuat driver in-memory sendiri
+ * The application (models/controllers) depends only on this interface, so:
+ * - Bun dev/test   -> BunSqliteDriver (bun:sqlite)
+ * - Cloudflare     -> D1Driver (Cloudflare's SQLite)
+ * - fast tests     -> you can write your own in-memory driver
  */
 export interface DatabaseDriver {
   readonly name: string;
@@ -28,20 +28,20 @@ export interface DatabaseDriver {
   query<T = Row>(sql: string, params?: unknown[]): Promise<T[]>;
   /** INSERT/UPDATE/DELETE -> metadata. */
   run(sql: string, params?: unknown[]): Promise<DriverResult>;
-  /** Query multi-statement tanpa parameter (untuk migration/DDL). */
+  /** Multi-statement query without parameters (for migrations/DDL). */
   exec(sql: string): Promise<void>;
   /**
-   * Jalankan beberapa statement secara atomik.
-   * D1 memakai `batch()`, SQLite memakai BEGIN/COMMIT.
+   * Run several statements atomically.
+   * D1 uses `batch()`, SQLite uses BEGIN/COMMIT.
    */
   batch(statements: BatchStatement[]): Promise<DriverResult[]>;
   close?(): void;
 }
 
 /**
- * Pecah SQL multi-statement menjadi per-statement (aman untuk string literal
- * dan komentar). Dibutuhkan karena `D1Database.exec()` memecah input dengan
- * cara yang tidak cocok untuk DDL multi-baris.
+ * Split a multi-statement SQL string into single statements (safe for string
+ * literals and comments). Needed because `D1Database.exec()` splits input in a
+ * way that does not work for multi-line DDL.
  */
 export function splitStatements(sql: string): string[] {
   const statements: string[] = [];
@@ -111,8 +111,8 @@ export function splitStatements(sql: string): string[] {
 }
 
 /**
- * Samakan tipe parameter lintas driver:
- * SQLite tidak mengenal boolean/Date/undefined.
+ * Normalize parameter types across drivers:
+ * SQLite does not understand boolean/Date/undefined.
  */
 export function normalizeParams(params: unknown[] = []): unknown[] {
   return params.map((value) => {

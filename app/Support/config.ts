@@ -1,7 +1,7 @@
 /**
- * Konfigurasi aplikasi (mirip config Laravel).
- * Di Workers, nilai datang dari `[vars]` di wrangler.toml / `wrangler secret`.
- * Di Bun, nilai datang dari `process.env` (Bun otomatis memuat `.env`).
+ * Application configuration (similar to Laravel config).
+ * In Workers, values come from `[vars]` in wrangler.toml / `wrangler secret`.
+ * In Bun, values come from `process.env` (Bun loads `.env` automatically).
  */
 import type { UploadKind } from "../Storage/types";
 
@@ -20,7 +20,7 @@ export interface AppConfig {
   queueName: string;
   queueMaxAttempts: number;
   queueBackoffSeconds: number;
-  /** Rahasia HMAC untuk JWT. */
+  /** HMAC secret for JWTs. */
   jwtSecret: string;
   jwtIssuer: string;
   jwtTtlSeconds: number;
@@ -43,7 +43,7 @@ export interface AppConfig {
   logChannel: "console" | "json";
 }
 
-/** Dipakai untuk mendeteksi secret default yang tidak aman di production. */
+/** Used to detect insecure default secrets in production. */
 export const DEFAULT_JWT_SECRET = "dev-jwt-secret-change-me-before-production";
 export const DEFAULT_APP_KEY = "dev-app-key-change-me-before-production";
 
@@ -51,7 +51,7 @@ const SESSION_DRIVERS: SessionDriverName[] = ["database", "memory", "file", "cac
 const UPLOAD_KINDS: UploadKind[] = ["image", "pdf"];
 
 function readFromProcessEnv(key: string): string | undefined {
-  // `process` tidak ada di Workers tanpa nodejs_compat, jadi selalu pakai guard.
+  // `process` does not exist in Workers without nodejs_compat, so always guard.
   try {
     return typeof process !== "undefined" ? process.env?.[key] : undefined;
   } catch {
@@ -99,11 +99,11 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
   const appKey = get("APP_KEY", DEFAULT_APP_KEY);
   if (appEnv === "production" && jwtSecret === DEFAULT_JWT_SECRET) {
     throw new Error(
-      "APP_JWT_SECRET wajib diatur di production. Buat dengan: openssl rand -base64 48",
+      "APP_JWT_SECRET must be set in production. Generate one with: openssl rand -base64 48",
     );
   }
   if (appEnv === "production" && appKey === DEFAULT_APP_KEY) {
-    throw new Error("APP_KEY wajib diatur di production. Buat dengan: openssl rand -base64 32");
+    throw new Error("APP_KEY must be set in production. Generate one with: openssl rand -base64 32");
   }
 
   return {

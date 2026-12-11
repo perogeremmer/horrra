@@ -25,17 +25,17 @@ export class UserModel extends BaseModel {
     return (await this.findByEmail(email)) !== null;
   }
 
-  /** Relasi hasMany: `await User.posts(user.id).get()`. */
+  /** hasMany relation: `await User.posts(user.id).get()`. */
   posts(user: UserRow | number | string) {
     return this.hasMany<PostRow>("posts", "user_id", keyOf(user), { orderBy: "id" });
   }
 
-  /** Relasi hasMany ke tabel uploads. */
+  /** hasMany relation to the uploads table. */
   uploads(user: UserRow | number | string) {
     return this.hasMany("uploads", "user_id", keyOf(user), { orderBy: "id", direction: "DESC" });
   }
 
-  /** Contoh join raw query (posts → users). */
+  /** Raw join query example (posts → users). */
   withPostCounts() {
     return this.raw<{ id: number; name: string; email: string; posts: number }>(
       `SELECT u.id, u.name, u.email, COUNT(p.id) AS posts
@@ -47,7 +47,7 @@ export class UserModel extends BaseModel {
   }
 }
 
-/** User tanpa kolom rahasia, aman dikirim ke response. */
+/** User without the secret columns, safe to send in a response. */
 export type PublicUser = Omit<UserRow, "password_hash">;
 
 export function publicUser(row: UserRow): PublicUser {
@@ -55,5 +55,5 @@ export function publicUser(row: UserRow): PublicUser {
   return rest;
 }
 
-/** Instance tunggal, dipakai seperti `User::` di Laravel. */
+/** Single instance, used like `User::` in Laravel. */
 export const User = new UserModel();

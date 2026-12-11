@@ -7,8 +7,8 @@ export interface NotifyResult {
 }
 
 /**
- * Kirim notifikasi sesuai channel yang dipilih `via()`.
- * Channel `database` menulis ke tabel `notifications`.
+ * Send a notification over the channels selected by `via()`.
+ * The `database` channel writes to the `notifications` table.
  */
 export class Notifier {
   async send(notifiable: Notifiable, notification: Notification): Promise<NotifyResult> {
@@ -17,10 +17,10 @@ export class Notifier {
     for (const channel of channels) {
       if (channel === "mail") {
         if (!notification.toMail) {
-          throw new Error(`${notification.type} tidak punya toMail()`);
+          throw new Error(`${notification.type} has no toMail()`);
         }
         if (!notifiable.email) {
-          throw new Error("Penerima notifikasi tidak punya email");
+          throw new Error("Notification recipient has no email");
         }
 
         await Mail.send(notification.toMail(notifiable));

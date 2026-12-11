@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
   <body>
-    <h1>Halo <%= it.name ?? "there" %>!</h1>
-    <p>Terima kasih sudah mendaftar di <strong><%= it.appName ?? "Horrra" %></strong>.</p>
-    <p>Akun dengan email <code><%= it.email ?? "-" %></code> sudah aktif.</p>
-    <p>Kalau ada pertanyaan, cukup balas email ini.</p>
+    <h1>Hello <%= it.name ?? "there" %>!</h1>
+    <p>Thanks for signing up to <strong><%= it.appName ?? "Horrra" %></strong>.</p>
+    <p>The account with the email <code><%= it.email ?? "-" %></code> is now active.</p>
+    <p>If you have any questions, just reply to this email.</p>
   </body>
 </html>

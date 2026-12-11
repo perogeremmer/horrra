@@ -8,10 +8,10 @@ interface FileEntry {
 }
 
 /**
- * Driver session berbasis file (khusus Bun, mirip driver `file` Laravel).
+ * File-backed session driver (Bun only, similar to Laravel's `file` driver).
  *
- * Satu file per session: `<dir>/<id>.json` berisi payload + waktu kedaluwarsa,
- * sehingga expiry tetap benar walau file belum dibersihkan.
+ * One file per session: `<dir>/<id>.json` holds the payload plus the expiry time,
+ * so expiry stays correct even when the file has not been cleaned up yet.
  */
 export class FileSessionStore implements SessionStore {
   readonly name = "file";
@@ -22,7 +22,7 @@ export class FileSessionStore implements SessionStore {
   ) {}
 
   #pathFor(id: string): string {
-    if (!isSessionId(id)) throw new Error(`Session id tidak valid: "${id}"`);
+    if (!isSessionId(id)) throw new Error(`Invalid session id: "${id}"`);
     return join(this.directory, `${id}.json`);
   }
 
@@ -59,7 +59,7 @@ export class FileSessionStore implements SessionStore {
     try {
       await unlink(this.#pathFor(id));
     } catch {
-      // file sudah tidak ada
+      // the file is already gone
     }
   }
 }

@@ -2,9 +2,9 @@ import { HttpError } from "./HttpError";
 import type { AppContext } from "../Http/context";
 
 /**
- * Wrapper file dari `multipart/form-data` (Web API `File`, tersedia di Bun
- * maupun Workers). Nama/tipe dari client tidak dipercaya; isi file selalu
- * dideteksi ulang lewat magic bytes sebelum disimpan.
+ * Wrapper around a `multipart/form-data` file (Web API `File`, available in
+ * Bun and Workers). The name/type sent by the client is not trusted; the file
+ * content is always re-detected through magic bytes before storing.
  */
 export class UploadedFile {
   constructor(readonly file: File) {}
@@ -16,14 +16,14 @@ export class UploadedFile {
       form = await c.req.formData();
     } catch {
       throw HttpError.unprocessable(
-        "Request harus multipart/form-data dengan file di field tersebut",
+        "Request must be multipart/form-data with the file in that field",
       );
     }
 
     const value = form.get(field);
 
     if (value === null || typeof value === "string") {
-      throw HttpError.unprocessable(`File "${field}" wajib diunggah`, { field });
+      throw HttpError.unprocessable(`File "${field}" is required`, { field });
     }
 
     return new UploadedFile(value);
@@ -37,7 +37,7 @@ export class UploadedFile {
     return this.file.size;
   }
 
-  /** Tipe yang diklaim client. Hanya untuk log, jangan untuk validasi. */
+  /** Type claimed by the client. For logging only, never for validation. */
   get declaredType(): string {
     return this.file.type;
   }

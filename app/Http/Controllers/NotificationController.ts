@@ -22,11 +22,11 @@ function toPublic(row: NotificationRow) {
   return { ...row, data, read: row.read_at !== null };
 }
 
-/** Notifikasi milik user yang sedang login (channel database). */
+/** Notifications owned by the logged in user (database channel). */
 export class NotificationController extends Controller {
   #user(c: AppContext): AuthUser {
     const user = c.get("user");
-    if (!user) throw HttpError.unauthorized("Belum login");
+    if (!user) throw HttpError.unauthorized("Not logged in");
     return user;
   }
 
@@ -54,7 +54,7 @@ export class NotificationController extends Controller {
       "SELECT id, notifiable_id, read_at FROM notifications WHERE id = ? AND notifiable_id = ? LIMIT 1",
       [id, Number(user.id)],
     );
-    if (!row) throw HttpError.notFound(`Notifikasi ${id} tidak ditemukan`);
+    if (!row) throw HttpError.notFound(`Notification ${id} not found`);
 
     if (row.read_at === null) {
       await Database.execute("UPDATE notifications SET read_at = ? WHERE id = ?", [

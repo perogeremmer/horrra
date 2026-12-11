@@ -3,15 +3,15 @@ import { templates } from "../../resources/views/generated/templates";
 import { etaOptions } from "./engine";
 
 /**
- * View engine berbasis Eta (sintaks mirip Blade).
+ * View engine based on Eta (Blade-like syntax).
  *
- * Template di `resources/views` di-precompile oleh `bun run build:views`
- * menjadi fungsi JS murni (tanpa `new Function`), karena Cloudflare Workers
- * melarang dynamic code generation. Fungsi itu didaftarkan ke Eta di sini.
+ * Templates in `resources/views` are precompiled by `bun run build:views`
+ * into plain JS functions (no `new Function`), because Cloudflare Workers
+ * forbid dynamic code generation. Those functions are registered with Eta here.
  */
 const eta = new Eta(etaOptions);
 
-// Jangan pernah menyentuh filesystem: template sudah in-memory.
+// Never touch the filesystem: templates are already in memory.
 eta.readFile = null as unknown as typeof eta.readFile;
 eta.resolvePath = null as unknown as typeof eta.resolvePath;
 
@@ -21,17 +21,17 @@ for (const [name, template] of Object.entries(templates)) {
 
 export type ViewData = Record<string, unknown> & { title?: string };
 
-/** Render template, contoh: `view("home.eta", { title: "Home" })`. */
+/** Render a template, for example: `view("home.eta", { title: "Home" })`. */
 export function view(name: string, data: ViewData = {}): string {
   if (!(name in templates)) {
     throw new Error(
-      `View "${name}" tidak ditemukan. Jalankan \`bun run build:views\` setelah menambah file .eta.`,
+      `View "${name}" not found. Run \`bun run build:views\` after adding a .eta file.`,
     );
   }
   return eta.render(name, { title: "Horrra", ...data });
 }
 
-/** Untuk test/health: daftar nama view yang terdaftar. */
+/** For tests/health: list of registered view names. */
 export function viewNames(): string[] {
   return Object.keys(templates);
 }

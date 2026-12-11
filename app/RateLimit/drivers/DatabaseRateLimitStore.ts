@@ -7,10 +7,10 @@ interface RateLimitRow {
 }
 
 /**
- * Rate limit di tabel `rate_limits`, portable antara bun:sqlite dan D1.
+ * Rate limiting in the `rate_limits` table, portable between bun:sqlite and D1.
  *
- * Satu statement UPSERT dengan RETURNING menjaga hitungan tetap atomik, jadi
- * dua request paralel tidak bisa sama-sama mendapat hitungan lama.
+ * A single UPSERT statement with RETURNING keeps the count atomic, so
+ * two parallel requests cannot both read the old count.
  */
 export class DatabaseRateLimitStore implements RateLimitStore {
   readonly name = "database";
@@ -36,14 +36,14 @@ export class DatabaseRateLimitStore implements RateLimitStore {
     );
 
     if (!row) {
-      // RETURNING tidak menghasilkan baris: hitung sebagai jendela baru.
+      // RETURNING produced no row: count it as a new window.
       return { count: 1, resetAt: new Date(expiresIso) };
     }
 
     return { count: Number(row.hits), resetAt: new Date(row.expires_at) };
   }
 
-  /** Bersihkan jendela kedaluwarsa (dipanggil cron). */
+  /** Clean up expired windows (called by cron). */
   async prune(): Promise<number> {
     const result = await Database.execute("DELETE FROM rate_limits WHERE expires_at <= ?", [
       new Date(this.now()).toISOString(),

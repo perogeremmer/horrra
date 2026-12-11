@@ -9,13 +9,13 @@ export interface JobDefinition {
 }
 
 /**
- * Registry job queue. Tambah job baru cukup tambahkan entry di sini.
- * Nama job dipakai oleh `Queue.dispatch("nama-job", payload)`.
+ * Queue job registry. To add a new job, just add an entry here.
+ * The job name is used by `Queue.dispatch("job-name", payload)`.
  */
 export const jobs: Record<string, JobHandler> = {
   /**
-   * Contoh job: kirim welcome email lewat Mail facade (driver log di
-   * development, Resend di production) + simpan activity log.
+   * Example job: send a welcome email through the Mail facade (log driver in
+   * development, Resend in production) plus store an activity log.
    */
   "send-welcome-email": async (payload) => {
     const email = typeof payload.email === "string" ? payload.email : "unknown@example.com";
@@ -23,7 +23,7 @@ export const jobs: Record<string, JobHandler> = {
 
     await Mail.sendTemplate("emails/welcome.eta", {
       to: email,
-      subject: "Selamat datang di Horrra",
+      subject: "Welcome to Horrra",
       data: { name, email },
     });
 
@@ -37,7 +37,7 @@ export const jobs: Record<string, JobHandler> = {
     );
   },
 
-  /** Contoh job housekeeping. */
+  /** Example housekeeping job. */
   "prune-activity-logs": async (payload) => {
     const keep = Number(payload.keep ?? 100);
     await Database.execute(
@@ -53,7 +53,7 @@ export const jobNames = Object.keys(jobs);
 export async function runJob(name: string, payload: Record<string, unknown> = {}): Promise<void> {
   const handler = jobs[name];
   if (!handler) {
-    throw new Error(`Job "${name}" tidak terdaftar. Job tersedia: ${jobNames.join(", ")}`);
+    throw new Error(`Job "${name}" is not registered. Available jobs: ${jobNames.join(", ")}`);
   }
   await handler(payload);
 }

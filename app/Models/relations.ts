@@ -3,21 +3,21 @@ import type { Row } from "../Database/types";
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-/** Validasi nama tabel/kolom supaya relasi tidak bisa disisipi SQL. */
+/** Validate table/column names so a relation cannot be injected with SQL. */
 export function assertIdentifier(value: string): string {
   if (!IDENTIFIER.test(value)) {
-    throw new Error(`Identifier tidak valid: "${value}"`);
+    throw new Error(`Invalid identifier: "${value}"`);
   }
   return value;
 }
 
-/** Ambil nilai kunci dari baris model atau dari id langsung. */
+/** Resolve the key value from a model row or from a plain id. */
 export function keyOf<T extends Row>(value: T | number | string, key = "id"): number | string {
   if (typeof value === "number" || typeof value === "string") return value;
 
   const resolved = value[key];
   if (resolved === undefined || resolved === null) {
-    throw new Error(`Kolom "${key}" tidak ada pada baris model`);
+    throw new Error(`Column "${key}" is missing from the model row`);
   }
 
   return resolved as number | string;
@@ -29,10 +29,10 @@ export interface RelationOptions {
 }
 
 /**
- * Relasi satu ke banyak (`hasMany`), misalnya `User.posts(userId)`.
+ * One-to-many relation (`hasMany`), for example `User.posts(userId)`.
  *
- * Karena model di Horrra berupa instance tunggal (bukan baris seperti
- * Eloquent), nilai kunci dikirim eksplisit: `User.posts(user.id)`.
+ * Because models in Horrra are single instances (not rows like Eloquent),
+ * the key value is passed explicitly: `User.posts(user.id)`.
  */
 export class HasMany<T extends Row = Row> {
   readonly #table: string;
@@ -83,7 +83,7 @@ export class HasMany<T extends Row = Row> {
   }
 }
 
-/** Relasi banyak ke satu (`belongsTo`), misalnya `Post.author(userId)`. */
+/** Many-to-one relation (`belongsTo`), for example `Post.author(userId)`. */
 export class BelongsTo<T extends Row = Row> {
   readonly #table: string;
   readonly #ownerKey: string;

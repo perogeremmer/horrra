@@ -1,4 +1,4 @@
-/** Satu pesan email, netral terhadap driver. */
+/** A single email message, driver neutral. */
 export interface MailMessage {
   to: string;
   subject: string;

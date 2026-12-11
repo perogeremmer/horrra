@@ -7,7 +7,7 @@ export interface LoggerOptions {
 }
 
 /**
- * Logger request sederhana: method, path, status, durasi.
+ * Simple request logger: method, path, status, duration.
  */
 export const requestLogger = (options: LoggerOptions = {}) =>
   createMiddleware<AppEnv>(async (c, next) => {

@@ -1,13 +1,13 @@
 /**
- * CLI migration (lokal SQLite).
+ * Migration CLI (local SQLite).
  *
- *   bun run migrate                    # apply yang pending (batch baru)
- *   bun run migrate:status             # status + daftar batch
- *   bun run migrate:rollback           # rollback seluruh batch terakhir
- *   bun run migrate:rollback --step=2  # rollback 2 migration terakhir
- *   bun run migrate:refresh            # rollback semua + migrate ulang
- *   bun run migrate:reset              # rollback semua (tanpa migrate)
- *   bun run db:fresh                   # alias migrate:refresh
+ *   bun run migrate                    # apply what is pending (new batch)
+ *   bun run migrate:status             # status + batch list
+ *   bun run migrate:rollback           # roll back the whole last batch
+ *   bun run migrate:rollback --step=2  # roll back the last 2 migrations
+ *   bun run migrate:refresh            # roll back everything + migrate again
+ *   bun run migrate:reset              # roll back everything (no migrate)
+ *   bun run db:fresh                   # alias for migrate:refresh
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -53,27 +53,27 @@ if (flags.has("--status")) {
   }
 } else if (flags.has("--rollback")) {
   if (step !== undefined && (!Number.isInteger(step) || step <= 0)) {
-    console.error("--step harus bilangan bulat > 0");
+    console.error("--step must be an integer > 0");
     process.exit(1);
   }
   const rolled = await migrator.rollback(migrations, step ? { step } : {});
   console.log(
     rolled.length
-      ? `✓ rollback ${rolled.length} migration: ${rolled.join(", ")}`
-      : "Tidak ada migration untuk di-rollback",
+      ? `✓ rolled back ${rolled.length} migrations: ${rolled.join(", ")}`
+      : "No migrations to roll back",
   );
 } else if (flags.has("--reset")) {
   const rolled = await migrator.reset(migrations);
-  console.log(rolled.length ? `✓ reset: ${rolled.length} migration di-rollback` : "Tidak ada migration");
+  console.log(rolled.length ? `✓ reset: ${rolled.length} migrations rolled back` : "No migrations");
 } else if (flags.has("--refresh") || flags.has("--fresh")) {
   const applied = await migrator.refresh(migrations);
-  console.log(`✓ refresh selesai, ${applied.length} migration dijalankan`);
+  console.log(`✓ refresh done, ${applied.length} migrations applied`);
 } else {
   const applied = await migrator.migrate(migrations);
   console.log(
     applied.length
       ? `✓ batch ${await migrator.lastBatch()}: ${applied.join(", ")}`
-      : "✓ sudah up-to-date",
+      : "✓ already up-to-date",
   );
 }
 

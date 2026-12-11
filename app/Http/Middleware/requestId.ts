@@ -2,7 +2,7 @@ import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../context";
 
 /**
- * Memberi setiap request sebuah request id (dipakai logger & response).
+ * Gives every request a request id (used by the logger and the response).
  */
 export const requestId = () =>
   createMiddleware<AppEnv>(async (c, next) => {

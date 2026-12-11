@@ -12,8 +12,8 @@ export interface CookieOptions {
 }
 
 /**
- * Default cookie aman: HttpOnly, SameSite=Lax, Secure saat production.
- * `secure` dihitung dari config karena `localhost` tidak memakai HTTPS.
+ * Safe cookie defaults: HttpOnly, SameSite=Lax, Secure in production.
+ * `secure` is derived from the config because `localhost` does not use HTTPS.
  */
 function defaults(config: AppConfig, options: CookieOptions = {}): Required<CookieOptions> {
   return {

@@ -1,7 +1,7 @@
 /**
- * Base class seeder: analog `Illuminate\Database\Seeder`.
- * Setiap seeder punya nama unik dan method `run()` yang idempotent
- * (aman dijalankan berulang).
+ * Base seeder class: the `Illuminate\Database\Seeder` equivalent.
+ * Every seeder has a unique name and an idempotent `run()` method
+ * (safe to run repeatedly).
  */
 export abstract class Seeder {
   abstract readonly name: string;

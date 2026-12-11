@@ -1,11 +1,11 @@
 /**
- * Kelola job gagal (analog `php artisan queue:failed` dan kawan-kawan).
+ * Manage failed jobs (the equivalent of `php artisan queue:failed` and friends).
  *
- *   bun run queue:failed                 # daftar job gagal
- *   bun run queue:retry --id=3           # coba satu job lagi
- *   bun run queue:retry --all            # coba semua
- *   bun run queue:forget --id=3          # hapus satu baris
- *   bun run queue:flush                  # hapus semua baris
+ *   bun run queue:failed                 # list failed jobs
+ *   bun run queue:retry --id=3           # try one job again
+ *   bun run queue:retry --all            # try all of them
+ *   bun run queue:forget --id=3          # delete one row
+ *   bun run queue:flush                  # delete every row
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -25,7 +25,7 @@ const db = new BunSqliteDriver(dbFile);
 Database.use(db);
 await new Migrator(db).migrate(migrations);
 
-// Tugas yang memakai Mail (misalnya welcome email) butuh driver aktif.
+// Jobs that use Mail (the welcome email, for example) need an active driver.
 const config = loadConfig();
 Mail.use(createMailDriver(config));
 
@@ -38,7 +38,7 @@ function requireId(): number {
   const id = Number(raw);
 
   if (!raw || !Number.isInteger(id) || id <= 0) {
-    console.error("--id wajib diisi dengan angka, contoh: --id=3");
+    console.error("--id is required and must be a number, example: --id=3");
     db.close();
     process.exit(1);
   }
@@ -48,26 +48,26 @@ function requireId(): number {
 
 if (has("--flush")) {
   const removed = await failedJobs.flush();
-  console.log(`✓ ${removed} failed job dihapus`);
+  console.log(`✓ ${removed} failed jobs deleted`);
 } else if (has("--forget")) {
   const removed = await failedJobs.forget(requireId());
-  console.log(removed ? "✓ failed job dihapus" : "· failed job tidak ditemukan");
+  console.log(removed ? "✓ failed job deleted" : "· failed job not found");
 } else if (has("--retry")) {
   if (has("--all")) {
     const result = await failedJobs.retryAll();
-    console.log(`✓ ${result.retried} job berhasil, ${result.stillFailing} masih gagal`);
+    console.log(`✓ ${result.retried} jobs succeeded, ${result.stillFailing} still failing`);
     if (result.stillFailing > 0) process.exitCode = 1;
   } else {
     const id = requireId();
     const ok = await failedJobs.retry(id);
-    console.log(ok ? `✓ job ${id} berhasil dijalankan ulang` : `✗ job ${id} masih gagal`);
+    console.log(ok ? `✓ job ${id} ran again successfully` : `✗ job ${id} still failing`);
     if (!ok) process.exitCode = 1;
   }
 } else {
   const rows = await failedJobs.list();
 
   if (rows.length === 0) {
-    console.log("Tidak ada failed job.");
+    console.log("No failed jobs.");
   } else {
     console.log("ID    ATTEMPTS  FAILED AT             JOB");
     console.log("----  --------  --------------------  ------------------------------");
@@ -79,7 +79,7 @@ if (has("--flush")) {
       console.log(`      ${row.error.split("\n")[0]?.slice(0, 100)}`);
     }
 
-    console.log(`\n${rows.length} failed job. Coba lagi: bun run queue:retry --id=<id>`);
+    console.log(`\n${rows.length} failed jobs. Try again: bun run queue:retry --id=<id>`);
   }
 }
 

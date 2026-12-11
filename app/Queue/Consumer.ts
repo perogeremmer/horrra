@@ -9,12 +9,12 @@ export interface ConsumeResult {
 }
 
 /**
- * Handler `queue()` untuk Cloudflare Workers (dipanggil wrangler/miniflare).
- * Setiap pesan dijalankan sebagai job, ack jika sukses, retry jika gagal.
+ * The `queue()` handler for Cloudflare Workers (called by wrangler/miniflare).
+ * Each message runs as a job: ack on success, retry on failure.
  */
 export interface ConsumeOptions {
   silent?: boolean;
-  /** Total percobaan sebelum dilempar ke failed_jobs (default 3). */
+  /** Total attempts before the job is pushed to failed_jobs (default 3). */
   maxAttempts?: number;
 }
 
@@ -48,7 +48,7 @@ export async function consumeQueueBatch(
         result.acked += 1;
 
         if (!options.silent) {
-          Log.error("job gagal setelah semua percobaan", {
+          Log.error("job failed after all attempts", {
             job: message.body.name,
             messageId: message.id,
             attempts,
@@ -60,7 +60,7 @@ export async function consumeQueueBatch(
         result.retried += 1;
 
         if (!options.silent) {
-          Log.warn("job akan dicoba ulang", {
+          Log.warn("job will be retried", {
             job: message.body.name,
             messageId: message.id,
             attempts,

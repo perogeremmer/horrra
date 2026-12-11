@@ -1,19 +1,19 @@
 #!/usr/bin/env bun
 /**
- * Generator ala `php artisan make:*`.
+ * `php artisan make:*` style generator.
  *
  *   bun run make:model Post               -> app/Models/Post.ts
  *   bun run make:controller Post          -> app/Http/Controllers/PostController.ts
  *   bun run make:migration create_posts   -> database/migrations/0004_create_posts.ts
  *   bun run make:seeder Post              -> database/seeders/PostSeeder.ts
  *
- * Opsi:
- *   --force        timpa file yang sudah ada
- *   --table=posts  paksa nama tabel (model) / tabel target (migration)
- *   --plain        controller minimal tanpa stub CRUD
+ * Options:
+ *   --force        overwrite an existing file
+ *   --table=posts  force the table name (model) / target table (migration)
+ *   --plain        minimal controller without the CRUD stub
  *
- * Registry migration dan seeder diperbarui otomatis setelah file dibuat,
- * jadi tidak perlu mengedit `index.ts` manual.
+ * The migration and seeder registries are updated automatically once a file
+ * is created, so there is no need to edit `index.ts` by hand.
  */
 import { existsSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -96,7 +96,7 @@ class MakeError extends Error {}
 async function writeGenerated(file: string, content: string, force: boolean): Promise<void> {
   if (existsSync(file) && !force) {
     throw new MakeError(
-      `${relative(ROOT, file)} sudah ada. Pakai --force untuk menimpa.`,
+      `${relative(ROOT, file)} already exists. Use --force to overwrite.`,
     );
   }
 
@@ -106,8 +106,8 @@ async function writeGenerated(file: string, content: string, force: boolean): Pr
 }
 
 function runScript(script: string): void {
-  // Script registry selalu diambil dari repo Horrra ini, tapi target tulisnya
-  // mengikuti HORRRA_ROOT (dipakai test generator di direktori sementara).
+  // The registry scripts are always taken from this Horrra repo, but the write
+  // target follows HORRRA_ROOT (used by the generator tests in a temp directory).
   const result = Bun.spawnSync([process.execPath, "run", join(import.meta.dir, script)], {
     cwd: ROOT,
     stdout: "inherit",
@@ -116,7 +116,7 @@ function runScript(script: string): void {
   });
 
   if (result.exitCode !== 0) {
-    throw new MakeError(`scripts/${script} gagal (exit ${result.exitCode}).`);
+    throw new MakeError(`scripts/${script} failed (exit ${result.exitCode}).`);
   }
 }
 
@@ -146,11 +146,11 @@ export interface ${className}Row extends Row {
 
 export class ${className}Model extends BaseModel {
   readonly table = "${table}";
-  /** Kolom yang boleh diisi massal (mirip \`$fillable\` di Laravel). */
+  /** Columns that may be mass assigned (like \`$fillable\` in Laravel). */
   readonly fillable: readonly string[] = [];
 }
 
-/** Instance tunggal, dipakai seperti \`${className}::\` di Laravel. */
+/** A single instance, used like \`${className}::\` in Laravel. */
 export const ${className} = new ${className}Model();
 `;
 }
@@ -187,7 +187,7 @@ export class ${className}Controller extends Controller {
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const row = await ${className}.find<${className}Row>(id);
-    if (!row) throw HttpError.notFound("${className} dengan id " + id + " tidak ditemukan");
+    if (!row) throw HttpError.notFound("${className} with id " + id + " not found");
     return c.json({ data: row });
   };
 
@@ -195,10 +195,10 @@ export class ${className}Controller extends Controller {
   store = async (c: AppContext) => {
     const payload = await c.req.json().catch(() => null);
     if (!payload || typeof payload !== "object") {
-      throw HttpError.unprocessable("Body JSON tidak valid");
+      throw HttpError.unprocessable("Invalid JSON body");
     }
 
-    // TODO: validasi payload dengan zod sebelum menyimpan.
+    // TODO: validate the payload with zod before saving.
     const row = await ${className}.create<${className}Row>(payload as Record<string, unknown>);
     return c.json({ data: row }, 201);
   };
@@ -207,7 +207,7 @@ export class ${className}Controller extends Controller {
   destroy = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const deleted = await ${className}.delete(id);
-    if (deleted === 0) throw HttpError.notFound("${className} dengan id " + id + " tidak ditemukan");
+    if (deleted === 0) throw HttpError.notFound("${className} with id " + id + " not found");
     return c.json({ data: { id, deleted } });
   };
 }
@@ -221,14 +221,14 @@ import { ${model} } from "../../app/Models/${model}";
 export class ${className}Seeder extends Seeder {
   readonly name = "${className}Seeder";
 
-  /** Idempotent: aman dijalankan berulang. */
+  /** Idempotent: safe to run repeatedly. */
   async run(): Promise<void> {
     if ((await ${model}.count()) > 0) {
-      console.log("· skip ${className}Seeder (data sudah ada)");
+      console.log("· skip ${className}Seeder (data already exists)");
       return;
     }
 
-    // TODO: isi data awal.
+    // TODO: fill in the initial data.
   }
 }
 `;
@@ -312,7 +312,7 @@ function planMigration(snake: string, explicitTable?: string): MigrationPlan {
       mode: "drop",
       table,
       body: `    schema.drop("${table}");`,
-      downBody: `    // TODO: buat ulang tabel "${table}" bila rollback dibutuhkan.`,
+      downBody: `    // TODO: recreate the "${table}" table if rollback is needed.`,
     };
   }
 
@@ -336,7 +336,7 @@ async function makeModel(name: string, options: Options): Promise<void> {
     modelStub(className, table),
     options.force,
   );
-  console.log(`  tabel: ${table}`);
+  console.log(`  table: ${table}`);
 }
 
 async function makeController(name: string, options: Options): Promise<void> {
@@ -346,14 +346,14 @@ async function makeController(name: string, options: Options): Promise<void> {
   await writeGenerated(file, controllerStub(className, camelCase(className), options.plain), options.force);
 
   if (!options.plain && !existsSync(join(MODELS_DIR, `${className}.ts`))) {
-    console.log(`  ! app/Models/${className}.ts belum ada, jalankan: bun run make:model ${className}`);
+    console.log(`  ! app/Models/${className}.ts does not exist yet, run: bun run make:model ${className}`);
   }
-  console.log(`  daftarkan route-nya di routes/web.ts atau routes/api.ts`);
+  console.log(`  register the route in routes/web.ts or routes/api.ts`);
 }
 
 async function makeMigration(name: string, options: Options): Promise<void> {
   const snake = snakeCase(name).replace(/^\d+_/, "");
-  if (!snake) throw new MakeError("Nama migration tidak valid.");
+  if (!snake) throw new MakeError("Invalid migration name.");
 
   const prefix = await nextMigrationPrefix();
   const migrationName = `${prefix}_${snake}`;
@@ -361,10 +361,10 @@ async function makeMigration(name: string, options: Options): Promise<void> {
   const file = join(MIGRATIONS_DIR, `${migrationName}.ts`);
 
   await writeGenerated(file, migrationStub(migrationName, plan.body, plan.downBody), options.force);
-  console.log(`  tabel: ${plan.table} (${plan.mode})`);
+  console.log(`  table: ${plan.table} (${plan.mode})`);
 
   runScript("build-migrations.ts");
-  console.log(`  jalankan: bun run migrate`);
+  console.log(`  run: bun run migrate`);
 }
 
 async function makeSeeder(name: string, options: Options): Promise<void> {
@@ -375,7 +375,7 @@ async function makeSeeder(name: string, options: Options): Promise<void> {
   await writeGenerated(file, seederStub(className, modelName), options.force);
 
   runScript("build-seeders.ts");
-  console.log(`  jalankan: bun run seed --class=${className}Seeder`);
+  console.log(`  run: bun run seed --class=${className}Seeder`);
 }
 
 /* -------------------------------------------------------------------- CLI */
@@ -396,12 +396,12 @@ Usage:
   bun run make:migration create_posts    database/migrations/0004_create_posts.ts
   bun run make:seeder Post               database/seeders/PostSeeder.ts
 
-Opsi:
-  --force          timpa file yang sudah ada
-  --table=posts    paksa nama tabel (model) / tabel target (migration)
-  --plain          controller minimal tanpa stub CRUD
+Options:
+  --force          overwrite an existing file
+  --table=posts    force the table name (model) / target table (migration)
+  --plain          minimal controller without the CRUD stub
 
-Contoh migration:
+Example migrations:
   create_posts           -> schema.create("posts", ...)
   add_status_to_posts    -> schema.table("posts", ...) + rollback dropColumn
   drop_posts             -> schema.drop("posts")
@@ -434,7 +434,7 @@ if (!KINDS.includes(rawKind as Kind)) {
 }
 
 if (!rawName || rawName.startsWith("--")) {
-  console.error("Nama wajib diisi. Contoh: bun run make:model Post");
+  console.error("Name is required. Example: bun run make:model Post");
   process.exit(1);
 }
 

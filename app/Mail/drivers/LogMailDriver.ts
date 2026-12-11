@@ -2,14 +2,14 @@ import { Log } from "../../Support/logger";
 import type { MailDriver, MailMessage } from "../types";
 
 /**
- * Driver default saat development: pesan dicetak ke log, tidak dikirim.
- * Aman dipakai di Workers maupun Bun.
+ * Default driver during development: messages are printed to the log, not sent.
+ * Safe to use on both Workers and Bun.
  */
 export class LogMailDriver implements MailDriver {
   readonly name = "log";
 
   async send(message: MailMessage): Promise<void> {
-    Log.info("email tidak dikirim (driver log)", {
+    Log.info("email not sent (log driver)", {
       to: message.to,
       subject: message.subject,
     });

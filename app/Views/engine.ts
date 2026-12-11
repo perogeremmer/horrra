@@ -1,9 +1,9 @@
 import type { EtaConfig } from "eta";
 
 /**
- * Konfigurasi Eta yang dipakai DUA tempat supaya output konsisten:
- * - `scripts/build-views.ts` saat precompile template
- * - `app/Views/view.ts` saat render
+ * Eta configuration shared by TWO places so the output stays consistent:
+ * - `scripts/build-views.ts` when precompiling templates
+ * - `app/Views/view.ts` when rendering
  */
 export const etaOptions: Partial<EtaConfig> = {
   autoEscape: true,

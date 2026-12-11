@@ -11,7 +11,7 @@ export class HealthController extends Controller {
     try {
       migrations = (await new Migrator(db).applied()).length;
     } catch (error) {
-      console.error("[health] gagal membaca migration", error);
+      console.error("[health] failed to read migrations", error);
     }
 
     return c.json({

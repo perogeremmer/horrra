@@ -8,8 +8,8 @@ import {
 } from "../types";
 
 /**
- * Tipe minimal D1 (Cloudflare) supaya project ini tidak wajib
- * meng-import @cloudflare/workers-types saat typecheck.
+ * Minimal D1 (Cloudflare) types so this project does not have to
+ * import @cloudflare/workers-types during typecheck.
  */
 export interface D1ResultLike<T = unknown> {
   results?: T[];
@@ -35,8 +35,8 @@ export interface D1DatabaseLike {
 }
 
 /**
- * Driver Cloudflare D1 (SQLite serverless).
- * D1 tidak mendukung transaksi interaktif; gunakan `batch()` bila butuh atomik.
+ * Cloudflare D1 driver (serverless SQLite).
+ * D1 does not support interactive transactions; use `batch()` when you need atomicity.
  */
 export class D1Driver implements DatabaseDriver {
   readonly name = "d1";
@@ -60,8 +60,8 @@ export class D1Driver implements DatabaseDriver {
   }
 
   /**
-   * Transaksi D1: `batch()` menjalankan semua statement dalam satu transaksi
-   * implisit. Gagal di statement mana pun berarti seluruh batch dibatalkan.
+   * D1 transaction: `batch()` runs every statement in one implicit
+   * transaction. A failure in any statement cancels the whole batch.
    */
   async batch(statements: BatchStatement[]): Promise<DriverResult[]> {
     if (statements.length === 0) return [];
@@ -78,8 +78,8 @@ export class D1Driver implements DatabaseDriver {
   }
 
   async exec(sql: string): Promise<void> {
-    // `D1Database.exec()` memecah input dengan cara yang tidak cocok untuk
-    // DDL multi-baris, jadi kita pecah sendiri lalu jalankan per statement.
+    // `D1Database.exec()` splits input in a way that does not work for
+    // multi-line DDL, so we split it ourselves and run each statement.
     for (const statement of splitStatements(sql)) {
       await this.db.prepare(statement).run();
     }

@@ -1,12 +1,12 @@
 /**
- * Password hashing berbasis WebCrypto (PBKDF2-HMAC-SHA256), tersedia di
- * Bun maupun Cloudflare Workers tanpa dependency.
+ * Password hashing based on WebCrypto (PBKDF2-HMAC-SHA256), available on
+ * Bun and Cloudflare Workers without dependencies.
  *
- * Format tersimpan:
+ * Stored format:
  *   pbkdf2$<iterations>$<salt base64url>$<hash base64url>
  *
- * Hash lama (sha256 hex polos) masih bisa diverifikasi lewat `verifyPassword`,
- * lalu bisa di-upgrade dengan `needsRehash` + `hashPassword` saat login.
+ * Legacy hashes (plain sha256 hex) can still be verified through
+ * `verifyPassword`, then upgraded with `needsRehash` + `hashPassword` at login.
  */
 import { base64UrlDecode, base64UrlEncode, randomToken, textEncoder, timingSafeEqual } from "./encoding";
 
@@ -45,12 +45,12 @@ async function derive(
   return new Uint8Array(bits);
 }
 
-/** Hash password baru. Iterasi bisa dinaikkan tanpa memecahkan hash lama. */
+/** Hash a new password. Iterations can be raised without breaking old hashes. */
 export async function hashPassword(
   password: string,
   iterations = DEFAULT_ITERATIONS,
 ): Promise<string> {
-  if (password.length === 0) throw new Error("Password tidak boleh kosong");
+  if (password.length === 0) throw new Error("Password must not be empty");
 
   const salt = new Uint8Array(SALT_BYTES);
   crypto.getRandomValues(salt);
@@ -60,8 +60,8 @@ export async function hashPassword(
 }
 
 /**
- * Verifikasi password terhadap hash tersimpan.
- * Mendukung format PBKDF2 dan hash sha256 hex legacy.
+ * Verify a password against a stored hash.
+ * Supports the PBKDF2 format and legacy sha256 hex hashes.
  */
 export async function verifyPassword(
   password: string,
@@ -92,7 +92,7 @@ export async function verifyPassword(
   return false;
 }
 
-/** True bila hash tersimpan memakai format lama dan sebaiknya di-upgrade. */
+/** True when the stored hash uses the old format and should be upgraded. */
 export function needsRehash(stored: string | null | undefined): boolean {
   if (!stored) return true;
   if (!stored.startsWith(`${PREFIX}$`)) return true;
@@ -101,7 +101,7 @@ export function needsRehash(stored: string | null | undefined): boolean {
   return !Number.isInteger(iterations) || iterations < DEFAULT_ITERATIONS;
 }
 
-/** Password acak untuk seed/demo. */
+/** Random password for seeds/demos. */
 export function randomPassword(length = 24): string {
   return randomToken(length).slice(0, length);
 }

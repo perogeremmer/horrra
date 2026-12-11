@@ -3,7 +3,7 @@ import type { AppContext } from "./context";
 
 export type RedirectStatus = 302 | 303 | 307 | 308;
 
-/** Path relatif yang aman untuk redirect (menolak URL dengan host lain). */
+/** Relative path that is safe to redirect to (rejects URLs with another host). */
 export function safeRedirectPath(
   target: string | null | undefined,
   fallback = "/",
@@ -22,7 +22,7 @@ export function redirectTo(c: AppContext, path: string, status: RedirectStatus =
   return c.redirect(path, status);
 }
 
-/** Redirect ke named route: `redirectRoute(c, "users.index")`. */
+/** Redirect to a named route: `redirectRoute(c, "users.index")`. */
 export function redirectRoute(
   c: AppContext,
   name: string,
@@ -33,8 +33,8 @@ export function redirectRoute(
 }
 
 /**
- * Kembali ke halaman asal, hanya bila masih di host yang sama.
- * Dipakai setelah submit form (PRG pattern).
+ * Go back to the previous page, only when it is still on the same host.
+ * Used after a form submit (PRG pattern).
  */
 export function redirectBack(c: AppContext, fallback = "/", status: RedirectStatus = 303) {
   const referer = c.req.header("referer");
@@ -51,7 +51,7 @@ export function redirectBack(c: AppContext, fallback = "/", status: RedirectStat
   }
 }
 
-/** Flash data ke session lalu redirect (misalnya status sukses form). */
+/** Flash data to the session then redirect (a form success status, for example). */
 export function redirectWith(
   c: AppContext,
   path: string,
@@ -66,7 +66,7 @@ export function redirectWith(
   return c.redirect(path, status);
 }
 
-/** Flash error validasi ke session lalu kembali ke halaman asal. */
+/** Flash validation errors to the session then go back to the previous page. */
 export function redirectBackWithErrors(
   c: AppContext,
   fields: Record<string, string[]>,

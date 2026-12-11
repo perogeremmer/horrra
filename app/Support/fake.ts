@@ -1,6 +1,6 @@
 /**
- * Helper data palsu untuk factory dan test. Sengaja tanpa dependency:
- * cukup acak yang stabil dibaca, bukan faker lengkap.
+ * Fake data helper for factories and tests. Deliberately dependency free:
+ * just readable, stable random values rather than a full faker.
  */
 import { randomToken } from "./encoding";
 
@@ -41,7 +41,7 @@ export function fakeEmail(prefix = "user"): string {
 }
 
 export function fakeSentence(words = 4): string {
-  const pool = ["halo", "dunia", "catatan", "contoh", "data", "uji", "artikel", "ringkas"];
+  const pool = ["hello", "world", "note", "example", "data", "test", "article", "summary"];
   return Array.from({ length: words }, () => pick(pool)).join(" ");
 }
 

@@ -6,8 +6,8 @@ interface Entry {
 }
 
 /**
- * Driver session di memori proses. Cocok untuk test dan `SESSION_DRIVER=memory`;
- * data hilang saat proses berhenti, jadi jangan dipakai untuk produksi.
+ * In-process memory session driver. Fits tests and `SESSION_DRIVER=memory`;
+ * data is lost when the process stops, so do not use it in production.
  */
 export class MemorySessionStore implements SessionStore {
   readonly name = "memory";
@@ -35,7 +35,7 @@ export class MemorySessionStore implements SessionStore {
     this.#entries.delete(id);
   }
 
-  /** Jumlah session aktif (untuk test). */
+  /** Count of active sessions (for tests). */
   get size(): number {
     return this.#entries.size;
   }

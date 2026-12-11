@@ -9,22 +9,22 @@ import type { Session } from "../../Session/Session";
 import type { AppContext, AuthUser } from "../context";
 
 /**
- * Registrasi publik tidak menerima `role`: peran hanya bisa diberikan lewat
- * seeder, admin, atau perubahan langsung di database.
+ * Public registration does not accept `role`: a role can only be granted
+ * through a seeder, an admin, or a direct database change.
  */
 const registerSchema = z.object({
-  name: z.string().trim().min(1, "Nama wajib diisi").max(100),
-  email: z.string().trim().email("Email tidak valid").max(255),
-  password: z.string().min(8, "Password minimal 8 karakter").max(200),
+  name: z.string().trim().min(1, "Name is required").max(100),
+  email: z.string().trim().email("Invalid email").max(255),
+  password: z.string().min(8, "Password must be at least 8 characters").max(200),
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Email tidak valid").max(255),
-  password: z.string().min(1, "Password wajib diisi").max(200),
+  email: z.string().trim().email("Invalid email").max(255),
+  password: z.string().min(1, "Password is required").max(200),
 });
 
-const registerRequest = formRequest(registerSchema, "Data registrasi tidak valid");
-const loginRequest = formRequest(loginSchema, "Data login tidak valid");
+const registerRequest = formRequest(registerSchema, "Invalid registration data");
+const loginRequest = formRequest(loginSchema, "Invalid login data");
 
 export interface IssuedToken {
   token: string;
@@ -33,18 +33,18 @@ export interface IssuedToken {
 }
 
 /**
- * Auth berbasis JWT (stateless).
+ * JWT-based auth (stateless).
  *
- * Token dikirim lewat header `Authorization: Bearer <token>`.
- * Session (cookie) dipasang oleh middleware session, lihat AuthController
- * bagian login/logout untuk regenerasi id.
+ * The token is sent through the `Authorization: Bearer <token>` header.
+ * The session (cookie) is installed by the session middleware; see the
+ * login/logout section of AuthController for id regeneration.
  */
 export class AuthController extends Controller {
   /** POST /api/auth/register */
   register = async (c: AppContext) => {
     const { name, email, password } = await registerRequest.validate(c);
     if (await User.exists(email)) {
-      throw new HttpError(409, `Email ${email} sudah terdaftar`);
+      throw new HttpError(409, `Email ${email} is already registered`);
     }
 
     const user = await User.create<UserRow>({
@@ -66,14 +66,14 @@ export class AuthController extends Controller {
     const user = await User.findByEmail(email);
     const valid = user ? await verifyPassword(password, user.password_hash) : false;
 
-    // Pesan disamakan supaya tidak membocorkan email mana yang terdaftar.
-    if (!user || !valid) throw HttpError.unauthorized("Email atau password salah");
+    // Same message for both cases so it does not leak which email is registered.
+    if (!user || !valid) throw HttpError.unauthorized("Incorrect email or password");
 
     if (needsRehash(user.password_hash)) {
       await User.update<UserRow>(user.id, { password_hash: await hashPassword(password) });
     }
 
-    // Id session baru setelah login (mencegah session fixation).
+    // New session id after login (prevents session fixation).
     this.attachSession(c.get("session"), user);
 
     return c.json({ data: { user: publicUser(user), ...(await this.issueToken(user)) } });
@@ -82,10 +82,10 @@ export class AuthController extends Controller {
   /** GET /api/auth/me */
   me = async (c: AppContext) => {
     const auth = c.get("user");
-    if (!auth) throw HttpError.unauthorized("Belum login");
+    if (!auth) throw HttpError.unauthorized("Not logged in");
 
     const user = await User.find<UserRow>(auth.id);
-    if (!user) throw HttpError.notFound("User dari token ini sudah tidak ada");
+    if (!user) throw HttpError.notFound("The user of this token no longer exists");
 
     return c.json({
       data: { user: publicUser(user), claims: c.get("jwt") ?? null },
@@ -96,20 +96,20 @@ export class AuthController extends Controller {
   logout = async (c: AppContext) => {
     const auth: AuthUser | undefined = c.get("user");
 
-    // Buang data session + id lama; cookie baru yang kosong dikirim middleware.
+    // Drop the session data and the old id; the middleware sends the empty cookie.
     c.get("session")?.invalidate();
 
     return c.json({ data: { logged_out: true, user_id: auth?.id ?? null } });
   };
 
-  /** Simpan user di session (login/registrasi). */
+  /** Store the user in the session (login/registration). */
   private attachSession(session: Session | undefined, user: UserRow): void {
     if (!session) return;
     session.regenerate();
     session.set("user_id", user.id);
   }
 
-  /** Terbitkan JWT untuk user (dipakai register/login). */
+  /** Issue a JWT for the user (used by register/login). */
   private async issueToken(user: UserRow): Promise<IssuedToken> {
     const { config } = this.container;
     const token = await signJwt(

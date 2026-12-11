@@ -7,16 +7,16 @@ interface CacheEntry {
 }
 
 export interface CacheSessionStoreOptions {
-  /** Prefix key di cache (default `horrra:session:`). */
+  /** Cache key prefix (default `horrra:session:`). */
   prefix?: string;
   now?: () => number;
 }
 
 /**
- * Driver session berbasis cache (Redis, Cloudflare KV, Upstash, memcached).
+ * Cache-backed session driver (Redis, Cloudflare KV, Upstash, memcached).
  *
- * Backend cukup mengimplementasikan `CacheStore` (get/set/del + TTL), jadi
- * Redis di Bun dan KV di Workers memakai driver yang sama.
+ * The backend only has to implement `CacheStore` (get/set/del + TTL), so
+ * Redis on Bun and KV on Workers use the same driver.
  */
 export class CacheSessionStore implements SessionStore {
   readonly name = "cache";
@@ -55,7 +55,7 @@ export class CacheSessionStore implements SessionStore {
   }
 
   async write(id: string, payload: SessionPayload, expiresAt: Date): Promise<void> {
-    if (!isSessionId(id)) throw new Error("Session id tidak valid");
+    if (!isSessionId(id)) throw new Error("Invalid session id");
 
     const entry: CacheEntry = { expiresAt: expiresAt.getTime(), payload };
     const ttl = Math.max(1, Math.ceil((expiresAt.getTime() - this.#now()) / 1000));

@@ -14,12 +14,12 @@ import { authenticateSession } from "../app/Http/Middleware/sessionAuth";
 import { rateLimit, userOrIpKey } from "../app/Http/Middleware/rateLimit";
 
 /**
- * Route API (JSON): analog routes/api.php.
+ * API routes (JSON): the analog of routes/api.php.
  *
- * Prefix di bawah ini dilindungi middleware auth token.
- * Sengaja memakai `app.use(prefix, auth)` per-prefix (bukan sub-app
- * `app.route("/api", ...)`) supaya route /api yang tidak dikenal tetap
- * menghasilkan 404, bukan 401.
+ * The prefixes below are protected by the auth token middleware.
+ * This deliberately uses `app.use(prefix, auth)` per prefix (instead of a
+ * sub-app `app.route("/api", ...)`) so that an unknown /api route still
+ * returns 404, not 401.
  */
 const PROTECTED_PREFIXES = [
   "/api/users",
@@ -41,11 +41,11 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const posts = new PostController(container);
   const jobs = new JobController(container);
 
-  // Publik
+  // Public
   router.get("api.index", "/api", (c) => c.json({ name: container.config.name, status: "ok" }));
   router.get("api.health", "/api/health", health.index);
 
-  // Auth JWT (publik untuk register/login), dibatasi per IP.
+  // JWT auth (public for register/login), limited per IP.
   const authLimit = rateLimit(container, { scope: "auth" });
   router.post("api.auth.register", "/api/auth/register", authLimit, authController.register);
   router.post("api.auth.login", "/api/auth/login", authLimit, authController.login);
@@ -54,17 +54,17 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   router.get("api.auth.me", "/api/auth/me", jwt, authController.me);
   router.post("api.auth.logout", "/api/auth/logout", jwt, authController.logout);
 
-  // Auth berbasis session (cookie), untuk halaman web yang tidak membawa token.
+  // Session based auth (cookie), for web pages that do not carry a token.
   router.get("api.auth.session", "/api/auth/session", authenticateSession(container), authController.me);
 
-  // Upload file (image + PDF), JWT, dibatasi per user.
+  // File uploads (image + PDF), JWT, limited per user.
   const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey });
   router.post("api.uploads.store", "/api/uploads", jwt, uploadLimit, uploads.store);
   router.get("api.uploads.index", "/api/uploads", jwt, uploads.index);
   router.get("api.uploads.show", "/api/uploads/:id", jwt, uploads.show);
   router.delete("api.uploads.destroy", "/api/uploads/:id", jwt, uploads.destroy);
 
-  // Notifikasi (channel database) milik user yang login.
+  // Notifications (database channel) owned by the logged in user.
   router.get("api.notifications.index", "/api/notifications", jwt, notifications.index);
   router.post(
     "api.notifications.read",
@@ -73,7 +73,7 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
     notifications.markAsRead,
   );
 
-  // Terlindungi
+  // Protected
   const auth = authenticate(container.config);
   for (const prefix of PROTECTED_PREFIXES) {
     app.use(prefix, auth);

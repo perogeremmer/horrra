@@ -7,18 +7,18 @@ interface ModelWriter {
 }
 
 /**
- * Factory sederhana ala Laravel.
+ * A simple Laravel-style factory.
  *
  *   const user = await users().createOne();
  *   const admin = await users().admin().createOne();
  *   const many = await posts().count(3).create();
  *
- * State (`state`, `count`) menempel pada instance, jadi selalu buat instance
- * baru per pemakaian (`users()` mengembalikan instance baru).
+ * State (`state`, `count`) sticks to the instance, so always create a new
+ * instance per use (`users()` returns a new one).
  */
 export abstract class Factory<TRow extends Row = Row> {
   abstract readonly model: ModelWriter;
-  /** Nilai default; boleh async (misalnya hash password). */
+  /** Default values; may be async (a password hash, for example). */
   abstract definition(): Attributes | Promise<Attributes>;
 
   #count = 1;
@@ -31,25 +31,25 @@ export abstract class Factory<TRow extends Row = Row> {
 
   count(amount: number): this {
     if (!Number.isInteger(amount) || amount < 0) {
-      throw new Error(`Jumlah factory tidak valid: ${amount}`);
+      throw new Error(`Invalid factory count: ${amount}`);
     }
     this.#count = amount;
     return this;
   }
 
-  /** Gabungan definition + state + override, tanpa menyentuh database. */
+  /** definition + state + override merged, without touching the database. */
   async make(overrides: Attributes = {}): Promise<Attributes> {
     const base = await this.definition();
     return resolve({ ...base, ...this.#state, ...overrides });
   }
 
-  /** Buat satu baris. */
+  /** Create a single row. */
   async createOne(overrides: Attributes = {}): Promise<TRow> {
     const attributes = await this.make(overrides);
     return this.model.create<TRow>(attributes);
   }
 
-  /** Buat `count` baris (default 1). */
+  /** Create `count` rows (1 by default). */
   async create(overrides: Attributes = {}): Promise<TRow[]> {
     const rows: TRow[] = [];
     for (let index = 0; index < this.#count; index += 1) {

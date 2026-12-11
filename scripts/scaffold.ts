@@ -1,28 +1,29 @@
 #!/usr/bin/env bun
 /**
- * Scaffold proyek Horrra dari checkout lokal.
+ * Scaffold a Horrra project from a local checkout.
  *
  *   bun run scaffold my-app
  *   bun run scaffold my-app --dir=~/code
- *   bun run scaffold my-app --template=/path/ke/horrra   (atau git URL)
+ *   bun run scaffold my-app --template=/path/to/horrra   (or a git URL)
  *   bun run scaffold my-app --no-install
  *
- * Catatan: membuat proyek BUKAN tugas CLI `horrra` (itu artisan-parity untuk
- * proyek yang sudah ada). Jalur end-user adalah package manager:
+ * Note: creating projects is NOT what the `horrra` CLI does (that is the
+ * artisan-parity tool for existing projects). The end-user path is the
+ * package manager:
  *
  *   bun create perogeremmer/horrra my-app
  *
- * Script ini adalah helper offline/maintainer: menyalin checkout lokal apa
- * adanya (termasuk perubahan yang belum di-commit) dan menjadi mesin untuk
- * paket `create-horrra` nanti.
+ * This script is an offline/maintainer helper: it copies the local checkout
+ * as-is (including uncommitted changes) and will become the engine behind the
+ * `create-horrra` package later on.
  *
- * Sumber template, berurutan:
- *   1. `--template=<dir|git-url>` bila diberikan
- *   2. checkout Horrra tempat script ini berada (kalau package.json-nya "horrra")
+ * Template source, in order:
+ *   1. `--template=<dir|git-url>` when provided
+ *   2. the Horrra checkout this script lives in (when its package.json is "horrra")
  *   3. `https://github.com/perogeremmer/horrra.git` (git clone --depth 1)
  *
- * File yang tidak ikut disalin: node_modules, .git, .wrangler, dist, database
- * lokal (storage/*.sqlite), dan .env milik template.
+ * Files that are not copied: node_modules, .git, .wrangler, dist, local
+ * databases (storage/*.sqlite), and the template's own .env.
  */
 import { cp, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -73,10 +74,10 @@ Usage:
   bun run scaffold <name> [options]
 
 Options:
-  --dir=<path>           Direktori tujuan (default: cwd)
-  --template=<dir|url>   Sumber template (default: checkout ini, lalu GitHub)
-  --no-install           Lewati \`bun install\`
-  --force                Lanjut walau direktori tujuan sudah terisi
+  --dir=<path>           Target directory (default: cwd)
+  --template=<dir|url>   Template source (default: this checkout, then GitHub)
+  --no-install           Skip \`bun install\`
+  --force                Continue even when the target directory is not empty
 
 Examples:
   bun run scaffold my-app
@@ -111,7 +112,7 @@ function parseArgs(argv: string[]): Options {
 function assertProjectName(name: string): void {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) {
     throw new ScaffoldError(
-      `Nama proyek "${name}" tidak valid. Gunakan huruf, angka, titik, minus, atau garis bawah.`,
+      `Project name "${name}" is invalid. Use letters, digits, dots, dashes, or underscores.`,
     );
   }
 }
@@ -135,7 +136,7 @@ async function looksLikeHorrraTemplate(dir: string): Promise<boolean> {
 async function cloneTemplate(url: string): Promise<{ dir: string; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), "horrra-template-"));
 
-  console.log(`· mengunduh template dari ${url} ...`);
+  console.log(`· downloading template from ${url} ...`);
   const clone = Bun.spawn(["git", "clone", "--depth", "1", url, dir], {
     stdout: "inherit",
     stderr: "inherit",
@@ -144,7 +145,7 @@ async function cloneTemplate(url: string): Promise<{ dir: string; cleanup: () =>
 
   if (code !== 0) {
     await rm(dir, { recursive: true, force: true });
-    throw new ScaffoldError(`git clone gagal (exit ${code}). Periksa URL/akses template.`);
+    throw new ScaffoldError(`git clone failed (exit ${code}). Check the template URL/access.`);
   }
 
   return { dir, cleanup: () => rm(dir, { recursive: true, force: true }) };
@@ -156,7 +157,7 @@ async function resolveTemplate(options: Options): Promise<{ dir: string; cleanup
 
     const local = resolve(options.template);
     if (!(await looksLikeHorrraTemplate(local))) {
-      throw new ScaffoldError(`"${local}" bukan template Horrra (package.json + app/Kernel.ts).`);
+      throw new ScaffoldError(`"${local}" is not a Horrra template (package.json + app/Kernel.ts).`);
     }
     return { dir: local };
   }
@@ -171,17 +172,17 @@ function isIgnored(file: string, exclude?: string): boolean {
   if (SKIP_FILES.some((pattern) => pattern.test(name))) return true;
   if (!exclude) return false;
 
-  // Jangan menyalin direktori tujuan ke dalam dirinya sendiri.
+  // Never copy the target directory into itself.
   const resolved = resolve(file);
   return resolved === exclude || resolved.startsWith(`${exclude}${sep}`);
 }
 
 /**
- * Salin template lewat direktori staging sementara.
+ * Copy the template through a temporary staging directory.
  *
- * `fs.cp` menolak menyalin direktori ke subdirektorinya sendiri
- * (`EINVAL`), jadi hasil salinan bersih dibuat dulu di tmp, baru
- * dipindahkan ke tujuan. Ini juga membuat hitungan file akurat.
+ * `fs.cp` refuses to copy a directory into one of its own subdirectories
+ * (`EINVAL`), so a clean copy is made in tmp first and then moved to the
+ * target. This also keeps the file count accurate.
  */
 async function copyTemplate(from: string, to: string, exclude?: string): Promise<number> {
   const staging = await mkdtemp(join(tmpdir(), "horrra-stage-"));
@@ -219,13 +220,13 @@ async function assertTargetUsable(target: string, force: boolean): Promise<void>
 
   const info = await stat(target);
   if (!info.isDirectory()) {
-    throw new ScaffoldError(`${target} sudah ada dan bukan direktori.`);
+    throw new ScaffoldError(`${target} already exists and is not a directory.`);
   }
 
   const entries = (await readdir(target)).filter((entry) => entry !== ".DS_Store");
   if (entries.length > 0 && !force) {
     throw new ScaffoldError(
-      `Direktori ${target} sudah terisi (${entries.slice(0, 3).join(", ")}${entries.length > 3 ? ", ..." : ""}). Pakai --force atau pilih nama lain.`,
+      `Directory ${target} is not empty (${entries.slice(0, 3).join(", ")}${entries.length > 3 ? ", ..." : ""}). Use --force or pick another name.`,
     );
   }
 }
@@ -265,7 +266,7 @@ async function installDependencies(target: string): Promise<void> {
   });
 
   if ((await install.exited) !== 0) {
-    console.log("! bun install gagal, jalankan manual di dalam proyek.");
+    console.log("! bun install failed, run it manually inside the project.");
   }
 }
 
@@ -280,12 +281,12 @@ try {
   const template = await resolveTemplate(options);
 
   try {
-    console.log(`· membuat ${target}`);
+    console.log(`· creating ${target}`);
     const total = await copyTemplate(template.dir, target, target);
     await rewriteManifest(target, options.name);
     await createEnvFile(target);
 
-    console.log(`✓ ${total} file disalin dari ${template.dir}`);
+    console.log(`✓ ${total} files copied from ${template.dir}`);
   } finally {
     await template.cleanup?.();
   }
@@ -293,16 +294,16 @@ try {
   if (options.install) await installDependencies(target);
 
   console.log(`
-✓ proyek "${options.name}" siap di ${target}
+✓ project "${options.name}" is ready in ${target}
 
   cd ${options.name}
-  git init            # template tidak membawa .git
+  git init            # the template ships no .git directory
 ${options.install ? "" : "  bun install\n"}  bun run dev        # http://localhost:3000
-  bun run migrate     # jalankan migration
-  bun run seed        # data contoh
+  bun run migrate     # run the migrations
+  bun run seed        # example data
   bun run make:model Post
 
-  Dokumentasi lengkap ada di README.md.
+  Full documentation is in README.md.
 `);
 } catch (error) {
   if (error instanceof ScaffoldError) {

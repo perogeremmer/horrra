@@ -1,20 +1,20 @@
 /**
- * Helper encoding yang dipakai lintas fitur (JWT, password, session, upload).
- * Semua berbasis WebCrypto/Web API supaya jalan di Bun dan Cloudflare Workers
- * tanpa dependency tambahan.
+ * Encoding helpers shared across features (JWT, passwords, sessions, uploads).
+ * Everything is based on WebCrypto/Web APIs so it runs on Bun and Cloudflare
+ * Workers without extra dependencies.
  */
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** Uint8Array -> base64url tanpa padding (format segmen JWT). */
+/** Uint8Array -> base64url without padding (JWT segment format). */
 export function base64UrlEncode(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** base64url (dengan atau tanpa padding) -> Uint8Array. */
+/** base64url (with or without padding) -> Uint8Array. */
 export function base64UrlDecode(value: string): Uint8Array<ArrayBuffer> {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
@@ -34,7 +34,7 @@ export function decodeBase64UrlText(value: string): string {
   return decoder.decode(base64UrlDecode(value));
 }
 
-/** Token acak aman (default 32 byte) untuk session id atau sejenisnya. */
+/** Secure random token (32 bytes by default) for session ids or similar. */
 export function randomToken(bytes = 32): string {
   const buffer = new Uint8Array(bytes);
   crypto.getRandomValues(buffer);
@@ -42,8 +42,8 @@ export function randomToken(bytes = 32): string {
 }
 
 /**
- * Perbandingan waktu-konstan untuk string rahasia (panjang ikut disamarkan).
- * Dipakai untuk signature JWT, token API, dan hash password legacy.
+ * Constant-time comparison for secret strings (the length is masked too).
+ * Used for JWT signatures, API tokens, and legacy password hashes.
  */
 export function timingSafeEqual(left: string, right: string): boolean {
   const a = encoder.encode(left);

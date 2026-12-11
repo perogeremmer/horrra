@@ -9,9 +9,9 @@ import type { MailDriver } from "./Mail/types";
 import type { LogChannel } from "./Support/logger";
 
 /**
- * Dependency container yang disuntikkan ke app.
- * Bun dan Cloudflare Workers membuat container berbeda (driver beda),
- * tetapi controller/middleware/model tetap sama.
+ * Dependency container injected into the app.
+ * Bun and Cloudflare Workers build different containers (different drivers),
+ * but controllers/middleware/models stay the same.
  */
 export interface AppContainer {
   config: AppConfig;

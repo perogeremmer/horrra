@@ -2,8 +2,8 @@ import type { AuthUser } from "../Http/context";
 import { HttpError } from "../Support/HttpError";
 
 /**
- * Kemampuan bisa bergantung pada peran user, pada objek yang diakses
- * (misalnya satu baris `uploads`), atau keduanya.
+ * An ability can depend on the user role, on the object being accessed
+ * (for example a single `uploads` row), or on both.
  */
 export type AbilityCallback = (
   user: AuthUser,
@@ -11,8 +11,8 @@ export type AbilityCallback = (
 ) => boolean | Promise<boolean>;
 
 /**
- * `before()` dijalankan sebelum ability mana pun. Mengembalikan `true` atau
- * `false` berarti hasilnya dipakai; `undefined` berarti lanjut ke ability.
+ * `before()` runs before any ability. Returning `true` or `false` means that
+ * result is used; `undefined` means continue to the ability itself.
  */
 export type BeforeCallback = (
   user: AuthUser,
@@ -20,21 +20,21 @@ export type BeforeCallback = (
 
 export class UnknownAbilityError extends Error {
   constructor(ability: string) {
-    super(`Ability "${ability}" tidak terdaftar. Tambahkan lewat gate.define(...).`);
+    super(`Ability "${ability}" is not registered. Add it via gate.define(...).`);
     this.name = "UnknownAbilityError";
   }
 }
 
-/** 403 dengan nama ability di `details`, dipakai `authorize()`. */
+/** 403 that carries the ability name in `details`, used by `authorize()`. */
 export class AuthorizationError extends HttpError {
   constructor(readonly ability: string, message?: string) {
-    super(403, message ?? `Tidak punya izin untuk aksi "${ability}"`, { ability });
+    super(403, message ?? `Not allowed to perform action "${ability}"`, { ability });
     this.name = "AuthorizationError";
   }
 }
 
 /**
- * Gate kecil ala `Illuminate\Auth\Access\Gate`.
+ * A small gate in the style of `Illuminate\Auth\Access\Gate`.
  *
  *   gate.define("admin", (user) => user.role === "admin");
  *   gate.define("upload.delete", (user, upload) => isOwner(user, upload));
@@ -46,16 +46,16 @@ export class Gate {
   readonly #before: BeforeCallback[] = [];
 
   define(ability: string, callback: AbilityCallback): this {
-    if (!ability.trim()) throw new Error("Nama ability wajib diisi");
+    if (!ability.trim()) throw new Error("Ability name is required");
     if (this.#abilities.has(ability)) {
-      throw new Error(`Ability "${ability}" sudah terdaftar`);
+      throw new Error(`Ability "${ability}" is already registered`);
     }
 
     this.#abilities.set(ability, callback);
     return this;
   }
 
-  /** Daftarkan ulang ability yang sama (dipakai saat menambah aturan baru). */
+  /** Register the same ability again (used when adding a new rule). */
   override(ability: string, callback: AbilityCallback): this {
     this.#abilities.set(ability, callback);
     return this;
@@ -91,8 +91,8 @@ export class Gate {
   }
 
   /**
-   * Lempar `HttpError` 401 bila belum login dan `AuthorizationError` (403)
-   * bila ditolak, sehingga `onError` tetap mengeluarkan JSON yang konsisten.
+   * Throws `HttpError` 401 when not logged in and `AuthorizationError` (403)
+   * when denied, so that `onError` still returns consistent JSON.
    */
   async authorize(
     user: AuthUser | undefined,
@@ -100,7 +100,7 @@ export class Gate {
     ...subject: unknown[]
   ): Promise<void> {
     if (!user) {
-      throw HttpError.unauthorized(`Butuh login untuk aksi "${ability}"`);
+      throw HttpError.unauthorized(`Login required for action "${ability}"`);
     }
 
     if (!(await this.allows(user, ability, ...subject))) {

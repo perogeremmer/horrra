@@ -3,9 +3,9 @@ import { Blueprint } from "./Blueprint";
 export type BlueprintCallback = (table: Blueprint) => void;
 
 /**
- * Kumpulan statement DDL yang dihasilkan oleh Schema builder.
- * Migrator yang mengeksekusinya, sehingga migrasi tetap berupa data
- * dan bisa diuji tanpa menyentuh database.
+ * The DDL statements produced by the Schema builder.
+ * The Migrator executes them, so a migration stays plain data
+ * and can be tested without touching the database.
  */
 export class SchemaBuilder {
   readonly statements: string[] = [];
@@ -38,7 +38,7 @@ export class SchemaBuilder {
     return this;
   }
 
-  /** Statement mentah (mis. data seed, backfill, atau DDL khusus SQLite). */
+  /** Raw statement (e.g. seed data, backfill, or SQLite-specific DDL). */
   raw(sql: string): this {
     const trimmed = sql.trim().replace(/;+$/, "");
     this.statements.push(`${trimmed};`);

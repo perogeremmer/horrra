@@ -1,15 +1,15 @@
 import { SchemaBuilder } from "./Schema/SchemaBuilder";
 import type { DatabaseDriver, Row } from "./types";
 
-/** Migrasi bisa berupa SQL mentah atau memakai Schema builder. */
+/** A migration can be raw SQL or use the Schema builder. */
 export type MigrationBody = string | string[] | ((schema: SchemaBuilder) => void);
 
 export interface Migration {
-  /** Nama unik, urut secara kronologis (contoh: 0001_create_users). */
+  /** Unique name, ordered chronologically (example: 0001_create_users). */
   name: string;
-  /** Satu atau beberapa statement, atau callback Schema builder. */
+  /** One or more statements, or a Schema builder callback. */
   up: MigrationBody;
-  /** Opsional, untuk rollback. */
+  /** Optional, used for rollback. */
   down?: MigrationBody;
 }
 
@@ -26,7 +26,7 @@ export interface MigrationStatus {
 }
 
 export interface RollbackOptions {
-  /** Rollback N migrasi terakhir. Default: seluruh batch terakhir. */
+  /** Roll back the last N migrations. Default: the whole last batch. */
   step?: number;
 }
 
@@ -46,13 +46,13 @@ function toStatements(body: MigrationBody | undefined): string[] {
 }
 
 /**
- * Migrator sederhana dengan semantik mirip Laravel:
- * - tabel `migrations` menyimpan `name`, `batch`, `applied_at`
- * - `rollback()` default mengembalikan seluruh batch terakhir
- * - `rollback({ step: n })` mengembalikan N migrasi terakhir
- * - `reset()` rollback semua, `refresh()` reset + migrate
+ * Simple migrator with Laravel-like semantics:
+ * - the `migrations` table stores `name`, `batch`, `applied_at`
+ * - `rollback()` by default reverts the whole last batch
+ * - `rollback({ step: n })` reverts the last N migrations
+ * - `reset()` rolls back everything, `refresh()` = reset + migrate
  *
- * Portable antara bun:sqlite dan D1 (tanpa filesystem).
+ * Portable between bun:sqlite and D1 (no filesystem).
  */
 export class Migrator {
   private prepared = false;
@@ -71,7 +71,7 @@ export class Migrator {
 
     if (this.prepared) return;
 
-    // Database lama (sebelum ada batch) perlu di-upgrade.
+    // Old databases (from before batches existed) need an upgrade.
     try {
       const columns = await this.db.query<{ name: string }>(
         `PRAGMA table_info(${MIGRATIONS_TABLE})`,
@@ -82,14 +82,14 @@ export class Migrator {
         );
       }
     } catch {
-      // Sebagian driver membatasi PRAGMA; coba ALTER dan abaikan error
-      // "duplicate column" bila kolom sudah ada.
+      // Some drivers restrict PRAGMA; try ALTER and ignore the
+      // "duplicate column" error when the column already exists.
       try {
         await this.db.exec(
           `ALTER TABLE ${MIGRATIONS_TABLE} ADD COLUMN batch INTEGER NOT NULL DEFAULT 1;`,
         );
       } catch {
-        // diabaikan
+        // ignored
       }
     }
 
@@ -141,7 +141,7 @@ export class Migrator {
     };
   }
 
-  /** Jalankan semua migrasi yang belum pernah di-apply, dalam satu batch baru. */
+  /** Run every migration that was never applied, in one new batch. */
   async migrate(migrations: Migration[]): Promise<string[]> {
     const pending = await this.pending(migrations);
     if (pending.length === 0) return [];
@@ -160,7 +160,8 @@ export class Migrator {
           [migration.name, batch, new Date().toISOString()],
         );
       } catch (error) {
-        // Beberapa isolate Workers bisa migrate bersamaan; UNIQUE constraint aman diabaikan.
+        // Several Workers isolates can migrate at the same time; a UNIQUE
+        // constraint violation is safe to ignore.
         if (!/unique|already exists/i.test(String(error))) throw error;
         continue;
       }
@@ -172,8 +173,8 @@ export class Migrator {
   }
 
   /**
-   * Rollback batch terakhir (default) atau N migrasi terakhir lewat `step`.
-   * Migrasi dijalankan berurutan terbalik, masing-masing `down`-nya juga dibalik.
+   * Roll back the last batch (default) or the last N migrations via `step`.
+   * Migrations run in reverse order, and each `down` is reversed too.
    */
   async rollback(
     migrations: Migration[],
@@ -211,25 +212,25 @@ export class Migrator {
     return rolledBack;
   }
 
-  /** Rollback semua migrasi (kebalikan dari `migrate`). */
+  /** Roll back every migration (the inverse of `migrate`). */
   async reset(migrations: Migration[]): Promise<string[]> {
     const records = await this.records();
     if (records.length === 0) return [];
     return this.rollback(migrations, { step: records.length });
   }
 
-  /** Rollback semua lalu migrate ulang. */
+  /** Roll back everything, then migrate again. */
   async refresh(migrations: Migration[]): Promise<string[]> {
     await this.reset(migrations);
     return this.migrate(migrations);
   }
 
-  /** Alias `refresh` (kompatibilitas dengan versi awal Horrra). */
+  /** Alias of `refresh` (kept for compatibility with early Horrra versions). */
   async fresh(migrations: Migration[]): Promise<string[]> {
     return this.refresh(migrations);
   }
 
-  /** Cek cepat koneksi + state. */
+  /** Quick connection + state check. */
   async health(): Promise<Row> {
     const applied = await this.applied();
     return { driver: this.db.name, applied: applied.length };

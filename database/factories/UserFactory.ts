@@ -3,7 +3,7 @@ import { fakeEmail, fakeName } from "../../app/Support/fake";
 import { User, type UserRow } from "../../app/Models/User";
 import { Factory, type Attributes } from "./Factory";
 
-/** Factory user. `withPassword()` menyimpan hash PBKDF2, bukan teks biasa. */
+/** User factory. `withPassword()` stores a PBKDF2 hash, not plain text. */
 export class UserFactory extends Factory<UserRow> {
   readonly model = User;
 

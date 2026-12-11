@@ -2,5 +2,5 @@
 <section>
   <h1><%= it.status %></h1>
   <p><%= it.message %></p>
-  <p><a href="/">Kembali ke home</a></p>
+  <p><a href="/">Back to home</a></p>
 </section>

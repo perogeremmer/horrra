@@ -1,6 +1,6 @@
 import type { MailMessage } from "../Mail/types";
 
-/** Data minimal penerima notifikasi (user, atau apa pun yang punya email). */
+/** Minimal data for a notification recipient (a user, or anything with an email). */
 export interface Notifiable {
   id: number | string;
   email?: string | null;
@@ -10,7 +10,7 @@ export interface Notifiable {
 export type NotificationChannel = "mail" | "database";
 
 /**
- * Notifikasi ala Laravel: satu kelas menentukan channel dan isinya.
+ * Laravel style notifications: a single class decides the channels and the content.
  *
  *   class WelcomeNotification extends Notification {
  *     via() { return ["mail", "database"] as const; }
@@ -19,7 +19,7 @@ export type NotificationChannel = "mail" | "database";
  *   }
  */
 export abstract class Notification {
-  /** Nama tipe yang disimpan di database, default nama kelas. */
+  /** Type name stored in the database, defaults to the class name. */
   get type(): string {
     return this.constructor.name;
   }

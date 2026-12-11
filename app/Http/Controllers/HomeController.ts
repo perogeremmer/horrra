@@ -9,18 +9,18 @@ import { Post } from "../../Models/Post";
 import type { AppContext } from "../context";
 
 const FEATURES = [
-  "Routing terpisah: routes/web.ts & routes/api.ts",
-  "Middleware global: request id, logger, CORS, auth, error handler, 404",
-  "Database SQLite (bun:sqlite lokal, D1 di Cloudflare) + migrator",
-  "Model ActiveRecord ringan (User, Post) dan raw query",
-  "Worker queue: in-memory di Bun, Cloudflare Queues di production",
-  "Template Eta (Blade-like) dengan layout & partials",
-  "Unit test HTTP via app.request() tanpa menjalankan server",
+  "Separate routing: routes/web.ts & routes/api.ts",
+  "Global middleware: request id, logger, CORS, auth, error handler, 404",
+  "SQLite database (bun:sqlite locally, D1 on Cloudflare) + migrator",
+  "Lightweight ActiveRecord models (User, Post) and raw queries",
+  "Worker queue: in-memory on Bun, Cloudflare Queues in production",
+  "Eta templates (Blade-like) with layouts & partials",
+  "HTTP unit tests via app.request() without running a server",
 ];
 
 export class HomeController extends Controller {
   index = async (c: AppContext) => {
-    // Contoh pemakaian cache: hitungan halaman depan cukup segar 30 detik.
+    // Cache usage example: the home page counters are fresh enough for 30 seconds.
     const stats = await Cache.remember("home.stats", 30, async () => {
       const [users, posts, applied] = await Promise.all([
         User.count(),

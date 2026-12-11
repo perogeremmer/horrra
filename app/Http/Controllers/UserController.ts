@@ -12,16 +12,16 @@ import type { AppContext } from "../context";
 
 const createUserRequest = formRequest(
   z.object({
-    name: z.string().trim().min(1, "Nama wajib diisi").max(100),
-    email: z.string().trim().email("Email tidak valid").max(255),
-    password: z.string().min(8, "Password minimal 8 karakter").max(200).optional(),
+    name: z.string().trim().min(1, "Name is required").max(100),
+    email: z.string().trim().email("Invalid email").max(255),
+    password: z.string().min(8, "Password must be at least 8 characters").max(200).optional(),
     role: z.enum(["user", "admin"]).optional(),
   }),
-  "Data user tidak valid",
+  "Invalid user data",
 );
 
 export class UserController extends Controller {
-  /** GET /users: halaman HTML. */
+  /** GET /users: HTML page. */
   webIndex = async (c: AppContext) => {
     const users = await User.all<UserRow>();
     return c.html(this.render("users/index.eta", { title: "Users", users }));
@@ -41,7 +41,7 @@ export class UserController extends Controller {
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const user = await User.find<UserRow>(id);
-    if (!user) throw HttpError.notFound(`User dengan id ${id} tidak ditemukan`);
+    if (!user) throw HttpError.notFound(`User with id ${id} not found`);
     return c.json({ data: publicUser(user) });
   };
 
@@ -50,7 +50,7 @@ export class UserController extends Controller {
     const { name, email, password, role } = await createUserRequest.validate(c);
 
     if (await User.exists(email)) {
-      throw new HttpError(409, `Email ${email} sudah terdaftar`);
+      throw new HttpError(409, `Email ${email} is already registered`);
     }
 
     const user = await User.create<UserRow>({
@@ -60,7 +60,7 @@ export class UserController extends Controller {
       password_hash: password ? await hashPassword(password) : null,
     });
 
-    // Contoh pemakaian queue: email welcome dikirim asynchronous.
+    // Example queue usage: the welcome email is sent asynchronously.
     await Queue.dispatch("send-welcome-email", {
       userId: user.id,
       email: user.email,
@@ -70,7 +70,7 @@ export class UserController extends Controller {
     return c.json(
       {
         data: publicUser(user),
-        message: "User dibuat & job welcome email diantrekan",
+        message: "User created & welcome email job queued",
       },
       201,
     );
@@ -80,11 +80,11 @@ export class UserController extends Controller {
   destroy = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const deleted = await User.delete(id);
-    if (deleted === 0) throw HttpError.notFound(`User dengan id ${id} tidak ditemukan`);
-    return c.json({ message: `User ${id} dihapus`, deleted });
+    if (deleted === 0) throw HttpError.notFound(`User with id ${id} not found`);
+    return c.json({ message: `User ${id} deleted`, deleted });
   };
 
-  /** GET /api/raw/users: contoh raw query (join + agregasi). */
+  /** GET /api/raw/users: raw query example (join + aggregation). */
   raw = async (c: AppContext) => {
     const { limit } = await limitRequest.validateQuery(c);
 
@@ -108,7 +108,7 @@ export class UserController extends Controller {
   posts = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const user = await User.find<UserRow>(id);
-    if (!user) throw HttpError.notFound(`User dengan id ${id} tidak ditemukan`);
+    if (!user) throw HttpError.notFound(`User with id ${id} not found`);
     return c.json({ data: await Post.byUser(id) });
   };
 }

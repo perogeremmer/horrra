@@ -2,7 +2,7 @@ import type { Context, Hono } from "hono";
 import type { Session } from "../Session/Session";
 import type { JwtPayload } from "../Support/jwt";
 
-/** User yang sudah terautentikasi (diambil dari klaim JWT). */
+/** Authenticated user (taken from the JWT claims). */
 export interface AuthUser {
   id: number | string;
   email?: string;
@@ -11,10 +11,10 @@ export interface AuthUser {
   [key: string]: unknown;
 }
 
-/** Variabel yang bisa diakses lewat `c.get(...)`. */
+/** Variables that can be read through `c.get(...)`. */
 export interface AppContextVariables {
   requestId: string;
-  /** Selalu di-set oleh middleware session global. */
+  /** Always set by the global session middleware. */
   session: Session;
   user?: AuthUser;
   jwt?: JwtPayload;

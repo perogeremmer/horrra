@@ -9,15 +9,15 @@ import type { AppContext } from "../context";
 
 const welcomeEmailRequest = formRequest(
   z.object({
-    email: z.string().trim().email("Email tidak valid"),
+    email: z.string().trim().email("Invalid email"),
     name: z.string().trim().max(100).optional(),
     userId: z.coerce.number().int().positive().optional(),
   }),
-  "Payload job tidak valid",
+  "Invalid job payload",
 );
 
 export class JobController extends Controller {
-  /** GET /api/jobs: daftar job yang terdaftar. */
+  /** GET /api/jobs: list of registered jobs. */
   index = async (c: AppContext) => {
     const logs = await Database.raw(
       `SELECT id, event, payload, created_at FROM activity_logs ORDER BY id DESC LIMIT 20`,
@@ -25,7 +25,7 @@ export class JobController extends Controller {
     return c.json({ jobs: jobNames, driver: Queue.driver.name, recentActivity: logs });
   };
 
-  /** POST /api/jobs/welcome-email: contoh dispatch job. */
+  /** POST /api/jobs/welcome-email: job dispatch example. */
   dispatchWelcomeEmail = async (c: AppContext) => {
     const data = await welcomeEmailRequest.validate(c);
 

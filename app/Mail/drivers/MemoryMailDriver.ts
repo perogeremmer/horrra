@@ -1,8 +1,8 @@
 import type { MailDriver, MailMessage } from "../types";
 
 /**
- * Driver email untuk test: menyimpan pesan di memori sehingga bisa diperiksa
- * tanpa jaringan.
+ * Mail driver for tests: stores messages in memory so they can be inspected
+ * without a network.
  */
 export class MemoryMailDriver implements MailDriver {
   readonly name = "memory";
