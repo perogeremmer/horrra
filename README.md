@@ -1600,6 +1600,27 @@ fundamentals, and every gap worth doing is tracked in the [roadmap](#roadmap).
 - [x] Portable `Database.transaction()` (D1 `batch`)
 - [x] Cron Trigger (`scheduled()`) for scheduled jobs
 
+### Hardening log
+
+Shipped after the first review, each as its own pull request:
+
+- [x] Configurable CORS, security headers, body limits, and a production guard for the API token
+- [x] Health checks (`/api/health`, `/live`, `/ready`) with production redaction and 503 on failure
+- [x] Rotating refresh tokens with hashed storage, reuse detection, and per-scope rate limits
+- [x] Scheduler overlap locks in the database
+- [x] Typed schema, typed models, and `schema:check` in CI
+
+### Next up
+
+From the same review, ordered by risk. Each line is one pull request.
+
+- [ ] Workers smoke test in CI (`wrangler dev`, hit `/api/health` and an upload) so dual runtime support is proven, not assumed
+- [ ] Guard the session `cache` driver against KV eventual consistency (or document it as unsuitable for sessions)
+- [ ] Stream uploads instead of buffering the whole file in memory
+- [ ] Query builder chaining plus eager loading to remove N+1 on relations
+- [ ] Auth audit log (login, refresh, revoke) and metrics/tracing hooks
+- [ ] Atomic `increment` for cache-backed rate limit stores
+
 ### Laravel parity backlog
 
 Ordered by impact on real projects. Each line is a separate pull request.

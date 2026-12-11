@@ -25,7 +25,7 @@ missing fundamentals. Each gap worth a pull request lives in the
 | JSON and HTML responses | yes | `c.json`, `c.html`, `c.body` |
 | Redirects and flash | yes | `redirectTo`, `redirectRoute`, `redirectBack`, `redirectWith` |
 | Cookie helpers | yes | `readCookie`, `writeCookie`, `forgetCookie` with safe defaults |
-| File uploads | yes | image and PDF, magic byte checks, local and R2 |
+| File uploads | yes | image and PDF, magic byte checks, local and R2 (buffered in memory) |
 | Error handling, 404 and 500 pages | yes | `HttpError` plus `onError` |
 | CORS | yes | |
 
@@ -36,12 +36,13 @@ missing fundamentals. Each gap worth a pull request lives in the
 | Password hashing | yes | PBKDF2-SHA256, legacy sha256 still verifies |
 | Encryption (`Crypt`) | yes | AES-256-GCM over `APP_KEY`, `v1.<iv>.<ciphertext>` |
 | Session auth | yes | database, file, memory, and cache drivers |
-| JWT | yes | HS256/384/512 |
+| JWT | yes | HS256/384/512 with rotating refresh tokens |
 | Guards and providers | no | two fixed middlewares instead |
 | Remember me | no | |
 | CSRF tokens | yes | session token, header or `_token`, `/api/*` exempt |
+| Security headers | yes | CSP, HSTS, nosniff, frame deny, body limits (not a Laravel default) |
 | Authorization (Gate, Policy) | yes | `app/Auth`, `authorize()` in controllers |
-| Rate limiting | yes | fixed window, 429 with headers |
+| Rate limiting | yes | fixed window per scope, 429 with headers |
 | Per user API tokens (Sanctum-like) | partial | one global `APP_API_TOKEN` |
 | Email verification, password reset, 2FA | no | |
 
