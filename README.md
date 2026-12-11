@@ -34,6 +34,7 @@ One codebase, two runtimes.
 - [Middleware](#middleware)
 - [Controllers](#controllers)
 - [Authentication](#authentication)
+- [Authorization](#authorization)
 - [Sessions](#sessions)
 - [Uploads](#uploads)
 - [Rate limiting](#rate-limiting)
@@ -460,6 +461,8 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `session()->put(...)` | `c.get("session").set(...)` |
 | `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
 | `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
+| `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
+| `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
 | `$schedule->command(...)` | `Scheduler.register({ name, cron, run })` |
 | `php artisan serve` | `horrra serve` |
 | `php artisan test` | `horrra test` |
@@ -504,7 +507,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Guards and providers | no | two fixed middlewares instead |
 | Remember me | no | |
 | CSRF tokens | no | backlog item 6 |
-| Authorization (Gate, Policy) | no | backlog item 1 |
+| Authorization (Gate, Policy) | yes | `app/Auth`, `authorize()` in controllers |
 | Rate limiting | yes | fixed window, 429 with headers |
 | Per user API tokens (Sanctum-like) | partial | one global `APP_API_TOKEN` |
 | Email verification, password reset, 2FA | no | |
@@ -698,6 +701,40 @@ on the next login. `password_hash` is never serialized into a response.
 
 **Config.** `APP_JWT_SECRET` (production refuses to boot on the development default),
 `APP_JWT_ISSUER`, `APP_JWT_TTL` (seconds).
+
+## Authorization
+
+Abilities live in one place (`app/Auth/abilities.ts`) and receive the current user plus any
+subject you pass:
+
+```ts
+// app/Auth/abilities.ts
+gate.define("admin", (user) => user.role === "admin");
+gate.define("upload.delete", (user, upload) => isOwner(user, upload) || user.role === "admin");
+```
+
+```ts
+// app/Http/Controllers/UploadController.ts
+destroy = async (c: AppContext) => {
+  const row = await this.#load(c);
+  await this.authorize(c, "upload.delete", row); // 401 when logged out, 403 when denied
+  await this.container.storage.delete(row.path);
+  // ...
+};
+```
+
+- Pass any subject (a row, a model, an id) and check it inside the ability.
+- `gate.before(fn)` runs before every ability; return `true` or `false` to short-circuit,
+  `undefined` to fall through. Handy for a superadmin.
+- An unregistered ability throws `UnknownAbilityError`, so typos fail loudly instead of
+  quietly denying.
+- Denials answer `403` with `{ error: { message, details: { ability } } }`, so the client
+  knows which rule blocked it.
+- Abilities can be async (`() => Promise<boolean>`).
+- Public registration always creates a `user`; roles come from seeders or admins, never from
+  the signup payload.
+
+Shipped abilities: `admin`, `upload.view`, `upload.delete`.
 
 ## Sessions
 
@@ -1242,7 +1279,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 
 Ordered by impact on real projects. Each line is a separate pull request.
 
-- [ ] 1. Authorization: gates and policies, `authorize()` in controllers
+- [x] 1. Authorization: gates and policies, `authorize()` in controllers
 - [ ] 2. Named routes, `route()` helper, `route:list`
 - [ ] 3. Validation layer: form requests with one error shape
 - [ ] 4. Model relationships (`hasMany`, `belongsTo`)
