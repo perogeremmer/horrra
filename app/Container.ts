@@ -1,0 +1,14 @@
+import type { AppConfig } from "./Support/config";
+import type { DatabaseDriver } from "./Database/types";
+import type { QueueDriver } from "./Queue/types";
+
+/**
+ * Dependency container yang disuntikkan ke app.
+ * Bun dan Cloudflare Workers membuat container berbeda (driver beda),
+ * tetapi controller/middleware/model tetap sama.
+ */
+export interface AppContainer {
+  config: AppConfig;
+  db: DatabaseDriver;
+  queue: QueueDriver;
+}

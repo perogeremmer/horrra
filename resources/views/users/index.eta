@@ -1,0 +1,28 @@
+<% layout("layouts/app.eta", { title: "Users" }) %>
+<section>
+  <h1>Users</h1>
+  <p>Total: <strong><%= it.users.length %></strong> user. Data diambil lewat model <code>User.all()</code>.</p>
+
+  <% if (it.users.length === 0) { %>
+    <div class="card">
+      <p>Belum ada user. Jalankan <code>bun run seed</code> atau POST ke <code>/api/users</code>.</p>
+    </div>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Nama</th><th>Email</th><th>Role</th><th>Dibuat</th></tr>
+      </thead>
+      <tbody>
+        <% it.users.forEach((user) => { %>
+          <tr>
+            <td><%= user.id %></td>
+            <td><%= user.name %></td>
+            <td><%= user.email %></td>
+            <td><%= user.role %></td>
+            <td><%= user.created_at %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</section>

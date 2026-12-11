@@ -1,0 +1,33 @@
+import type { AppContainer } from "../../Container";
+import type { AppContext } from "../context";
+import { HttpError } from "../../Support/HttpError";
+import { view, type ViewData } from "../../Views/view";
+
+/**
+ * Base controller: akses container + helper render view.
+ */
+export abstract class Controller {
+  constructor(protected readonly container: AppContainer) {}
+
+  protected render(name: string, data: ViewData = {}): string {
+    return view(name, {
+      appName: this.container.config.name,
+      env: this.container.config.env,
+      ...data,
+    });
+  }
+
+  protected requireParam(c: AppContext, key: string): string {
+    const value = c.req.param(key);
+    if (!value) throw HttpError.notFound(`Parameter "${key}" tidak ada`);
+    return value;
+  }
+
+  protected numericParam(c: AppContext, key: string): number {
+    const value = Number(this.requireParam(c, key));
+    if (!Number.isInteger(value) || value <= 0) {
+      throw HttpError.unprocessable(`Parameter "${key}" harus angka positif`);
+    }
+    return value;
+  }
+}

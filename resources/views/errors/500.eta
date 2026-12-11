@@ -1,0 +1,6 @@
+<% layout("layouts/app.eta", { title: it.title }) %>
+<section>
+  <h1><%= it.status %></h1>
+  <p><%= it.message %></p>
+  <p><a href="/">Kembali ke home</a></p>
+</section>

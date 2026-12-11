@@ -1,0 +1,7 @@
+<% layout("layouts/app.eta", { title: "404 - Not Found" }) %>
+<section>
+  <h1>404</h1>
+  <p><%= it.message ?? "Halaman yang kamu cari tidak ada." %></p>
+  <p>Path: <code><%= it.path %></code></p>
+  <p><a href="/">Kembali ke home</a></p>
+</section>

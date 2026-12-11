@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+.wrangler/
+
+# local database
+storage/*.sqlite
+storage/*.sqlite-*
+storage/*.db
+
+# generated views registry (dibuat oleh `bun run build:views`)
+# file ini di-commit agar `tsc`/IDE langsung jalan, tapi boleh diabaikan jika CI selalu build.
+# resources/views/generated/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# build & cache
+dist/
+coverage/
+*.log
+.DS_Store
+tsconfig.tsbuildinfo
+worker-configuration.d.ts

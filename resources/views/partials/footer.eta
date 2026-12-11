@@ -1,0 +1,6 @@
+<footer>
+  <p>
+    <span class="badge"><%= it.env ?? "development" %></span>
+    Horrra &middot; Hono + Bun + Cloudflare Workers &middot; template Eta (Blade-like)
+  </p>
+</footer>

@@ -1,0 +1,36 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "horrra"
+main = "src/worker.ts"
+compatibility_date = "2024-09-25"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+APP_NAME = "Horrra"
+APP_ENV = "production"
+APP_DEBUG = "0"
+APP_API_TOKEN = "change-me-in-production"
+APP_AUTO_MIGRATE = "1"
+APP_QUEUE_NAME = "horrra-default"
+
+# SQLite di Cloudflare = D1.
+# Buat database dengan: wrangler d1 create horrra
+# lalu ganti database_id di bawah.
+[[d1_databases]]
+binding = "DB"
+database_name = "horrra"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# Buat queue dengan: wrangler queues create horrra-default
+[[queues.producers]]
+binding = "QUEUE"
+queue = "horrra-default"
+
+[[queues.consumers]]
+queue = "horrra-default"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3

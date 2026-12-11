@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext"],
+    "types": ["bun"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowJs": false,
+    "resolveJsonModule": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "app/**/*.ts",
+    "routes/**/*.ts",
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "database/**/*.ts",
+    "scripts/**/*.ts",
+    "resources/views/generated/**/*.ts"
+  ],
+  "exclude": ["node_modules", "worker-configuration.d.ts"]
+}

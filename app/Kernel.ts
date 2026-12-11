@@ -1,0 +1,27 @@
+import { Hono } from "hono";
+import type { AppContainer } from "./Container";
+import type { AppEnv, AppHono } from "./Http/context";
+import { Database } from "./Database/Database";
+import { Queue } from "./Queue/Queue";
+import { registerMiddleware } from "./Http/Middleware";
+import { registerWebRoutes } from "../routes/web";
+import { registerApiRoutes } from "../routes/api";
+
+export type { AppContainer };
+
+/**
+ * Application kernel: wiring container -> middleware -> routes.
+ * Dipakai oleh src/server.ts (Bun), src/worker.ts (Cloudflare), dan test.
+ */
+export function createApp(container: AppContainer): AppHono {
+  Database.use(container.db);
+  Queue.use(container.queue);
+
+  const app = new Hono<AppEnv>();
+
+  registerMiddleware(app, container);
+  registerWebRoutes(app, container);
+  registerApiRoutes(app, container);
+
+  return app;
+}

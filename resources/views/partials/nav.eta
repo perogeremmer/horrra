@@ -1,0 +1,9 @@
+<header class="nav">
+  <a class="brand" href="/"><%= it.appName ?? "Horrra" %></a>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/users">Users</a>
+    <a href="/api/health">API Health</a>
+    <a href="/missing-page">404 Demo</a>
+  </nav>
+</header>

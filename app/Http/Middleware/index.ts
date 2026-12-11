@@ -1,0 +1,96 @@
+import { cors } from "hono/cors";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import type { AppContainer } from "../../Container";
+import type { AppHono } from "../context";
+import { HttpError } from "../../Support/HttpError";
+import { view } from "../../Views/view";
+import { requestId } from "./requestId";
+import { requestLogger } from "./logger";
+
+/**
+ * Registrasi middleware global + error/404 handler.
+ */
+export function registerMiddleware(app: AppHono, container: AppContainer): void {
+  const { config } = container;
+
+  app.use(requestId());
+  app.use(requestLogger({ enabled: config.env !== "test" }));
+  app.use(
+    cors({
+      origin: "*",
+      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "X-Api-Token"],
+      exposeHeaders: ["X-Request-Id"],
+      maxAge: 600,
+    }),
+  );
+
+  app.onError((error, c) => {
+    const isApi = c.req.path.startsWith("/api");
+
+    if (error instanceof HttpError) {
+      const payload = {
+        error: {
+          message: error.message,
+          ...(error.details === undefined ? {} : { details: error.details }),
+        },
+      };
+      return isApi
+        ? c.json(payload, error.status as ContentfulStatusCode)
+        : c.html(
+            view("errors/500.eta", {
+              title: `${error.status} - ${error.message}`,
+              appName: config.name,
+              env: config.env,
+              status: error.status,
+              message: error.message,
+            }),
+            error.status as ContentfulStatusCode,
+          );
+    }
+
+    console.error(`[error] ${c.req.method} ${c.req.path}`, error);
+    const message = "Internal Server Error";
+
+    if (isApi) {
+      return c.json(
+        {
+          error: {
+            message,
+            ...(config.debug && error instanceof Error
+              ? { stack: error.stack, name: error.name }
+              : {}),
+          },
+        },
+        500,
+      );
+    }
+
+    return c.html(
+      view("errors/500.eta", {
+        title: message,
+        appName: config.name,
+        env: config.env,
+        status: 500,
+        message: config.debug && error instanceof Error ? error.message : message,
+      }),
+      500,
+    );
+  });
+
+  app.notFound((c) => {
+    const path = c.req.path;
+    if (path.startsWith("/api")) {
+      return c.json({ error: { message: `Route ${path} tidak ditemukan` } }, 404);
+    }
+    return c.html(
+      view("errors/404.eta", {
+        title: "404 - Not Found",
+        appName: config.name,
+        env: config.env,
+        path,
+      }),
+      404,
+    );
+  });
+}

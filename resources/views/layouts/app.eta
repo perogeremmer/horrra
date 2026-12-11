@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= it.title %></title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #111827;
+        --muted: #4b5563;
+        --border: #e5e7eb;
+        --surface: #f9fafb;
+        --surface-2: #f3f4f6;
+        --accent: #c2410c;
+        --code-bg: #f3f4f6;
+        --code-fg: #111827;
+        --code-border: #e5e7eb;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --fg: #e5e7eb;
+          --muted: #9ca3af;
+          --border: #1f2937;
+          --surface: #111c33;
+          --surface-2: #1a2740;
+          --accent: #fb923c;
+          --code-bg: #1f2937;
+          --code-fg: #f9fafb;
+          --code-border: #374151;
+        }
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        line-height: 1.65;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+
+      a { color: var(--accent); }
+      a:hover { text-decoration: none; }
+
+      header.nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem 1.5rem;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+      header.nav .brand { font-weight: 700; color: var(--accent); text-decoration: none; }
+      header.nav nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+      header.nav nav a { color: var(--muted); text-decoration: none; font-size: .95rem; }
+      header.nav nav a:hover { color: var(--accent); }
+
+      main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.5rem 1rem; }
+
+      h1 { line-height: 1.25; margin: 0 0 .5rem; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+      h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
+      p { margin: .5rem 0; }
+      ul { margin: .5rem 0; padding-left: 1.25rem; }
+      li + li { margin-top: .35rem; }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+        font-size: .875em;
+        background: var(--code-bg);
+        color: var(--code-fg);
+        border: 1px solid var(--code-border);
+        padding: .1rem .4rem;
+        border-radius: .3rem;
+        overflow-wrap: anywhere;
+      }
+
+      .lead { color: var(--muted); font-size: 1.02rem; }
+
+      .request-id-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+      .request-id-row .label {
+        font-size: .72rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .request-id {
+        user-select: all;
+        font-size: .8rem;
+        background: var(--surface-2);
+        color: var(--fg);
+        border: 1px dashed var(--border);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+        gap: .75rem;
+        margin: 1.75rem 0 1rem;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: .75rem;
+        padding: .75rem 1rem;
+      }
+      .stat .stat-label {
+        display: block;
+        font-size: .72rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .stat strong { display: block; font-size: 1.15rem; margin-top: .15rem; overflow-wrap: anywhere; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: .75rem;
+        padding: 1rem 1.25rem;
+        margin: 1rem 0;
+      }
+
+      table { border-collapse: collapse; width: 100%; }
+      th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--border); }
+      th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+      tbody tr:last-child td { border-bottom: none; }
+
+      footer {
+        text-align: center;
+        padding: 1.5rem;
+        font-size: .85rem;
+        color: var(--muted);
+        border-top: 1px solid var(--border);
+        margin-top: 1.5rem;
+      }
+      footer p { margin: 0; }
+
+      .badge {
+        display: inline-block;
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        background: var(--accent);
+        color: #ffffff;
+        border-radius: 999px;
+        padding: .1rem .6rem;
+      }
+
+      @media (max-width: 480px) {
+        main { padding: 1.5rem 1rem .5rem; }
+        header.nav { padding: .85rem 1rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <%~ include("partials/nav.eta", it) %>
+    <main>
+      <%~ it.body %>
+    </main>
+    <%~ include("partials/footer.eta", it) %>
+  </body>
+</html>

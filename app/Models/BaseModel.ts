@@ -1,0 +1,166 @@
+import { Database } from "../Database/Database";
+import type { Row } from "../Database/types";
+
+const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/;
+
+function assertIdentifier(value: string): string {
+  if (!IDENTIFIER.test(value)) {
+    throw new Error(`Identifier tidak valid: "${value}"`);
+  }
+  return value;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  total: number;
+  page: number;
+  perPage: number;
+  lastPage: number;
+}
+
+/**
+ * Base model bergaya ActiveRecord/Laravel Eloquent (versi ringan).
+ *
+ * Model ditulis sebagai class yang di-export sebagai instance:
+ *   const user = await User.create({ name: "Budi", email: "budi@example.com" });
+ *
+ * Butuh query kompleks? Pakai `User.raw(...)` atau `Database.raw(...)`.
+ */
+export abstract class BaseModel {
+  abstract readonly table: string;
+  /** Kolom yang boleh diisi massal (mirip `$fillable`). */
+  readonly fillable: readonly string[] = [];
+  readonly timestamps = true;
+  readonly primaryKey = "id";
+
+  protected tableName(): string {
+    return assertIdentifier(this.table);
+  }
+
+  protected primaryKeyName(): string {
+    return assertIdentifier(this.primaryKey);
+  }
+
+  protected fill(data: Record<string, unknown>, isUpdate = false): Record<string, unknown> {
+    const values: Record<string, unknown> = {};
+
+    for (const column of this.fillable) {
+      if (data[column] !== undefined) values[column] = data[column];
+    }
+
+    if (this.timestamps) {
+      const now = new Date().toISOString();
+      if (!isUpdate) values.created_at = now;
+      values.updated_at = now;
+    }
+
+    return values;
+  }
+
+  async all<T extends Row = Row>(): Promise<T[]> {
+    return Database.raw<T>(
+      `SELECT * FROM ${this.tableName()} ORDER BY ${this.primaryKeyName()} ASC`,
+    );
+  }
+
+  async find<T extends Row = Row>(id: number | string): Promise<T | null> {
+    return Database.first<T>(
+      `SELECT * FROM ${this.tableName()} WHERE ${this.primaryKeyName()} = ? LIMIT 1`,
+      [id],
+    );
+  }
+
+  async where<T extends Row = Row>(column: string, value: unknown): Promise<T[]> {
+    return Database.raw<T>(
+      `SELECT * FROM ${this.tableName()} WHERE ${assertIdentifier(column)} = ?`,
+      [value],
+    );
+  }
+
+  async first<T extends Row = Row>(column: string, value: unknown): Promise<T | null> {
+    return Database.first<T>(
+      `SELECT * FROM ${this.tableName()} WHERE ${assertIdentifier(column)} = ? LIMIT 1`,
+      [value],
+    );
+  }
+
+  async create<T extends Row = Row>(data: Record<string, unknown>): Promise<T> {
+    const values = this.fill(data);
+    const columns = Object.keys(values);
+    if (columns.length === 0) {
+      throw new Error(`Tidak ada kolom yang bisa diisi pada model ${this.table}.`);
+    }
+
+    const placeholders = columns.map(() => "?").join(", ");
+    const result = await Database.execute(
+      `INSERT INTO ${this.tableName()} (${columns
+        .map((column) => assertIdentifier(column))
+        .join(", ")}) VALUES (${placeholders})`,
+      columns.map((column) => values[column]),
+    );
+
+    if (result.lastInsertId === null) {
+      return values as T;
+    }
+    const row = await this.find<T>(result.lastInsertId);
+    return row ?? (values as T);
+  }
+
+  async update<T extends Row = Row>(
+    id: number | string,
+    data: Record<string, unknown>,
+  ): Promise<T | null> {
+    const values = this.fill(data, true);
+    const columns = Object.keys(values);
+    if (columns.length === 0) return this.find<T>(id);
+
+    await Database.execute(
+      `UPDATE ${this.tableName()} SET ${columns
+        .map((column) => `${assertIdentifier(column)} = ?`)
+        .join(", ")} WHERE ${this.primaryKeyName()} = ?`,
+      [...columns.map((column) => values[column]), id],
+    );
+
+    return this.find<T>(id);
+  }
+
+  async delete(id: number | string): Promise<number> {
+    const result = await Database.execute(
+      `DELETE FROM ${this.tableName()} WHERE ${this.primaryKeyName()} = ?`,
+      [id],
+    );
+    return result.changes;
+  }
+
+  async count(): Promise<number> {
+    const row = await Database.first<{ total: number | string }>(
+      `SELECT COUNT(*) AS total FROM ${this.tableName()}`,
+    );
+    return Number(row?.total ?? 0);
+  }
+
+  async paginate<T extends Row = Row>(page = 1, perPage = 15): Promise<Paginated<T>> {
+    const currentPage = Math.max(1, Math.trunc(page));
+    const size = Math.min(100, Math.max(1, Math.trunc(perPage)));
+    const offset = (currentPage - 1) * size;
+
+    const data = await Database.raw<T>(
+      `SELECT * FROM ${this.tableName()} ORDER BY ${this.primaryKeyName()} ASC LIMIT ? OFFSET ?`,
+      [size, offset],
+    );
+    const total = await this.count();
+
+    return {
+      data,
+      total,
+      page: currentPage,
+      perPage: size,
+      lastPage: Math.max(1, Math.ceil(total / size)),
+    };
+  }
+
+  /** Escape hatch: raw SQL lewat model. */
+  async raw<T extends Row = Row>(sql: string, params: unknown[] = []): Promise<T[]> {
+    return Database.raw<T>(sql, params);
+  }
+}

@@ -1,0 +1,50 @@
+<% layout("layouts/app.eta", { title: "Home" }) %>
+<section>
+  <h1><%= it.appName %></h1>
+  <p class="lead">
+    Boilerplate Hono untuk Bun &amp; Cloudflare Workers dengan struktur mirip Laravel.
+  </p>
+
+  <p class="request-id-row">
+    <span class="label">Request ID</span>
+    <code class="request-id" title="Request ID"><%= it.requestId %></code>
+  </p>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Driver</span>
+      <strong><%= it.stats.driver %></strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Users</span>
+      <strong><%= it.stats.users %></strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Posts</span>
+      <strong><%= it.stats.posts %></strong>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Migration</span>
+      <strong><%= it.stats.migrations %></strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Yang sudah tersedia</h2>
+    <ul>
+      <% it.features.forEach((feature) => { %>
+        <li><%= feature %></li>
+      <% }); %>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Coba cepat</h2>
+    <ul>
+      <li><a href="/users">Halaman users (server-rendered)</a></li>
+      <li><code>GET /api/users</code> — butuh header <code>Authorization: Bearer &lt;token&gt;</code></li>
+      <li><code>POST /api/users</code> — JSON <code>{ "name": "...", "email": "..." }</code></li>
+      <li><code>POST /api/jobs/welcome-email</code> — untuk mencoba queue</li>
+    </ul>
+  </div>
+</section>
