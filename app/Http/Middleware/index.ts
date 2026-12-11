@@ -8,6 +8,8 @@ import { requestId } from "./requestId";
 import { session } from "./session";
 import { csrfProtection } from "../Csrf";
 import { requestLogger } from "./logger";
+import { securityHeaders } from "./securityHeaders";
+import { bodyLimit } from "./bodyLimit";
 
 /**
  * Global middleware registration plus the error/404 handler.
@@ -19,13 +21,26 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
   app.use(requestLogger({ enabled: config.env !== "test" }));
   app.use(
     cors({
-      origin: "*",
+      // A wildcard origin mirrors the caller and never allows credentials.
+      origin: (origin) => {
+        if (config.cors.origins.includes("*")) return origin ?? "*";
+        return config.cors.origins.includes(origin) ? origin : "";
+      },
+      credentials: config.cors.credentials,
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "X-Api-Token"],
-      exposeHeaders: ["X-Request-Id"],
-      maxAge: 600,
+      allowHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Request-Id",
+        "X-Api-Token",
+        "X-Csrf-Token",
+      ],
+      exposeHeaders: ["X-Request-Id", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
+      maxAge: config.cors.maxAgeSeconds,
     }),
   );
+  app.use(bodyLimit({ maxBytes: config.maxBodyBytes }));
+  if (config.securityHeaders) app.use(securityHeaders(config));
   app.use(session(container));
   // The API uses JWT/tokens, so CSRF only applies to cookie based routes.
   app.use(csrfProtection({ exempt: (c) => c.req.path.startsWith("/api") }));
