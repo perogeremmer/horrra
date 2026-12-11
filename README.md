@@ -453,7 +453,6 @@ tests/                          # http, models, database, session, storage, mail
 ```
 
 ## Routing
-## Routing
 
 Routes are split into web (HTML) and API (JSON), the same way Laravel does it.
 
