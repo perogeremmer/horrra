@@ -4,7 +4,7 @@
 Routing, middleware, controllers, models, migrations, queues, and Blade-like templates —
 one codebase, two runtimes.
 
-[![CI](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml)
+[![CI](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.1-black?logo=bun&logoColor=white)](https://bun.sh)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
@@ -568,7 +568,7 @@ Pull requests and issues are welcome from anyone.
 
 1. Fork the repo and create a branch: `git checkout -b feat/my-feature`
 2. Make sure `bun run typecheck` and `bun test` pass.
-3. Commit with a clear message and open a PR against `main`.
+3. Commit with a clear message and open a PR against `master`.
 
 For larger changes, please open an issue first so the direction can be discussed.
 
