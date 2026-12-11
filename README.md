@@ -509,6 +509,10 @@ An honest inventory of Laravel basics against what Horrra ships today.
 Legend: **yes** means usable and comparable, **partial** means present but minimal,
 **no** means not implemented yet.
 
+Current tally: **45 yes, 8 partial, 19 no**. The remaining gaps are mostly scale features
+(relations beyond `hasMany`/`belongsTo`, query builder chaining, soft deletes, broadcasting)
+rather than missing fundamentals.
+
 ### Foundation and HTTP
 
 | Laravel | Horrra | Notes |
@@ -1599,8 +1603,9 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] `horrra` CLI runners (`horrra run`, `horrra migrate`, `horrra seed`, ...)
 - [x] `horrra make:*` generators (model, controller, migration, seeder)
 - [x] Project creation through `bun create` (offline `bun run scaffold` helper)
-- [ ] `create-horrra` package on npm (`bun create horrra my-app`), needs npm publish
-- [ ] Publish the core package to npm
+- [x] Publish the core package to npm (`horrra@0.4.0`, provenance enabled; the first release
+  needed a manual `npm stage approve` because npm defers 2FA)
+- [ ] `create-horrra` package on npm (`bun create horrra my-app`)
 - [x] JWT auth, PBKDF2 password hashing, and cookie sessions
 - [x] File uploads (image + PDF) with local and R2 drivers
 - [x] Rate limiting (fixed window, database and memory stores)
