@@ -15,10 +15,9 @@ import { consumeQueueBatch } from "../app/Queue/Consumer";
 import { Migrator } from "../app/Database/Migrator";
 import { createPortableSessionStore } from "../app/Session/factory";
 import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
-import {
-  kvCacheStore,
-  type KvNamespaceLike,
-} from "../app/Session/drivers/cacheAdapters";
+import { kvCacheStore, type KvNamespaceLike } from "../app/Cache/adapters";
+import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
+import type { CacheStore } from "../app/Cache/types";
 import type { SessionStore } from "../app/Session/types";
 import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2StorageDriver";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
@@ -36,6 +35,8 @@ export interface WorkerEnv {
   SESSIONS?: KvNamespaceLike;
   /** Binding R2 untuk upload file (image + PDF). */
   UPLOADS?: R2BucketLike;
+  /** Binding KV untuk facade Cache (opsional). */
+  CACHE?: KvNamespaceLike;
   APP_NAME?: string;
   APP_ENV?: string;
   APP_DEBUG?: string;
@@ -79,6 +80,13 @@ function createSessionStore(env: WorkerEnv, config: ReturnType<typeof loadConfig
  * Storage di Workers: R2 bila binding tersedia, kalau tidak memori
  * (berguna untuk `wrangler dev` tanpa bucket, data hilang saat restart).
  */
+/** Cache di Workers: KV bila ada binding `CACHE`, kalau tidak memori. */
+function createCache(env: WorkerEnv, config: ReturnType<typeof loadConfig>): CacheStore {
+  if (env.CACHE) return kvCacheStore(env.CACHE, { prefix: config.cachePrefix });
+
+  return new MemoryCacheStore();
+}
+
 function createStorage(env: WorkerEnv): StorageDriver {
   if (env.UPLOADS) return new R2StorageDriver(env.UPLOADS);
 
@@ -104,7 +112,8 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
   const sessionStore = createSessionStore(env, config);
   const storage = createStorage(env);
   const rateLimitStore = new DatabaseRateLimitStore();
-  const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore });
+  const cache = createCache(env, config);
+  const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore, cache });
   return { app, db };
 }
 

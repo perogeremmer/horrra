@@ -1,4 +1,5 @@
 import { Controller } from "./Controller";
+import { Cache } from "../../Cache/Cache";
 import { Database } from "../../Database/Database";
 import { Migrator } from "../../Database/Migrator";
 import { migrations } from "../../../database/migrations";
@@ -18,20 +19,25 @@ const FEATURES = [
 
 export class HomeController extends Controller {
   index = async (c: AppContext) => {
-    const [users, posts, applied] = await Promise.all([
-      User.count(),
-      Post.count(),
-      new Migrator(this.container.db).applied(),
-    ]);
+    // Contoh pemakaian cache: hitungan halaman depan cukup segar 30 detik.
+    const stats = await Cache.remember("home.stats", 30, async () => {
+      const [users, posts, applied] = await Promise.all([
+        User.count(),
+        Post.count(),
+        new Migrator(this.container.db).applied(),
+      ]);
+
+      return { users, posts, migrations: applied.length };
+    });
 
     return c.html(
       this.render("home.eta", {
         title: "Home",
         requestId: c.get("requestId"),
         stats: {
-          users,
-          posts,
-          migrations: applied.length,
+          users: stats.users,
+          posts: stats.posts,
+          migrations: stats.migrations,
           migrationList: migrations.map((migration) => migration.name),
           driver: Database.driver.name,
         },

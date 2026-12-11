@@ -1,4 +1,4 @@
-import type { CacheStore } from "./cacheAdapters";
+import type { CacheStore } from "../../Cache/types";
 import { isSessionId, type SessionPayload, type SessionStore } from "../types";
 
 interface CacheEntry {

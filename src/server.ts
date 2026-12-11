@@ -11,7 +11,9 @@ import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { createPortableSessionStore } from "../app/Session/factory";
 import { FileSessionStore } from "../app/Session/drivers/FileSessionStore";
 import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
-import { bunRedisCacheStore } from "../app/Session/drivers/cacheAdapters";
+import { bunRedisCacheStore } from "../app/Cache/adapters";
+import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
+import type { CacheStore } from "../app/Cache/types";
 import type { SessionStore } from "../app/Session/types";
 import { LocalStorageDriver } from "../app/Storage/drivers/LocalStorageDriver";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
@@ -64,10 +66,26 @@ function createSessionStore(): SessionStore {
 }
 
 const sessionStore = createSessionStore();
+
+/**
+ * Cache: Redis lewat `Bun.RedisClient` bila `CACHE_REDIS_URL` diisi,
+ * kalau tidak memakai memori proses (cukup untuk development).
+ */
+function createCache(): CacheStore {
+  const redisUrl = process.env.CACHE_REDIS_URL;
+
+  if (redisUrl) {
+    return bunRedisCacheStore(new Bun.RedisClient(redisUrl), { prefix: config.cachePrefix });
+  }
+
+  return new MemoryCacheStore();
+}
+
+const cache = createCache();
 const storage = new LocalStorageDriver(config.uploadDir);
 const rateLimitStore = new DatabaseRateLimitStore();
 
-const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore });
+const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore, cache });
 const port = Number(process.env.PORT ?? 3000);
 
 const server = Bun.serve({
@@ -83,6 +101,7 @@ console.log(`
   ➜ Queue        : ${queue.name}
   ➜ Session      : ${sessionStore.name}
   ➜ Storage      : ${storage.name} (${config.uploadDir})
+  ➜ Cache        : ${cache.name}
   ➜ Rate limit   : ${rateLimitStore.name} (${config.rateLimitMax}/${config.rateLimitWindow}s)
   ➜ Environment  : ${config.env} (debug=${config.debug})
 

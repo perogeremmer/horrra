@@ -4,6 +4,7 @@ import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { DatabaseSessionStore } from "../app/Session/drivers/DatabaseSessionStore";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import { MemoryRateLimitStore } from "../app/RateLimit/drivers/MemoryRateLimitStore";
+import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import { createApp } from "../app/Kernel";
 import { loadConfig, type AppConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
@@ -17,6 +18,7 @@ export interface TestContext {
   sessionStore: DatabaseSessionStore;
   storage: MemoryStorageDriver;
   rateLimitStore: MemoryRateLimitStore;
+  cacheStore: MemoryCacheStore;
   authHeaders: Record<string, string>;
 }
 
@@ -42,7 +44,16 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
   const sessionStore = new DatabaseSessionStore();
   const storage = new MemoryStorageDriver();
   const rateLimitStore = new MemoryRateLimitStore();
-  const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore });
+  const cacheStore = new MemoryCacheStore();
+  const app = createApp({
+    config,
+    db,
+    queue,
+    sessionStore,
+    storage,
+    rateLimitStore,
+    cache: cacheStore,
+  });
 
   return {
     app,
@@ -53,6 +64,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     sessionStore,
     storage,
     rateLimitStore,
+    cacheStore,
     authHeaders: { authorization: `Bearer ${config.apiToken}` },
   };
 }

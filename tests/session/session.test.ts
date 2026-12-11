@@ -11,10 +11,10 @@ import {
   bunRedisCacheStore,
   kvCacheStore,
   upstashCacheStore,
-  type CacheStore,
   type KvNamespaceLike,
   type RedisClientLike,
-} from "../../app/Session/drivers/cacheAdapters";
+} from "../../app/Cache/adapters";
+import type { CacheStore } from "../../app/Cache/types";
 import { createTestContext, type TestContext } from "../helpers";
 import { Database } from "../../app/Database/Database";
 
@@ -282,6 +282,7 @@ function fakeCacheStore(): CacheStore & { entries: Map<string, { value: string; 
   const entries = new Map<string, { value: string; ttl: number }>();
 
   return {
+    name: "fake",
     entries,
     async get(key) {
       return entries.get(key)?.value ?? null;

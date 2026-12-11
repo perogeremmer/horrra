@@ -31,6 +31,7 @@ export interface AppConfig {
   uploadAllowed: UploadKind[];
   rateLimitMax: number;
   rateLimitWindow: number;
+  cachePrefix: string;
 }
 
 /** Dipakai untuk mendeteksi secret default yang tidak aman di production. */
@@ -110,5 +111,6 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     uploadAllowed: asUploadKinds(get("UPLOAD_ALLOWED"), ["image", "pdf"]),
     rateLimitMax: asInt(get("RATE_LIMIT_MAX"), 60),
     rateLimitWindow: asInt(get("RATE_LIMIT_WINDOW"), 60),
+    cachePrefix: get("CACHE_PREFIX", "horrra:cache:"),
   };
 }
