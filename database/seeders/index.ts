@@ -1,4 +1,4 @@
-// AUTO-GENERATED oleh scripts/build-seeders.ts — JANGAN diedit manual.
+// AUTO-GENERATED oleh scripts/build-seeders.ts. JANGAN diedit manual.
 // Tambahkan file seeder baru, lalu jalankan `bun run build:seeders`.
 
 import { Seeder } from "./Seeder";

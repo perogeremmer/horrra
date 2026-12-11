@@ -42,9 +42,9 @@
     <h2>Coba cepat</h2>
     <ul>
       <li><a href="/users">Halaman users (server-rendered)</a></li>
-      <li><code>GET /api/users</code> — butuh header <code>Authorization: Bearer &lt;token&gt;</code></li>
-      <li><code>POST /api/users</code> — JSON <code>{ "name": "...", "email": "..." }</code></li>
-      <li><code>POST /api/jobs/welcome-email</code> — untuk mencoba queue</li>
+      <li><code>GET /api/users</code>: butuh header <code>Authorization: Bearer &lt;token&gt;</code></li>
+      <li><code>POST /api/users</code>: JSON <code>{ "name": "...", "email": "..." }</code></li>
+      <li><code>POST /api/jobs/welcome-email</code>: untuk mencoba queue</li>
     </ul>
   </div>
 </section>

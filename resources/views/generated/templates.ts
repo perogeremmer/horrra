@@ -1,9 +1,9 @@
-// AUTO-GENERATED oleh scripts/build-views.ts — JANGAN diedit manual.
+// AUTO-GENERATED oleh scripts/build-views.ts. JANGAN diedit manual.
 // Jalankan `bun run build:views` setelah mengubah file .eta.
 //
 // Template sudah dikompilasi menjadi fungsi (tanpa `new Function`),
 // sehingga aman berjalan di Cloudflare Workers.
-// @ts-nocheck — kode hasil generate, bukan ditulis tangan.
+// @ts-nocheck: kode hasil generate, bukan ditulis tangan.
 
 const template0 = function (it, options) {
 
@@ -90,7 +90,7 @@ __eta.res+='        <li>'
 __eta.res+=__eta.e(feature)
 __eta.res+='</li>\n      '
 });
-__eta.res+='    </ul>\n  </div>\n\n  <div class="card">\n    <h2>Coba cepat</h2>\n    <ul>\n      <li><a href="/users">Halaman users (server-rendered)</a></li>\n      <li><code>GET /api/users</code> — butuh header <code>Authorization: Bearer &lt;token&gt;</code></li>\n      <li><code>POST /api/users</code> — JSON <code>{ "name": "...", "email": "..." }</code></li>\n      <li><code>POST /api/jobs/welcome-email</code> — untuk mencoba queue</li>\n    </ul>\n  </div>\n</section>\n'
+__eta.res+='    </ul>\n  </div>\n\n  <div class="card">\n    <h2>Coba cepat</h2>\n    <ul>\n      <li><a href="/users">Halaman users (server-rendered)</a></li>\n      <li><code>GET /api/users</code>: butuh header <code>Authorization: Bearer &lt;token&gt;</code></li>\n      <li><code>POST /api/users</code>: JSON <code>{ "name": "...", "email": "..." }</code></li>\n      <li><code>POST /api/jobs/welcome-email</code>: untuk mencoba queue</li>\n    </ul>\n  </div>\n</section>\n'
 
 if (__eta.layout) {
   __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});

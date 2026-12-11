@@ -12,7 +12,7 @@ function driver(): QueueDriver {
 }
 
 /**
- * Facade queue — analog `Queue::push()` di Laravel.
+ * Facade queue: analog `Queue::push()` di Laravel.
  *
  *   await Queue.dispatch("send-welcome-email", { email: "a@b.c" });
  */

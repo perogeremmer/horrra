@@ -46,12 +46,12 @@ for (const [index, file] of files.entries()) {
 }
 
 const header = [
-  "// AUTO-GENERATED oleh scripts/build-views.ts — JANGAN diedit manual.",
+  "// AUTO-GENERATED oleh scripts/build-views.ts. JANGAN diedit manual.",
   "// Jalankan `bun run build:views` setelah mengubah file .eta.",
   "//",
   "// Template sudah dikompilasi menjadi fungsi (tanpa `new Function`),",
   "// sehingga aman berjalan di Cloudflare Workers.",
-  "// @ts-nocheck — kode hasil generate, bukan ditulis tangan.",
+  "// @ts-nocheck: kode hasil generate, bukan ditulis tangan.",
   "",
 ].join("\n");
 

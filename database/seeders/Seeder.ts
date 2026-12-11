@@ -1,5 +1,5 @@
 /**
- * Base class seeder — analog `Illuminate\Database\Seeder`.
+ * Base class seeder: analog `Illuminate\Database\Seeder`.
  * Setiap seeder punya nama unik dan method `run()` yang idempotent
  * (aman dijalankan berulang).
  */

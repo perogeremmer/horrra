@@ -47,7 +47,7 @@ await seeder.run();
 const duration = (performance.now() - started).toFixed(0);
 
 console.log(
-  `\n✓ selesai dalam ${duration}ms — ${await User.count()} user, ${await Post.count()} post.`,
+  `\n✓ selesai dalam ${duration}ms, ${await User.count()} user, ${await Post.count()} post.`,
 );
 console.log(`Seeder tersedia: ${Object.keys(seeders).join(", ")}`);
 

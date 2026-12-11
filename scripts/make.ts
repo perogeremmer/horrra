@@ -346,7 +346,7 @@ async function makeController(name: string, options: Options): Promise<void> {
   await writeGenerated(file, controllerStub(className, camelCase(className), options.plain), options.force);
 
   if (!options.plain && !existsSync(join(MODELS_DIR, `${className}.ts`))) {
-    console.log(`  ! app/Models/${className}.ts belum ada — jalankan: bun run make:model ${className}`);
+    console.log(`  ! app/Models/${className}.ts belum ada, jalankan: bun run make:model ${className}`);
   }
   console.log(`  daftarkan route-nya di routes/web.ts atau routes/api.ts`);
 }
@@ -388,7 +388,7 @@ interface Options {
 
 function usage(): void {
   console.log(`
-horrra make — generator file
+horrra make: generator file
 
 Usage:
   bun run make:model Post                app/Models/Post.ts

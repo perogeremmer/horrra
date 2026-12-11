@@ -7,7 +7,7 @@ import { UserController } from "../app/Http/Controllers/UserController";
 import { authenticate } from "../app/Http/Middleware/auth";
 
 /**
- * Route API (JSON) — analog routes/api.php.
+ * Route API (JSON): analog routes/api.php.
  *
  * Prefix di bawah ini dilindungi middleware auth token.
  * Sengaja memakai `app.use(prefix, auth)` per-prefix (bukan sub-app

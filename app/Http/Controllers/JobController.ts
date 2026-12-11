@@ -13,7 +13,7 @@ const welcomeEmailSchema = z.object({
 });
 
 export class JobController extends Controller {
-  /** GET /api/jobs — daftar job yang terdaftar. */
+  /** GET /api/jobs: daftar job yang terdaftar. */
   index = async (c: AppContext) => {
     const logs = await Database.raw(
       `SELECT id, event, payload, created_at FROM activity_logs ORDER BY id DESC LIMIT 20`,
@@ -21,7 +21,7 @@ export class JobController extends Controller {
     return c.json({ jobs: jobNames, driver: Queue.driver.name, recentActivity: logs });
   };
 
-  /** POST /api/jobs/welcome-email — contoh dispatch job. */
+  /** POST /api/jobs/welcome-email: contoh dispatch job. */
   dispatchWelcomeEmail = async (c: AppContext) => {
     const payload = await c.req.json().catch(() => null);
     const parsed = welcomeEmailSchema.safeParse(payload);
