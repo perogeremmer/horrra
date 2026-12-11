@@ -2,17 +2,18 @@ import type { Migration } from "../../app/Database/Migrator";
 
 export const migration: Migration = {
   name: "0002_create_posts",
-  up: [
-    `CREATE TABLE IF NOT EXISTS posts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-      title TEXT NOT NULL,
-      body TEXT NOT NULL DEFAULT '',
-      published INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );`,
-    `CREATE INDEX IF NOT EXISTS idx_posts_user_id ON posts (user_id);`,
-  ],
-  down: [`DROP TABLE IF EXISTS posts;`],
+  up: (schema) => {
+    schema.create("posts", (table) => {
+      table.id();
+      table.foreignId("user_id").references("users").onDelete("cascade");
+      table.string("title", 180);
+      table.text("body").default("");
+      table.boolean("published").default(false);
+      table.timestamps();
+      table.index("user_id");
+    });
+  },
+  down: (schema) => {
+    schema.drop("posts");
+  },
 };

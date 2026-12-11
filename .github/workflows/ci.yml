@@ -23,8 +23,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Precompile views
-        run: bun run build:views
+      - name: Build (views + migrations)
+        run: bun run build
 
       - name: Typecheck
         run: bun run typecheck

@@ -1,10 +1,13 @@
-import { migration as createActivityLogs } from "./0003_create_activity_logs";
-import { migration as createPosts } from "./0002_create_posts";
-import { migration as createUsers } from "./0001_create_users";
-import type { Migration } from "../../app/Database/Migrator";
+// AUTO-GENERATED oleh scripts/build-migrations.ts — JANGAN diedit manual.
+// Tambahkan file migration baru, lalu jalankan `bun run build:migrations`.
 
-/**
- * Registry migration (diurutkan manual / kronologis).
- * Tambah migration baru: buat file `0004_xxx.ts`, lalu daftarkan di sini.
- */
-export const migrations: Migration[] = [createUsers, createPosts, createActivityLogs];
+import type { Migration } from "../../app/Database/Migrator";
+import { migration as migration_0001CreateUsers_0 } from "./0001_create_users";
+import { migration as migration_0002CreatePosts_1 } from "./0002_create_posts";
+import { migration as migration_0003CreateActivityLogs_2 } from "./0003_create_activity_logs";
+
+export const migrations: Migration[] = [
+  migration_0001CreateUsers_0,
+  migration_0002CreatePosts_1,
+  migration_0003CreateActivityLogs_2,
+];

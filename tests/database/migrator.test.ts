@@ -5,8 +5,25 @@ import { Database } from "../../app/Database/Database";
 import { migrations } from "../../database/migrations";
 import { loadConfig } from "../../app/Support/config";
 
+const custom: Migration[] = [
+  {
+    name: "0001_create_a",
+    up: (schema) => {
+      schema.create("a", (table) => table.id());
+    },
+    down: (schema) => {
+      schema.drop("a");
+    },
+  },
+  {
+    name: "0002_create_b",
+    up: "CREATE TABLE b (id INTEGER PRIMARY KEY);",
+    down: "DROP TABLE IF EXISTS b;",
+  },
+];
+
 describe("Migrator", () => {
-  test("migrate mencatat migration dan idempotent", async () => {
+  test("migrate mencatat migration dalam satu batch dan idempotent", async () => {
     const db = new BunSqliteDriver(":memory:");
     Database.use(db);
     const migrator = new Migrator(db);
@@ -15,56 +32,129 @@ describe("Migrator", () => {
 
     const first = await migrator.migrate(migrations);
     expect(first).toEqual(migrations.map((migration) => migration.name));
+    expect(await migrator.lastBatch()).toBe(1);
 
     const second = await migrator.migrate(migrations);
     expect(second).toEqual([]);
-
     expect(await migrator.applied()).toHaveLength(migrations.length);
+
     db.close();
   });
 
-  test("status membedakan applied & pending", async () => {
+  test("status mengelompokkan applied per batch", async () => {
     const db = new BunSqliteDriver(":memory:");
     const migrator = new Migrator(db);
-    const custom: Migration[] = [
-      { name: "0001_a", up: "CREATE TABLE a (id INTEGER PRIMARY KEY)" },
-      { name: "0002_b", up: ["CREATE TABLE b (id INTEGER PRIMARY KEY)"] },
-    ];
 
     await migrator.migrate([custom[0]!]);
 
     const status = await migrator.status(custom);
-    expect(status.applied).toEqual(["0001_a"]);
-    expect(status.pending).toEqual(["0002_b"]);
+    expect(status.applied).toEqual(["0001_create_a"]);
+    expect(status.pending).toEqual(["0002_create_b"]);
+    expect(status.batch).toBe(1);
+    expect(status.batches).toEqual([{ batch: 1, migrations: ["0001_create_a"] }]);
+
     db.close();
   });
 
-  test("rollback menjalankan down dan menghapus catatan", async () => {
+  test("rollback default mengembalikan seluruh batch terakhir", async () => {
     const db = new BunSqliteDriver(":memory:");
     Database.use(db);
     const migrator = new Migrator(db);
 
     await migrator.migrate(migrations);
-    const rolled = await migrator.rollback(migrations, 1);
+    const rolled = await migrator.rollback(migrations);
+
+    expect(rolled).toEqual([
+      "0003_create_activity_logs",
+      "0002_create_posts",
+      "0001_create_users",
+    ]);
+    expect(await migrator.applied()).toHaveLength(0);
+
+    // Semua tabel sudah di-drop oleh `down`.
+    await expect(Database.raw("SELECT * FROM activity_logs")).rejects.toThrow();
+    await expect(Database.raw("SELECT * FROM users")).rejects.toThrow();
+    db.close();
+  });
+
+  test("rollback dengan step hanya N migration terakhir", async () => {
+    const db = new BunSqliteDriver(":memory:");
+    Database.use(db);
+    const migrator = new Migrator(db);
+
+    await migrator.migrate(migrations);
+    const rolled = await migrator.rollback(migrations, { step: 1 });
 
     expect(rolled).toEqual(["0003_create_activity_logs"]);
-    expect(await migrator.applied()).not.toContain("0003_create_activity_logs");
-
-    // Tabel activity_logs sudah di-drop oleh down migration.
-    await expect(Database.raw("SELECT * FROM activity_logs")).rejects.toThrow();
+    expect(await migrator.applied()).toHaveLength(2);
+    expect(await migrator.lastBatch()).toBe(1);
     db.close();
   });
 
-  test("fresh = rollback semua + migrate ulang", async () => {
+  test("batch kedua di-rollback tanpa menyentuh batch pertama", async () => {
     const db = new BunSqliteDriver(":memory:");
-    Database.use(db);
+    const migrator = new Migrator(db);
+
+    await migrator.migrate([custom[0]!]); // batch 1
+    await migrator.migrate(custom); // batch 2 (hanya 0002)
+    expect(await migrator.lastBatch()).toBe(2);
+
+    const rolled = await migrator.rollback(custom);
+    expect(rolled).toEqual(["0002_create_b"]);
+    expect(await migrator.applied()).toEqual(["0001_create_a"]);
+
+    db.close();
+  });
+
+  test("reset rollback semua, refresh reset + migrate", async () => {
+    const db = new BunSqliteDriver(":memory:");
     const migrator = new Migrator(db);
 
     await migrator.migrate(migrations);
-    const rerun = await migrator.fresh(migrations);
+    expect(await migrator.reset(migrations)).toHaveLength(migrations.length);
+    expect(await migrator.applied()).toHaveLength(0);
 
-    expect(rerun).toHaveLength(migrations.length);
+    const refreshed = await migrator.refresh(migrations);
+    expect(refreshed).toHaveLength(migrations.length);
     expect(await migrator.applied()).toHaveLength(migrations.length);
+
+    // `fresh` adalah alias `refresh`.
+    expect(await migrator.fresh(migrations)).toHaveLength(migrations.length);
+    db.close();
+  });
+
+  test("migration hilang dari registry -> error jelas", async () => {
+    const db = new BunSqliteDriver(":memory:");
+    const migrator = new Migrator(db);
+
+    await migrator.migrate([custom[0]!]);
+    await expect(migrator.rollback([])).rejects.toThrow(/missing from the registry/);
+
+    db.close();
+  });
+
+  test("upgrade tabel migrations lama yang belum punya kolom batch", async () => {
+    const db = new BunSqliteDriver(":memory:");
+    await db.exec(`CREATE TABLE migrations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      applied_at TEXT NOT NULL
+    );`);
+    await db.run("INSERT INTO migrations (name, applied_at) VALUES (?, ?)", [
+      "0001_create_a",
+      new Date().toISOString(),
+    ]);
+
+    const migrator = new Migrator(db);
+    expect(await migrator.applied()).toEqual(["0001_create_a"]);
+    expect(await migrator.lastBatch()).toBe(1);
+
+    // Batch berikutnya harus dimulai dari 2.
+    await migrator.migrate(custom);
+    expect(await migrator.lastBatch()).toBe(2);
+
+    const columns = await db.query<{ name: string }>("PRAGMA table_info(migrations)");
+    expect(columns.some((column) => column.name === "batch")).toBe(true);
     db.close();
   });
 });

@@ -30,6 +30,7 @@ one codebase, two runtimes.
 - [Controllers](#controllers)
 - [Models](#models)
 - [Database & migrations](#database--migrations)
+- [Seeders](#seeders)
 - [Views (Blade-like)](#views-blade-like)
 - [Queues & jobs](#queues--jobs)
 - [Testing](#testing)
@@ -45,6 +46,8 @@ one codebase, two runtimes.
 
 - **Familiar layout.** `app/`, `routes/`, `database/migrations/`, and `resources/views/`
   follow the Laravel flow: *route → middleware → controller → model → view*.
+- **Laravel-style database workflow.** Schema builder, migration batches with batch
+  rollback, and idempotent seeder classes.
 - **One codebase, two runtimes.** Develop with `bun:sqlite` and an in-memory queue; deploy to
   Cloudflare Workers with **D1** and **Cloudflare Queues** — controllers and models stay
   untouched.
@@ -144,12 +147,18 @@ curl -X POST http://localhost:3000/api/users \
 | --- | --- |
 | `bun run dev` | Dev server with watch |
 | `bun run start` | Server without watch |
+| `bun run build` | Precompile views + regenerate migration registry |
 | `bun run build:views` | Precompile `resources/views/**/*.eta` |
-| `bun run migrate` | Run pending migrations |
-| `bun run migrate:status` | Show applied and pending migrations |
-| `bun run migrate:rollback` | Roll back the last migration |
-| `bun run db:fresh` | Roll everything back, then migrate |
-| `bun run seed` | Insert sample data |
+| `bun run build:migrations` | Regenerate `database/migrations/index.ts` |
+| `bun run migrate` | Run pending migrations as a new batch |
+| `bun run migrate:status` | Show applied batches and pending migrations |
+| `bun run migrate:rollback` | Roll back the last batch |
+| `bun run migrate:rollback --step=2` | Roll back the last 2 migrations |
+| `bun run migrate:refresh` | Roll everything back, then migrate again |
+| `bun run migrate:reset` | Roll everything back (no migrate) |
+| `bun run db:fresh` | Alias of `migrate:refresh` |
+| `bun run seed` | Run `DatabaseSeeder` |
+| `bun run seed --class=UserSeeder` | Run a specific seeder |
 | `bun test` | Run all tests |
 | `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
@@ -164,10 +173,11 @@ app/
   Kernel.ts                     # createApp(): middleware → routes
   Database/
     Database.ts                 # facade: Database.raw / execute / first
-    Migrator.ts                 # migrate, status, rollback, fresh
+    Migrator.ts                 # migrate, status, rollback, reset, refresh
     types.ts                    # database driver contract
     drivers/BunSqliteDriver.ts  # bun:sqlite (dev, CLI, tests)
     drivers/D1Driver.ts         # Cloudflare D1
+    Schema/                     # Schema builder (Blueprint, SchemaBuilder)
   Http/
     context.ts                  # Hono env types
     Controllers/                # Home, User, Post, Job, Health + base Controller
@@ -183,9 +193,11 @@ app/
   Support/                      # config, HttpError, hashing
   Views/                        # Eta engine and precompile options
 database/migrations/            # 0001_create_users, 0002_create_posts, ...
+database/migrations/index.ts    # auto-generated registry (do not edit)
+database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
 resources/views/                # layouts, partials, home, users, errors
 routes/web.ts · routes/api.ts
-scripts/                        # build-views, migrate, seed
+scripts/                        # build-views, build-migrations, migrate, seed
 src/server.ts                   # Bun entry point
 src/worker.ts                   # Cloudflare Workers entry point
 tests/                          # HTTP e2e, models, migrations, queue, views
@@ -201,8 +213,13 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `app/Http/Controllers` | `app/Http/Controllers/` |
 | `app/Models/User.php` | `app/Models/User.ts` |
 | `DB::table(...)` | `Database.raw(...)` |
+| `Schema::create(...)` | `schema.create(...)` (Schema builder) |
 | `php artisan migrate` | `bun run migrate` |
+| `php artisan migrate:rollback` | `bun run migrate:rollback` (last batch) |
+| `php artisan migrate:refresh` | `bun run migrate:refresh` |
 | `php artisan db:seed` | `bun run seed` |
+| `php artisan db:seed --class=X` | `bun run seed --class=X` |
+| `DatabaseSeeder` | `database/seeders/DatabaseSeeder.ts` |
 | `resources/views/*.blade.php` | `resources/views/*.eta` |
 | `Queue::push(...)` | `Queue.dispatch(...)` |
 | `php artisan serve` | `bun run dev` |
@@ -361,12 +378,34 @@ const users = await User.withPostCounts(); // JOIN users → posts
 
 ### Migrations
 
-Migrations are TypeScript modules so they stay portable to Workers (no filesystem access):
+Migrations are TypeScript modules so they stay portable to Workers (no filesystem
+access). Write them with the Schema builder (recommended) or raw SQL — `up` and `down`
+accept either:
 
 ```ts
 // database/migrations/0004_create_comments.ts
 import type { Migration } from "../../app/Database/Migrator";
 
+export const migration: Migration = {
+  name: "0004_create_comments",
+  up: (schema) => {
+    schema.create("comments", (table) => {
+      table.id();
+      table.foreignId("post_id").references("posts").onDelete("cascade");
+      table.text("body");
+      table.timestamps();
+      table.index("post_id");
+    });
+  },
+  down: (schema) => {
+    schema.drop("comments");
+  },
+};
+```
+
+The equivalent raw SQL is still supported:
+
+```ts
 export const migration: Migration = {
   name: "0004_create_comments",
   up: [
@@ -381,14 +420,72 @@ export const migration: Migration = {
 };
 ```
 
-Register it in `database/migrations/index.ts`, then:
+Schema builder API:
+
+| Blueprint method | SQL output |
+| --- | --- |
+| `table.id()` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
+| `table.string("name", 120)` | `VARCHAR(120) NOT NULL` |
+| `table.text/integer/boolean/float/date/datetime/json/uuid/blob` | tipe SQLite yang sesuai |
+| `table.foreignId("user_id").references("users").onDelete("cascade")` | `FOREIGN KEY` |
+| `table.timestamps()` | `created_at`, `updated_at` (nullable) |
+| `.nullable()`, `.default(value)`, `.unique()`, `.index()` | modifier kolom |
+| `table.unique(["a", "b"])`, `table.index("a")` | index tabel |
+| `schema.table("users", t => t.string("bio").nullable())` | `ALTER TABLE ... ADD COLUMN` |
+| `schema.drop("users")`, `schema.rename("a", "b")` | DDL drop/rename |
+| `schema.raw("UPDATE ...")` | SQL manual |
+
+No manual registration: `database/migrations/index.ts` is generated from the file names
+(ascending order), so `0004_create_comments.ts` is picked up automatically. Run:
 
 ```bash
-bun run migrate            # apply pending migrations
-bun run migrate:status     # applied vs pending
-bun run migrate:rollback   # roll back the last one (runs `down`)
-bun run db:fresh           # roll everything back, then migrate
+bun run build:migrations   # regenerate the registry (also runs inside `bun run build`)
 ```
+
+Migration commands follow Laravel's batch semantics:
+
+```bash
+bun run migrate                     # apply pending → new batch
+bun run migrate:status              # applied batches + pending
+bun run migrate:rollback            # roll back the whole last batch
+bun run migrate:rollback --step=2   # roll back the last 2 migrations
+bun run migrate:refresh             # rollback all + migrate again
+bun run migrate:reset               # rollback all, keep schema empty
+bun run db:fresh                    # alias of migrate:refresh
+```
+
+Each `migrate` call records `batch` in the `migrations` table, exactly like Laravel's
+`migrations` table. Databases created by older Horrra versions are upgraded
+automatically (`ALTER TABLE migrations ADD COLUMN batch`).
+
+## Seeders
+
+Seeders are classes under `database/seeders/`, mirroring Laravel's `Seeder`:
+
+```ts
+import { Seeder } from "./Seeder";
+import { User } from "../../app/Models/User";
+
+export class AdminSeeder extends Seeder {
+  readonly name = "AdminSeeder";
+
+  async run(): Promise<void> {
+    if (await User.exists("admin@example.com")) return;
+    await User.create({ name: "Admin", email: "admin@example.com", role: "admin" });
+  }
+}
+```
+
+Register it in `database/seeders/index.ts`, then:
+
+```bash
+bun run seed                      # DatabaseSeeder
+bun run seed --class=UserSeeder   # one seeder only
+bun run seed --class=PostSeeder
+```
+
+Seeders are written to be idempotent, so running them twice never duplicates rows.
+`DatabaseSeeder` calls `UserSeeder` then `PostSeeder`.
 
 ## Views (Blade-like)
 
@@ -495,15 +592,17 @@ test("creates a user", async () => {
 ```
 
 ```bash
-bun test               # everything (44 tests)
+bun test               # everything (60 tests)
 bun test tests/http    # HTTP e2e only
 bun run test:watch
 ```
 
 Current coverage: web/HTML routes, 404 HTML and JSON, 401 auth, 422 validation,
 user CRUD, posts with author relation, raw JOIN queries, models
-(CRUD/pagination/fillable), migrator (idempotency/status/rollback/fresh), queue
-(dispatch/drain/failure/ack-retry), and the view engine.
+(CRUD/pagination/fillable), Schema builder (DDL generation + real tables), migrator
+(idempotency/status/batches/rollback by batch/step/reset/refresh/legacy upgrade),
+seeders (idempotency/ordering), queue (dispatch/drain/failure/ack-retry), and the
+view engine.
 
 ## Deploying to Cloudflare
 
@@ -552,10 +651,13 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 
 - [x] Web/API routing, middleware, token auth
 - [x] ActiveRecord-style models + raw queries
-- [x] Migrations (migrate/status/rollback/fresh) for SQLite and D1
+- [x] Migrations with batches: migrate/status/rollback --step/reset/refresh
+- [x] Schema builder (`schema.create`, `schema.table`, indexes, foreign keys)
+- [x] Auto-generated migration registry (`build:migrations`)
+- [x] Seeder classes (`DatabaseSeeder`, `UserSeeder`, `PostSeeder`)
 - [x] Queues (in-memory and Cloudflare Queues)
 - [x] Eta templates with layouts and partials
-- [x] HTTP/model/migration/queue/view tests
+- [x] HTTP/model/migration/seeder/queue/view tests
 - [ ] `horrra` CLI (`horrra new`, `horrra make:model`, `horrra make:controller`)
 - [ ] Publish the core package to npm
 - [ ] Session/JWT auth and rate limiting

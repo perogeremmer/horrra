@@ -2,17 +2,17 @@ import type { Migration } from "../../app/Database/Migrator";
 
 export const migration: Migration = {
   name: "0001_create_users",
-  up: [
-    `CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE,
-      password_hash TEXT,
-      role TEXT NOT NULL DEFAULT 'user',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );`,
-    `CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);`,
-  ],
-  down: [`DROP TABLE IF EXISTS users;`],
+  up: (schema) => {
+    schema.create("users", (table) => {
+      table.id();
+      table.string("name");
+      table.string("email").unique();
+      table.string("password_hash").nullable();
+      table.string("role", 32).default("user");
+      table.timestamps();
+    });
+  },
+  down: (schema) => {
+    schema.drop("users");
+  },
 };
