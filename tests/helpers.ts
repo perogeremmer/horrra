@@ -29,8 +29,8 @@ export interface TestContext {
 }
 
 /**
- * Membuat app lengkap dengan SQLite in-memory + migration + queue in-memory.
- * Tidak menjalankan server: test memakai `app.request()`.
+ * Builds the full app with in-memory SQLite + migrations + an in-memory queue.
+ * Does not start a server: the tests use `app.request()`.
  */
 export async function createTestContext(env: Record<string, string> = {}): Promise<TestContext> {
   const db = new BunSqliteDriver(":memory:");

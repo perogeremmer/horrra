@@ -9,7 +9,7 @@ const MAKE = join(ROOT, "scripts", "make.ts");
 
 let project: string;
 
-/** Scaffold minimal supaya generator bisa menulis registry migration/seeder. */
+/** Minimal scaffold so the generator can write the migration/seeder registry. */
 async function scaffold(dir: string): Promise<void> {
   await mkdir(join(dir, "app", "Models"), { recursive: true });
   await mkdir(join(dir, "app", "Http", "Controllers"), { recursive: true });
@@ -62,7 +62,7 @@ afterEach(async () => {
 });
 
 describe("make:model", () => {
-  test("membuat model dengan tabel plural", async () => {
+  test("creates a model with a plural table", async () => {
     const { stdout, code } = await make(["model", "Post"]);
 
     expect(code).toBe(0);
@@ -74,7 +74,7 @@ describe("make:model", () => {
     expect(source).toContain("export const Post = new PostModel();");
   });
 
-  test("pluralisasi bentuk tidak beraturan + --table", async () => {
+  test("irregular plural forms + --table", async () => {
     await make(["model", "Category"]);
     expect(await read("app/Models/Category.ts")).toContain('readonly table = "categories"');
 
@@ -85,16 +85,16 @@ describe("make:model", () => {
     expect(await read("app/Models/ActivityLog.ts")).toContain('readonly table = "activity_logs_v2"');
   });
 
-  test("menolak menimpa tanpa --force", async () => {
+  test("refuses to overwrite without --force", async () => {
     await make(["model", "Post"]);
     const { code, stderr } = await make(["model", "Post"]);
 
     expect(code).toBe(1);
-    expect(stderr).toContain("sudah ada");
+    expect(stderr).toContain("already exists");
     expect(stderr).toContain("--force");
   });
 
-  test("--force menimpa file", async () => {
+  test("--force overwrites the file", async () => {
     await make(["model", "Post"]);
     await writeFile(join(project, "app/Models/Post.ts"), "// stale", "utf8");
 
@@ -106,12 +106,12 @@ describe("make:model", () => {
 });
 
 describe("make:controller", () => {
-  test("membuat controller CRUD", async () => {
+  test("creates a CRUD controller", async () => {
     const { stdout, code } = await make(["controller", "Post"]);
 
     expect(code).toBe(0);
     expect(stdout).toContain("app/Http/Controllers/PostController.ts");
-    // model belum ada -> generator memberi petunjuk
+    // the model does not exist yet -> the generator prints a hint
     expect(stdout).toContain("make:model Post");
 
     const source = await read("app/Http/Controllers/PostController.ts");
@@ -120,7 +120,7 @@ describe("make:controller", () => {
     expect(source).toContain("HttpError.notFound");
   });
 
-  test("--plain tanpa stub CRUD", async () => {
+  test("--plain without the CRUD stub", async () => {
     await make(["controller", "Invoice", "--plain"]);
 
     const source = await read("app/Http/Controllers/InvoiceController.ts");
@@ -130,7 +130,7 @@ describe("make:controller", () => {
 });
 
 describe("make:migration", () => {
-  test("nomor urut otomatis dan registry diperbarui", async () => {
+  test("the sequence number is automatic and the registry is updated", async () => {
     const { stdout, code } = await make(["migration", "create_posts"]);
 
     expect(code).toBe(0);
@@ -144,7 +144,7 @@ describe("make:migration", () => {
     expect(registry).toContain("0002_create_posts");
   });
 
-  test("add_*_to_* menghasilkan ALTER + rollback dropColumn", async () => {
+  test("add_*_to_* produces ALTER + a rollback dropColumn", async () => {
     await make(["migration", "add_status_to_posts"]);
 
     const source = await read("database/migrations/0002_add_status_to_posts.ts");
@@ -153,14 +153,14 @@ describe("make:migration", () => {
     expect(source).toContain('table.dropColumn("status")');
   });
 
-  test("drop_* menghasilkan schema.drop", async () => {
+  test("drop_* produces schema.drop", async () => {
     await make(["migration", "drop_posts"]);
 
     const source = await read("database/migrations/0002_drop_posts.ts");
     expect(source).toContain('schema.drop("posts")');
   });
 
-  test("nama dengan angka awal tidak menduplikasi prefix", async () => {
+  test("a name with a leading number does not duplicate the prefix", async () => {
     await make(["migration", "0002_create_tags"]);
 
     expect(existsSync(join(project, "database/migrations/0002_create_tags.ts"))).toBe(true);
@@ -168,7 +168,7 @@ describe("make:migration", () => {
 });
 
 describe("make:seeder", () => {
-  test("membuat seeder dan mendaftarkannya di registry", async () => {
+  test("creates a seeder and registers it in the registry", async () => {
     const { stdout, code } = await make(["seeder", "Post"]);
 
     expect(code).toBe(0);
@@ -186,17 +186,17 @@ describe("make:seeder", () => {
 });
 
 describe("make (usage)", () => {
-  test("kind tidak dikenal", async () => {
+  test("unknown kind", async () => {
     const { code, stderr } = await make(["job", "Foo"]);
 
     expect(code).toBe(1);
     expect(stderr).toContain("Unknown generator: job");
   });
 
-  test("nama wajib", async () => {
+  test("name is required", async () => {
     const { code, stderr } = await make(["model"]);
 
     expect(code).toBe(1);
-    expect(stderr).toContain("Nama wajib diisi");
+    expect(stderr).toContain("Name is required");
   });
 });

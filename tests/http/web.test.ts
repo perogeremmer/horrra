@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 describe("web routes (HTML / Eta)", () => {
-  test("GET / merender template home", async () => {
+  test("GET / renders the home template", async () => {
     const res = await ctx.app.request("/");
 
     expect(res.status).toBe(200);
@@ -18,19 +18,19 @@ describe("web routes (HTML / Eta)", () => {
     expect(html).toContain("<!DOCTYPE html>");
     expect(html).toContain("Horrra");
     expect(html).toContain("bun-sqlite");
-    expect(html).toContain("Yang sudah tersedia");
+    expect(html).toContain("What is included");
   });
 
-  test("GET /users merender tabel users (kosong)", async () => {
+  test("GET /users renders the users table (empty)", async () => {
     const res = await ctx.app.request("/users");
 
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain("<h1>Users</h1>");
-    expect(html).toContain("Belum ada user");
+    expect(html).toContain("No users yet");
   });
 
-  test("GET /users menampilkan data dari model", async () => {
+  test("GET /users shows data from the model", async () => {
     await ctx.app.request("/api/users", {
       method: "POST",
       headers: { "content-type": "application/json", ...ctx.authHeaders },
@@ -44,24 +44,24 @@ describe("web routes (HTML / Eta)", () => {
     expect(html).toContain("Budi");
   });
 
-  test("404 HTML untuk route web yang tidak ada", async () => {
-    const res = await ctx.app.request("/tidak-ada");
+  test("404 HTML for a web route that does not exist", async () => {
+    const res = await ctx.app.request("/does-not-exist");
 
     expect(res.status).toBe(404);
     const html = await res.text();
     expect(html).toContain("404");
-    expect(html).toContain("/tidak-ada");
+    expect(html).toContain("/does-not-exist");
   });
 
-  test("404 JSON untuk route /api yang tidak ada", async () => {
-    const res = await ctx.app.request("/api/health/tidak-ada");
+  test("404 JSON for an /api route that does not exist", async () => {
+    const res = await ctx.app.request("/api/health/does-not-exist");
 
     expect(res.status).toBe(404);
     const body = (await res.json()) as { error: { message: string } };
-    expect(body.error.message).toContain("tidak ditemukan");
+    expect(body.error.message).toContain("not found");
   });
 
-  test("request id diteruskan bila dikirim client", async () => {
+  test("the request id is passed through when the client sends one", async () => {
     const res = await ctx.app.request("/api/health", {
       headers: { "x-request-id": "req-test-123" },
     });

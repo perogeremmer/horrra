@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { view, viewNames } from "../../app/Views/view";
 
 describe("Eta view engine", () => {
-  test("semua template ter-registrasi", () => {
+  test("all templates are registered", () => {
     const names = viewNames();
 
     expect(names).toContain("home.eta");
@@ -12,7 +12,7 @@ describe("Eta view engine", () => {
     expect(names).toContain("errors/404.eta");
   });
 
-  test("render dengan layout + partials", () => {
+  test("renders with layout + partials", () => {
     const html = view("users/index.eta", {
       title: "Users",
       users: [{ id: 1, name: "Budi", email: "budi@example.com", role: "admin", created_at: "2024" }],
@@ -34,7 +34,7 @@ describe("Eta view engine", () => {
     expect(html).toContain("&lt;script&gt;");
   });
 
-  test("view tidak dikenal -> error jelas", () => {
-    expect(() => view("tidak-ada.eta")).toThrow(/build:views/);
+  test("view unknown -> clear error", () => {
+    expect(() => view("missing.eta")).toThrow(/build:views/);
   });
 });

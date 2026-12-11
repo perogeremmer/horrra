@@ -13,7 +13,7 @@ const admin: AuthUser = { id: 1, role: "admin" };
 const user: AuthUser = { id: 2, role: "user" };
 
 describe("Gate", () => {
-  test("define dan allows/denies", async () => {
+  test("define and allows/denies", async () => {
     const gate = new Gate().define("admin", (actor) => actor.role === "admin");
 
     expect(await gate.allows(admin, "admin")).toBe(true);
@@ -23,7 +23,7 @@ describe("Gate", () => {
     expect(gate.abilities()).toEqual(["admin"]);
   });
 
-  test("ability dengan subject", async () => {
+  test("ability with a subject", async () => {
     const gate = new Gate().define(
       "post.update",
       (actor, subject) => (subject as { authorId: number }).authorId === Number(actor.id),
@@ -33,7 +33,7 @@ describe("Gate", () => {
     expect(await gate.allows(user, "post.update", { authorId: 3 })).toBe(false);
   });
 
-  test("ability async", async () => {
+  test("async ability", async () => {
     const gate = new Gate().define("slow", async (actor) => {
       await Bun.sleep(1);
       return actor.id === 1;
@@ -42,30 +42,30 @@ describe("Gate", () => {
     expect(await gate.allows(admin, "slow")).toBe(true);
   });
 
-  test("before() bisa memberi akses penuh", async () => {
+  test("before() can grant full access", async () => {
     const gate = new Gate()
-      .define("apa-saja", () => false)
+      .define("anything", () => false)
       .before((actor) => (actor.role === "admin" ? true : undefined));
 
-    expect(await gate.allows(admin, "apa-saja")).toBe(true);
-    expect(await gate.allows(user, "apa-saja")).toBe(false);
+    expect(await gate.allows(admin, "anything")).toBe(true);
+    expect(await gate.allows(user, "anything")).toBe(false);
   });
 
-  test("ability tidak dikenal melempar error jelas", async () => {
+  test("an unknown ability throws a clear error", async () => {
     const gate = new Gate();
 
-    await expect(gate.allows(user, "tidak-ada")).rejects.toBeInstanceOf(UnknownAbilityError);
+    await expect(gate.allows(user, "missing")).rejects.toBeInstanceOf(UnknownAbilityError);
   });
 
-  test("registrasi ganda dan nama kosong ditolak", () => {
+  test("duplicate registration and an empty name are rejected", () => {
     const gate = new Gate().define("a", () => true);
 
-    expect(() => gate.define("a", () => false)).toThrow(/sudah terdaftar/);
-    expect(() => gate.define("  ", () => true)).toThrow(/wajib diisi/);
+    expect(() => gate.define("a", () => false)).toThrow(/is already registered/);
+    expect(() => gate.define("  ", () => true)).toThrow(/is required/);
     expect(() => gate.override("a", () => false)).not.toThrow();
   });
 
-  test("authorize: 401 tanpa user, 403 saat ditolak", async () => {
+  test("authorize: 401 without a user, 403 when denied", async () => {
     const gate = new Gate().define("upload.delete", (actor, subject) => {
       return (subject as { user_id: number }).user_id === Number(actor.id);
     });
@@ -81,7 +81,7 @@ describe("Gate", () => {
     await expect(gate.authorize(user, "upload.delete", { user_id: 2 })).resolves.toBeUndefined();
   });
 
-  test("AuthorizationError membawa nama ability", () => {
+  test("AuthorizationError carries the ability name", () => {
     const error = new AuthorizationError("upload.delete");
 
     expect(error.status).toBe(403);
@@ -90,8 +90,8 @@ describe("Gate", () => {
   });
 });
 
-describe("ability bawaan", () => {
-  test("admin dan kepemilikan upload", async () => {
+describe("built-in abilities", () => {
+  test("admin and upload ownership", async () => {
     expect(await appGate.allows(admin, "admin")).toBe(true);
     expect(await appGate.allows(user, "admin")).toBe(false);
 
@@ -103,7 +103,7 @@ describe("ability bawaan", () => {
   });
 });
 
-describe("authorize di endpoint upload", () => {
+describe("authorize in the upload endpoint", () => {
   let ctx: TestContext;
   const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
@@ -114,7 +114,7 @@ describe("authorize di endpoint upload", () => {
   async function registerUser(email: string) {
     const res = await ctx.app.request("/api/auth/register", {
       method: "POST",
-      ...jsonRequest({ name: "Uji", email, password: "rahasia-rahasia" }),
+      ...jsonRequest({ name: "Tester", email, password: "secret-secret" }),
     });
     const body = (await res.json()) as { data: { user: { id: number; role: string }; token: string } };
     return body.data;
@@ -122,7 +122,7 @@ describe("authorize di endpoint upload", () => {
 
   async function uploadAs(token: string) {
     const form = new FormData();
-    form.set("file", new File([PNG], "foto.png", { type: "image/png" }));
+    form.set("file", new File([PNG], "photo.png", { type: "image/png" }));
 
     const res = await ctx.app.request("/api/uploads", {
       method: "POST",
@@ -133,13 +133,13 @@ describe("authorize di endpoint upload", () => {
     return (await res.json()) as { data: { id: number; url: string; user_id: number } };
   }
 
-  test("registrasi publik tidak bisa memilih role admin", async () => {
+  test("public registration cannot pick the admin role", async () => {
     const res = await ctx.app.request("/api/auth/register", {
       method: "POST",
       ...jsonRequest({
-        name: "Nyeleneh",
-        email: "nyeleneh@example.com",
-        password: "rahasia-rahasia",
+        name: "Sneaky",
+        email: "sneaky@example.com",
+        password: "secret-secret",
         role: "admin",
       }),
     });
@@ -149,7 +149,7 @@ describe("authorize di endpoint upload", () => {
     expect(body.data.user.role).toBe("user");
   });
 
-  test("pemilik boleh membaca, user lain 403 dengan nama ability", async () => {
+  test("the owner may read, another user gets 403 with the ability name", async () => {
     const owner = await registerUser("owner@example.com");
     const other = await registerUser("other@example.com");
     const created = await uploadAs(owner.token);
@@ -167,14 +167,14 @@ describe("authorize di endpoint upload", () => {
     expect(body.error.details.ability).toBe("upload.view");
   });
 
-  test("admin boleh membaca file user lain", async () => {
+  test("an admin may read another user's file", async () => {
     const owner = await registerUser("owner@example.com");
     const adminUser = await registerUser("admin@example.com");
     await Database.execute("UPDATE users SET role = 'admin' WHERE id = ?", [adminUser.user.id]);
 
     const login = await ctx.app.request("/api/auth/login", {
       method: "POST",
-      ...jsonRequest({ email: "admin@example.com", password: "rahasia-rahasia" }),
+      ...jsonRequest({ email: "admin@example.com", password: "secret-secret" }),
     });
     const token = ((await login.json()) as { data: { token: string } }).data.token;
 
@@ -186,7 +186,7 @@ describe("authorize di endpoint upload", () => {
     expect(res.status).toBe(200);
   });
 
-  test("hapus file orang lain ditolak lewat ability upload.delete", async () => {
+  test("deleting someone else's file is denied through the upload.delete ability", async () => {
     const owner = await registerUser("owner@example.com");
     const other = await registerUser("other@example.com");
     const created = await uploadAs(owner.token);

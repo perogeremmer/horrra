@@ -7,7 +7,7 @@ import { User, type UserRow } from "../../app/Models/User";
 import { migrations } from "../../database/migrations";
 
 describe("Schema builder", () => {
-  test("create menghasilkan kolom, default, unique index, dan foreign key", () => {
+  test("create produces columns, defaults, a unique index, and a foreign key", () => {
     const schema = new SchemaBuilder();
 
     schema.create("posts", (table) => {
@@ -37,7 +37,7 @@ describe("Schema builder", () => {
     );
   });
 
-  test("modifier nullable, unique, index, dan default", () => {
+  test("modifiers: nullable, unique, index, and default", () => {
     const schema = new SchemaBuilder();
     schema.create("demo", (table) => {
       table.string("email").unique();
@@ -47,13 +47,13 @@ describe("Schema builder", () => {
 
     const [create, ...indexes] = schema.statements;
     expect(create).toContain('"email" VARCHAR(255) NOT NULL');
-    expect(create).toContain('"age" INTEGER DEFAULT 0'); // nullable -> tanpa NOT NULL
+    expect(create).toContain('"age" INTEGER DEFAULT 0'); // nullable -> no NOT NULL
     expect(create).not.toContain('"age" INTEGER NOT NULL');
     expect(indexes.join("\n")).toContain("demo_email_unique");
     expect(indexes.join("\n")).toContain("demo_nickname_index");
   });
 
-  test("identifier berbahaya ditolak", () => {
+  test("dangerous identifiers are rejected", () => {
     const schema = new SchemaBuilder();
     expect(() => schema.create('users; DROP TABLE users; --', (table) => table.id())).toThrow(
       /Invalid SQL identifier/,
@@ -64,7 +64,7 @@ describe("Schema builder", () => {
     expect(() => schema.create("users", (table) => table.string("ok").default("x'y"))).not.toThrow();
   });
 
-  test("alter menambah kolom + index lewat ALTER TABLE", () => {
+  test("alter adds a column + index through ALTER TABLE", () => {
     const schema = new SchemaBuilder();
     schema.table("users", (table) => {
       table.string("bio").nullable();
@@ -89,7 +89,7 @@ describe("Schema builder", () => {
     ]);
   });
 
-  test("alter dengan foreign key / primary key ditolak", () => {
+  test("alter with a foreign key / primary key is rejected", () => {
     const withFk = new SchemaBuilder();
     expect(() =>
       withFk.table("posts", (table) => {
@@ -103,7 +103,7 @@ describe("Schema builder", () => {
     );
   });
 
-  test("migration memakai Schema builder membuat skema nyata", async () => {
+  test("a migration using the Schema builder creates a real schema", async () => {
     const db = new BunSqliteDriver(":memory:");
     Database.use(db);
 
@@ -114,7 +114,7 @@ describe("Schema builder", () => {
       email: "budi@example.com",
     });
     expect(user.id).toBe(1);
-    expect(user.role).toBe("user"); // default dari migration
+    expect(user.role).toBe("user"); // default from the migration
 
     const columns = await Database.raw<{ name: string }>("PRAGMA table_info(users)");
     const names = columns.map((column) => column.name);
@@ -122,7 +122,7 @@ describe("Schema builder", () => {
       expect.arrayContaining(["id", "name", "email", "password_hash", "role", "created_at"]),
     );
 
-    // Foreign key dari posts -> users aktif (PRAGMA foreign_keys = ON).
+    // The foreign key from posts -> users is active (PRAGMA foreign_keys = ON).
     await expect(
       Database.execute("INSERT INTO posts (user_id, title, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", [
         9999,

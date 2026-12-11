@@ -10,22 +10,22 @@ beforeEach(async () => {
 });
 
 describe("MemoryCacheStore", () => {
-  test("menyimpan nilai dengan TTL", async () => {
+  test("stores a value with a TTL", async () => {
     let clock = 1_000_000;
     const store = new MemoryCacheStore(() => clock);
 
-    await store.set("a", "satu", 10);
-    expect(await store.get("a")).toBe("satu");
+    await store.set("a", "one", 10);
+    expect(await store.get("a")).toBe("one");
 
     clock += 9_000;
-    expect(await store.get("a")).toBe("satu");
+    expect(await store.get("a")).toBe("one");
 
     clock += 2_000;
     expect(await store.get("a")).toBeNull();
-    expect(store.size).toBe(0); // entri kedaluwarsa dibersihkan saat dibaca
+    expect(store.size).toBe(0); // expired entries are removed when read
   });
 
-  test("delete dan clear", async () => {
+  test("delete and clear", async () => {
     const store = new MemoryCacheStore();
 
     await store.set("a", "1", 10);
@@ -39,7 +39,7 @@ describe("MemoryCacheStore", () => {
 });
 
 describe("Cache facade", () => {
-  test("put/get menyimpan object sebagai JSON", async () => {
+  test("put/get stores objects as JSON", async () => {
     await Cache.put("user:1", { id: 1, email: "a@b.c" }, 60);
 
     expect(await Cache.get<{ id: number; email: string }>("user:1")).toEqual({
@@ -48,7 +48,7 @@ describe("Cache facade", () => {
     });
   });
 
-  test("has dan forget", async () => {
+  test("has and forget", async () => {
     expect(await Cache.has("k")).toBe(false);
 
     await Cache.put("k", "v");
@@ -59,17 +59,17 @@ describe("Cache facade", () => {
     expect(await Cache.get("k")).toBeNull();
   });
 
-  test("nilai primitif tetap utuh", async () => {
+  test("primitive values stay intact", async () => {
     await Cache.put("n", 42);
     await Cache.put("b", false);
-    await Cache.put("s", "teks");
+    await Cache.put("s", "text");
 
     expect(await Cache.get<number>("n")).toBe(42);
     expect(await Cache.get<boolean>("b")).toBe(false);
-    expect(await Cache.get<string>("s")).toBe("teks");
+    expect(await Cache.get<string>("s")).toBe("text");
   });
 
-  test("remember hanya menghitung sekali selama TTL", async () => {
+  test("remember only runs the loader once within the TTL", async () => {
     let calls = 0;
     const loader = async () => {
       calls += 1;
@@ -87,32 +87,32 @@ describe("Cache facade", () => {
     expect(await Cache.remember("stats", 60, loader)).toEqual({ total: 2 });
   });
 
-  test("remember tidak menyimpan null", async () => {
+  test("remember does not cache null", async () => {
     let calls = 0;
     const loader = () => {
       calls += 1;
       return null;
     };
 
-    await Cache.remember("kosong", 60, loader);
-    await Cache.remember("kosong", 60, loader);
+    await Cache.remember("empty", 60, loader);
+    await Cache.remember("empty", 60, loader);
 
     expect(calls).toBe(2);
-    expect(await Cache.has("kosong")).toBe(false);
+    expect(await Cache.has("empty")).toBe(false);
   });
 
-  test("increment menambah nilai numerik", async () => {
+  test("increment adds to the numeric value", async () => {
     expect(await Cache.increment("hits")).toBe(1);
     expect(await Cache.increment("hits", 2)).toBe(3);
     expect(await Cache.increment("hits")).toBe(4);
   });
 
-  test("key tidak valid ditolak", async () => {
-    await expect(Cache.get("key dengan spasi")).rejects.toThrow(/tidak valid/);
-    await expect(Cache.put("", 1)).rejects.toThrow(/tidak valid/);
+  test("an invalid key is rejected", async () => {
+    await expect(Cache.get("key with space")).rejects.toThrow(/Invalid cache key/);
+    await expect(Cache.put("", 1)).rejects.toThrow(/Invalid cache key/);
   });
 
-  test("Cache.use mengganti driver", async () => {
+  test("Cache.use swaps the driver", async () => {
     const original = Cache.driver;
     const replacement = new MemoryCacheStore();
 
@@ -125,8 +125,8 @@ describe("Cache facade", () => {
   });
 });
 
-describe("cache di halaman depan", () => {
-  test("GET / memakai Cache.remember dan tetap merender", async () => {
+describe("cache on the home page", () => {
+  test("GET / uses Cache.remember and still renders", async () => {
     const first = await ctx.app.request("/");
     const second = await ctx.app.request("/");
 

@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 
 describe("Queue (in-memory)", () => {
-  test("dispatch lalu drain menjalankan job", async () => {
+  test("dispatch then drain runs the job", async () => {
     await Queue.dispatch("send-welcome-email", {
       email: "budi@example.com",
       name: "Budi",
@@ -39,16 +39,16 @@ describe("Queue (in-memory)", () => {
     });
   });
 
-  test("job tidak dikenal dicatat sebagai failure", async () => {
-    await ctx.queue.push("job-yang-tidak-ada", {});
+  test("an unknown job is recorded as a failure", async () => {
+    await ctx.queue.push("unknown-job", {});
     await ctx.queue.drain();
 
     expect(ctx.queue.failures).toHaveLength(1);
-    expect(ctx.queue.failures[0]?.name).toBe("job-yang-tidak-ada");
-    expect(ctx.queue.failures[0]?.error).toContain("tidak terdaftar");
+    expect(ctx.queue.failures[0]?.name).toBe("unknown-job");
+    expect(ctx.queue.failures[0]?.error).toContain("is not registered");
   });
 
-  test("start() memproses job secara periodik lalu stop()", async () => {
+  test("start() processes jobs periodically then stop()", async () => {
     const queue = new MemoryQueueDriver();
     Queue.use(queue);
 
@@ -63,7 +63,7 @@ describe("Queue (in-memory)", () => {
 });
 
 describe("Consumer Cloudflare Queues", () => {
-  test("ack job sukses dan retry job gagal", async () => {
+  test("acks successful jobs and retries failing ones", async () => {
     const acked: string[] = [];
     const retried: string[] = [];
 
@@ -77,7 +77,7 @@ describe("Consumer Cloudflare Queues", () => {
     const result = await consumeQueueBatch(
       {
         queue: "test-queue",
-        messages: [makeMessage("send-welcome-email", "1"), makeMessage("tidak-ada", "2")],
+        messages: [makeMessage("send-welcome-email", "1"), makeMessage("missing-job", "2")],
       },
       { silent: true },
     );

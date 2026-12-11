@@ -18,78 +18,78 @@ function task(name: string, cron: string, run: () => void | Promise<void>): Sche
 }
 
 describe("Scheduler", () => {
-  test("validasi registrasi tugas", () => {
+  test("validates task registration", () => {
     const scheduler = new Scheduler();
 
     expect(() => scheduler.register(task("a", "0 * * * *", () => {}))).not.toThrow();
-    expect(() => scheduler.register(task("a", "0 * * * *", () => {}))).toThrow(/sudah terdaftar/);
-    expect(() => scheduler.register(task("", "0 * * * *", () => {}))).toThrow(/wajib punya nama/);
-    expect(() => scheduler.register(task("b", " ", () => {}))).toThrow(/ekspresi cron/);
+    expect(() => scheduler.register(task("a", "0 * * * *", () => {}))).toThrow(/is already registered/);
+    expect(() => scheduler.register(task("", "0 * * * *", () => {}))).toThrow(/must have a name/);
+    expect(() => scheduler.register(task("b", " ", () => {}))).toThrow(/must have a cron expression/);
   });
 
-  test("forCron mencocokkan ekspresi dan wildcard", () => {
+  test("forCron matches expressions and wildcards", () => {
     const scheduler = new Scheduler().registerAll([
-      task("harian", "0 0 * * *", () => {}),
-      task("per-jam", "0 * * * *", () => {}),
+      task("daily", "0 0 * * *", () => {}),
+      task("hourly", "0 * * * *", () => {}),
     ]);
 
-    expect(scheduler.forCron("0 * * * *").map((item) => item.name)).toEqual(["per-jam"]);
-    expect(scheduler.forCron("*").map((item) => item.name)).toEqual(["harian", "per-jam"]);
+    expect(scheduler.forCron("0 * * * *").map((item) => item.name)).toEqual(["hourly"]);
+    expect(scheduler.forCron("*").map((item) => item.name)).toEqual(["daily", "hourly"]);
     expect(scheduler.forCron("*/5 * * * *")).toEqual([]);
   });
 
-  test("run menjalankan tugas yang cocok dan mencatat hasilnya", async () => {
+  test("run executes the matching tasks and records the results", async () => {
     const calls: string[] = [];
     const scheduler = new Scheduler().registerAll([
-      task("satu", "0 * * * *", () => {
-        calls.push("satu");
+      task("one", "0 * * * *", () => {
+        calls.push("one");
       }),
-      task("dua", "0 * * * *", async () => {
-        calls.push("dua");
+      task("two", "0 * * * *", async () => {
+        calls.push("two");
       }),
-      task("lain", "0 0 * * *", () => {
-        calls.push("lain");
+      task("other", "0 0 * * *", () => {
+        calls.push("other");
       }),
     ]);
 
     const run = await scheduler.run("0 * * * *");
 
-    expect(calls).toEqual(["satu", "dua"]);
+    expect(calls).toEqual(["one", "two"]);
     expect(run.failed).toBe(0);
     expect(run.cron).toBe("0 * * * *");
-    expect(run.results.map((result) => result.task)).toEqual(["satu", "dua"]);
+    expect(run.results.map((result) => result.task)).toEqual(["one", "two"]);
     expect(run.results.every((result) => result.ok)).toBe(true);
   });
 
-  test("kegagalan satu tugas tidak menghentikan tugas lain", async () => {
+  test("one failing task does not stop the others", async () => {
     const calls: string[] = [];
     const scheduler = new Scheduler().registerAll([
-      task("gagal", "*", () => {
+      task("failing", "*", () => {
         throw new Error("db down");
       }),
-      task("lanjut", "*", () => {
-        calls.push("lanjut");
+      task("next", "*", () => {
+        calls.push("next");
       }),
     ]);
 
     const run = await scheduler.run("*");
 
-    expect(calls).toEqual(["lanjut"]);
+    expect(calls).toEqual(["next"]);
     expect(run.failed).toBe(1);
-    expect(run.results[0]).toMatchObject({ task: "gagal", ok: false, error: "db down" });
-    expect(run.results[1]).toMatchObject({ task: "lanjut", ok: true });
+    expect(run.results[0]).toMatchObject({ task: "failing", ok: false, error: "db down" });
+    expect(run.results[1]).toMatchObject({ task: "next", ok: true });
   });
 });
 
-describe("tugas bawaan", () => {
-  test("terdaftar dengan cron yang dipakai wrangler.toml", () => {
+describe("default tasks", () => {
+  test("registered with the cron used by wrangler.toml", () => {
     const tasks = defaultTasks();
 
     expect(tasks.map((item) => item.name)).toEqual(["sessions.prune", "rate_limits.prune"]);
     expect(tasks.map((item) => item.cron)).toEqual(["0 * * * *", "*/15 * * * *"]);
   });
 
-  test("sessions.prune menghapus session kedaluwarsa", async () => {
+  test("sessions.prune deletes expired sessions", async () => {
     const expired = new Date(Date.now() - 60_000).toISOString();
     await Database.execute(
       "INSERT INTO sessions (id, payload, expires_at, last_activity) VALUES (?, ?, ?, ?)",
@@ -112,21 +112,21 @@ describe("tugas bawaan", () => {
     expect(rows.map((row) => row.id)).toEqual(["b".repeat(43)]);
   });
 
-  test("rate_limits.prune menghapus jendela kedaluwarsa", async () => {
+  test("rate_limits.prune deletes expired windows", async () => {
     await Database.execute(
       "INSERT INTO rate_limits (key, hits, expires_at) VALUES (?, ?, ?)",
-      ["lama", 3, new Date(Date.now() - 1000).toISOString()],
+      ["old", 3, new Date(Date.now() - 1000).toISOString()],
     );
     await Database.execute(
       "INSERT INTO rate_limits (key, hits, expires_at) VALUES (?, ?, ?)",
-      ["baru", 1, new Date(Date.now() + 60_000).toISOString()],
+      ["new", 1, new Date(Date.now() + 60_000).toISOString()],
     );
 
     const run = await createScheduler([defaultTasks()[1]!]).run("*/15 * * * *");
 
     expect(run.failed).toBe(0);
     const rows = await Database.query<{ key: string }>("SELECT key FROM rate_limits");
-    expect(rows.map((row) => row.key)).toEqual(["baru"]);
+    expect(rows.map((row) => row.key)).toEqual(["new"]);
   });
 });
 
@@ -145,7 +145,7 @@ describe("bun run schedule", () => {
     return { stdout, stderr, code: await proc.exited };
   }
 
-  test("menjalankan tugas untuk satu cron", async () => {
+  test("runs the tasks for a single cron", async () => {
     const { stdout, stderr, code } = await runScript(['--cron=0 * * * *']);
 
     expect(code).toBe(0);
@@ -155,7 +155,7 @@ describe("bun run schedule", () => {
     expect(stderr).toBe("");
   });
 
-  test("tanpa --cron menjalankan semua tugas", async () => {
+  test("without --cron it runs every task", async () => {
     const { stdout, code } = await runScript([]);
 
     expect(code).toBe(0);
@@ -163,11 +163,11 @@ describe("bun run schedule", () => {
     expect(stdout).toContain("rate_limits.prune");
   });
 
-  test("cron tanpa tugas memberi daftar yang tersedia", async () => {
+  test("a cron without tasks lists the available ones", async () => {
     const { stdout, code } = await runScript(["--cron=0 0 1 1 *"]);
 
     expect(code).toBe(0);
-    expect(stdout).toContain("Tidak ada tugas");
+    expect(stdout).toContain("No task for cron");
     expect(stdout).toContain("0 * * * *");
   });
 });

@@ -23,12 +23,12 @@ describe("seeders", () => {
     await seeder.run();
     expect(await User.count()).toBe(3);
 
-    await seeder.run(); // dijalankan ulang tidak menambah duplikat
+    await seeder.run(); // running it again adds no duplicates
     expect(await User.count()).toBe(3);
     expect(await User.findByEmail("budi@example.com")).not.toBeNull();
   });
 
-  test("PostSeeder membuat post dengan author dan idempotent", async () => {
+  test("PostSeeder creates posts with an author and is idempotent", async () => {
     await new UserSeeder().run();
     const seeder = new PostSeeder();
 
@@ -44,12 +44,12 @@ describe("seeders", () => {
     expect(await Post.count()).toBe(3);
   });
 
-  test("PostSeeder tanpa user hanya skip", async () => {
+  test("PostSeeder without users only skips", async () => {
     await new PostSeeder().run();
     expect(await Post.count()).toBe(0);
   });
 
-  test("DatabaseSeeder menjalankan semua seeder", async () => {
+  test("DatabaseSeeder runs every seeder", async () => {
     await new DatabaseSeeder().run();
 
     expect(await User.count()).toBe(3);
@@ -57,9 +57,9 @@ describe("seeders", () => {
   });
 
   test("registry & resolveSeeder", () => {
-    // Urutan registry mengikuti generated file (DatabaseSeeder dulu, sisanya alfabetis).
+    // The registry order follows the generated file (DatabaseSeeder first, the rest alphabetically).
     expect(Object.keys(seeders).sort()).toEqual(["DatabaseSeeder", "PostSeeder", "UserSeeder"]);
     expect(resolveSeeder("UserSeeder")).toBeInstanceOf(UserSeeder);
-    expect(() => resolveSeeder("TidakAda")).toThrow(/tidak ditemukan/);
+    expect(() => resolveSeeder("MissingSeeder")).toThrow(/not found/);
   });
 });

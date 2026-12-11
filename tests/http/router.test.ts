@@ -27,16 +27,16 @@ describe("RouteRegistry", () => {
     expect(registry.all().map((item) => item.name)).toEqual(["users.show", "users.index"]);
   });
 
-  test("nama duplikat ditolak, kecuali route yang persis sama", () => {
+  test("duplicate names are rejected, except the exact same route", () => {
     const registry = new RouteRegistry().register("a", "GET", "/a");
 
     expect(() => registry.register("a", "GET", "/a")).not.toThrow();
-    expect(() => registry.register("a", "POST", "/a")).toThrow(/sudah dipakai/);
-    expect(() => registry.register("a", "GET", "/lain")).toThrow(/sudah dipakai/);
-    expect(() => registry.register("  ", "GET", "/x")).toThrow(/wajib diisi/);
+    expect(() => registry.register("a", "POST", "/a")).toThrow(/is already used/);
+    expect(() => registry.register("a", "GET", "/other")).toThrow(/is already used/);
+    expect(() => registry.register("  ", "GET", "/x")).toThrow(/is required/);
   });
 
-  test("url mengisi parameter dan meng-encode nilainya", () => {
+  test("url fills in parameters and encodes their values", () => {
     const registry = new RouteRegistry()
       .register("users.show", "GET", "/users/:id")
       .register("posts.show", "GET", "/users/:userId/posts/:postId")
@@ -49,15 +49,15 @@ describe("RouteRegistry", () => {
     expect(registry.url("home")).toBe("/");
   });
 
-  test("parameter kurang atau nama tidak dikenal melempar error", () => {
+  test("a missing parameter or an unknown name throws", () => {
     const registry = new RouteRegistry().register("users.show", "GET", "/users/:id");
 
-    expect(() => registry.url("users.show")).toThrow(/Parameter "id" wajib/);
-    expect(() => registry.url("tidak.ada")).toThrow(/tidak terdaftar/);
-    expect(() => registry.url("tidak.ada")).toThrow(/users.show/);
+    expect(() => registry.url("users.show")).toThrow(/Parameter "id" is required/);
+    expect(() => registry.url("missing.route")).toThrow(/is not registered/);
+    expect(() => registry.url("missing.route")).toThrow(/users.show/);
   });
 
-  test("clear mengosongkan registry", () => {
+  test("clear empties the registry", () => {
     const registry = new RouteRegistry().register("a", "GET", "/a");
     registry.clear();
 
@@ -66,8 +66,8 @@ describe("RouteRegistry", () => {
   });
 });
 
-describe("named routes di aplikasi", () => {
-  test("route() membangun URL dari route yang terdaftar", () => {
+describe("named routes in the app", () => {
+  test("route() builds a URL from a registered route", () => {
     expect(route("home")).toBe("/");
     expect(route("users.index")).toBe("/users");
     expect(route("api.users.show", { id: 5 })).toBe("/api/users/5");
@@ -75,7 +75,7 @@ describe("named routes di aplikasi", () => {
     expect(route("api.posts.show", { id: "3" })).toBe("/api/posts/3");
   });
 
-  test("setiap nama menunjuk method + path yang benar-benar terdaftar", () => {
+  test("every name points to a method + path that is actually registered", () => {
     const registered = new Set(ctx.app.routes.map((item) => `${item.method} ${item.path}`));
 
     for (const named of namedRoutes.all()) {
@@ -83,19 +83,19 @@ describe("named routes di aplikasi", () => {
     }
   });
 
-  test("tidak ada nama ganda", () => {
+  test("there are no duplicate names", () => {
     const names = namedRoutes.all().map((item) => item.name);
     expect(new Set(names).size).toBe(names.length);
   });
 
-  test("URL upload memakai route() helper", async () => {
+  test("the upload URL uses the route() helper", async () => {
     const register = await ctx.app.request("/api/auth/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         name: "Rina",
         email: "rina@example.com",
-        password: "rahasia-rahasia",
+        password: "secret-secret",
       }),
     });
     const { token } = ((await register.json()) as { data: { token: string } }).data;
@@ -120,7 +120,7 @@ describe("named routes di aplikasi", () => {
 });
 
 describe("bun run routes", () => {
-  test("mencetak tabel route beserta namanya", async () => {
+  test("prints the route table together with its names", async () => {
     const proc = Bun.spawn([process.execPath, "run", "scripts/routes.ts"], {
       cwd: ROOT,
       stdout: "pipe",
@@ -135,6 +135,6 @@ describe("bun run routes", () => {
     expect(stdout).toContain("METHOD");
     expect(stdout).toContain("api.users.show");
     expect(stdout).toContain("/api/uploads/:id");
-    expect(stdout).toMatch(/\d+ route, \d+ bernama/);
+    expect(stdout).toMatch(/\d+ routes, \d+ named/);
   });
 });

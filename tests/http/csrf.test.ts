@@ -23,7 +23,7 @@ beforeEach(async () => {
   ctx = await createTestContext();
 });
 
-/** Route uji dipasang di app sungguhan, jadi middleware global ikut berlaku. */
+/** Test routes are mounted on the real app, so global middleware applies too. */
 function mountWebRoutes() {
   ctx.app.get("/form", (c) => c.json({ token: csrfToken(c) }));
   ctx.app.post("/submit", (c) => c.json({ ok: true }));
@@ -37,7 +37,7 @@ function cookieFrom(res: Response): string | undefined {
 }
 
 describe("csrfToken", () => {
-  test("stabil dalam satu session", async () => {
+  test("is stable within one session", async () => {
     const app = mountWebRoutes();
 
     const firstRes = await app.request("/form");
@@ -50,7 +50,7 @@ describe("csrfToken", () => {
     expect(((await second.json()) as { token: string }).token).toBe(token);
   });
 
-  test("disimpan di session", async () => {
+  test("is stored in the session", async () => {
     const app = mountWebRoutes();
     const res = await app.request("/form");
     const id = cookieFrom(res)?.split("=")[1] ?? "";
@@ -64,21 +64,21 @@ describe("csrfToken", () => {
 });
 
 describe("csrfProtection", () => {
-  test("GET tidak butuh token", async () => {
+  test("GET does not need a token", async () => {
     const res = await mountWebRoutes().request("/form");
 
     expect(res.status).toBe(200);
   });
 
-  test("POST tanpa token ditolak 403", async () => {
+  test("POST without a token is rejected with 403", async () => {
     const res = await mountWebRoutes().request("/submit", { method: "POST" });
 
-    // Route web menjawab HTML, route /api menjawab JSON dengan code yang sama.
+    // Web routes answer HTML, /api routes answer JSON with the same code.
     expect(res.status).toBe(403);
     expect(await res.text()).toContain("CSRF");
   });
 
-  test("POST dengan header x-csrf-token diterima", async () => {
+  test("POST with the x-csrf-token header is accepted", async () => {
     const app = mountWebRoutes();
     const formRes = await app.request("/form");
     const { token } = (await formRes.json()) as { token: string };
@@ -92,7 +92,7 @@ describe("csrfProtection", () => {
     expect(await res.json()).toEqual({ ok: true });
   });
 
-  test("POST dengan field _token di form diterima", async () => {
+  test("POST with the _token field in the form is accepted", async () => {
     const app = mountWebRoutes();
     const formRes = await app.request("/form");
     const { token } = (await formRes.json()) as { token: string };
@@ -109,7 +109,7 @@ describe("csrfProtection", () => {
     expect(res.status).toBe(200);
   });
 
-  test("POST dengan field _token di JSON diterima", async () => {
+  test("POST with the _token field in JSON is accepted", async () => {
     const app = mountWebRoutes();
     const formRes = await app.request("/form");
     const { token } = (await formRes.json()) as { token: string };
@@ -123,12 +123,12 @@ describe("csrfProtection", () => {
     expect(res.status).toBe(200);
   });
 
-  test("token salah atau tanpa session ditolak 403", async () => {
+  test("a wrong token or a missing session is rejected with 403", async () => {
     const app = mountWebRoutes();
 
     const wrong = await app.request("/submit", {
       method: "POST",
-      headers: { [CSRF_HEADER]: "token-ngawur" },
+      headers: { [CSRF_HEADER]: "bogus-token" },
     });
     expect(wrong.status).toBe(403);
 
@@ -139,15 +139,15 @@ describe("csrfProtection", () => {
     expect(noSession.status).toBe(403);
   });
 
-  test("/api/* dikecualikan karena memakai JWT/token", async () => {
-    ctx.app.post("/api/apa-saja", (c) => c.json({ ok: true }));
+  test("/api/* is exempt because it uses JWT/token", async () => {
+    ctx.app.post("/api/anything", (c) => c.json({ ok: true }));
 
-    const res = await ctx.app.request("/api/apa-saja", { method: "POST" });
+    const res = await ctx.app.request("/api/anything", { method: "POST" });
 
     expect(res.status).toBe(200);
   });
 
-  test("verifyCsrf bisa dipanggil manual dari controller", async () => {
+  test("verifyCsrf can be called manually from a controller", async () => {
     ctx.app.get("/token", (c) => c.json({ token: csrfToken(c) }));
     ctx.app.post("/manual", async (c) => {
       await verifyCsrf(c);
@@ -167,50 +167,50 @@ describe("csrfProtection", () => {
 });
 
 describe("cookie helpers", () => {
-  test("write/read/forget dengan default aman", async () => {
+  test("write/read/forget with secure defaults", async () => {
     ctx.app.get("/set", (c) => {
-      writeCookie(c, ctx.config, "tema", "gelap", { maxAge: 60 });
+      writeCookie(c, ctx.config, "theme", "dark", { maxAge: 60 });
       return c.json({ ok: true });
     });
-    ctx.app.get("/get", (c) => c.json({ tema: readCookie(c, "tema") ?? null }));
+    ctx.app.get("/get", (c) => c.json({ theme: readCookie(c, "theme") ?? null }));
     ctx.app.get("/forget", (c) => {
-      forgetCookie(c, ctx.config, "tema");
+      forgetCookie(c, ctx.config, "theme");
       return c.json({ ok: true });
     });
 
     const setRes = await ctx.app.request("/set");
-    const raw = setRes.headers.getSetCookie?.().find((value) => value.startsWith("tema=")) ?? "";
+    const raw = setRes.headers.getSetCookie?.().find((value) => value.startsWith("theme=")) ?? "";
     expect(raw).toContain("HttpOnly");
     expect(raw).toContain("SameSite=Lax");
     expect(raw).toContain("Path=/");
     expect(raw).not.toContain("Secure"); // development
 
-    const got = await ctx.app.request("/get", { headers: { cookie: "tema=gelap" } });
-    expect(await got.json()).toEqual({ tema: "gelap" });
+    const got = await ctx.app.request("/get", { headers: { cookie: "theme=dark" } });
+    expect(await got.json()).toEqual({ theme: "dark" });
 
     const forget = await ctx.app.request("/forget");
-    expect(forget.headers.getSetCookie?.().some((value) => value.startsWith("tema="))).toBe(true);
+    expect(forget.headers.getSetCookie?.().some((value) => value.startsWith("theme="))).toBe(true);
   });
 
-  test("Secure aktif di production", async () => {
+  test("Secure is enabled in production", async () => {
     const production = loadConfig({
       APP_ENV: "production",
-      APP_JWT_SECRET: "secret-production-yang-panjang-sekali",
-      APP_KEY: "app-key-production-yang-panjang-sekali",
+      APP_JWT_SECRET: "long-production-secret-value-here",
+      APP_KEY: "long-production-app-key-value-here",
     });
     ctx.app.get("/set-secure", (c) => {
-      writeCookie(c, production, "tema", "gelap");
+      writeCookie(c, production, "theme", "dark");
       return c.json({ ok: true });
     });
 
     const res = await ctx.app.request("/set-secure");
-    const raw = res.headers.getSetCookie?.().find((value) => value.startsWith("tema=")) ?? "";
+    const raw = res.headers.getSetCookie?.().find((value) => value.startsWith("theme=")) ?? "";
     expect(raw).toContain("Secure");
   });
 });
 
 describe("redirect helpers", () => {
-  test("redirectTo dan redirectRoute", async () => {
+  test("redirectTo and redirectRoute", async () => {
     ctx.app.get("/to", (c) => redirectTo(c, "/users", 303));
     ctx.app.get("/named", (c) => redirectRoute(c, "users.index"));
 
@@ -222,7 +222,7 @@ describe("redirect helpers", () => {
     expect(named.headers.get("location")).toBe("/users");
   });
 
-  test("redirectBack hanya untuk host yang sama", async () => {
+  test("redirectBack only allows the same host", async () => {
     ctx.app.get("/back", (c) => redirectBack(c, "/fallback"));
 
     const sameHost = await ctx.app.request("/back", {
@@ -231,7 +231,7 @@ describe("redirect helpers", () => {
     expect(sameHost.headers.get("location")).toBe("/users?page=2");
 
     const foreign = await ctx.app.request("/back", {
-      headers: { referer: "https://jahat.example/steal", host: "localhost" },
+      headers: { referer: "https://evil.example/steal", host: "localhost" },
     });
     expect(foreign.headers.get("location")).toBe("/fallback");
 
@@ -239,16 +239,16 @@ describe("redirect helpers", () => {
     expect(none.headers.get("location")).toBe("/fallback");
   });
 
-  test("safeRedirectPath membuang host asing", () => {
+  test("safeRedirectPath drops a foreign host", () => {
     expect(safeRedirectPath("/users?page=2")).toBe("/users?page=2");
-    expect(safeRedirectPath("https://jahat.example/x")).toBe("/x");
+    expect(safeRedirectPath("https://evil.example/x")).toBe("/x");
     expect(safeRedirectPath(null)).toBe("/");
     expect(safeRedirectPath("")).toBe("/");
   });
 
-  test("redirectWith mem-flash data ke session", async () => {
+  test("redirectWith flashes data into the session", async () => {
     ctx.app.get("/flash", (c) =>
-      redirectWith(c, "/tujuan", { status: "Tersimpan", errors: { name: ["wajib"] } }),
+      redirectWith(c, "/target", { status: "Saved", errors: { name: ["required"] } }),
     );
 
     const res = await ctx.app.request("/flash");
@@ -259,13 +259,13 @@ describe("redirect helpers", () => {
     );
 
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe("/tujuan");
-    expect(row[0]?.payload).toContain("Tersimpan");
+    expect(res.headers.get("location")).toBe("/target");
+    expect(row[0]?.payload).toContain("Saved");
   });
 });
 
-describe("halaman depan", () => {
-  test("meta csrf-token terisi", async () => {
+describe("home page", () => {
+  test("the csrf-token meta is filled", async () => {
     const res = await ctx.app.request("/");
     const html = await res.text();
 

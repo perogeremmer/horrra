@@ -16,13 +16,13 @@ beforeEach(async () => {
 });
 
 describe("MemoryRateLimitStore", () => {
-  test("menghitung hit dalam satu jendela dan reset setelah kedaluwarsa", async () => {
+  test("counts hits within one window and resets after expiry", async () => {
     let clock = 1_000_000;
     const store = new MemoryRateLimitStore(() => clock);
 
     expect(await store.hit("k", 60)).toMatchObject({ count: 1 });
     expect(await store.hit("k", 60)).toMatchObject({ count: 2 });
-    expect(await store.hit("lain", 60)).toMatchObject({ count: 1 });
+    expect(await store.hit("other", 60)).toMatchObject({ count: 1 });
 
     const hit = await store.hit("k", 60);
     expect(hit.count).toBe(3);
@@ -32,7 +32,7 @@ describe("MemoryRateLimitStore", () => {
     expect(await store.hit("k", 60)).toMatchObject({ count: 1 });
   });
 
-  test("prune membersihkan jendela kedaluwarsa", async () => {
+  test("prune clears expired windows", async () => {
     let clock = 2_000_000;
     const store = new MemoryRateLimitStore(() => clock);
 
@@ -47,7 +47,7 @@ describe("MemoryRateLimitStore", () => {
 });
 
 describe("DatabaseRateLimitStore", () => {
-  test("upsert menambah hitungan dan me-reset jendela", async () => {
+  test("upsert increments the count and resets the window", async () => {
     let clock = 3_000_000;
     const store = new DatabaseRateLimitStore(() => clock);
 
@@ -65,7 +65,7 @@ describe("DatabaseRateLimitStore", () => {
     expect(reset.resetAt.getTime()).toBe(clock + 60_000);
   });
 
-  test("key berbeda punya hitungan sendiri", async () => {
+  test("different keys have their own counts", async () => {
     const store = new DatabaseRateLimitStore();
 
     await store.hit("a", 60);
@@ -74,7 +74,7 @@ describe("DatabaseRateLimitStore", () => {
     expect((await store.hit("a", 60)).count).toBe(3);
   });
 
-  test("prune menghapus jendela kedaluwarsa", async () => {
+  test("prune removes expired windows", async () => {
     let clock = 4_000_000;
     const store = new DatabaseRateLimitStore(() => clock);
 
@@ -86,16 +86,16 @@ describe("DatabaseRateLimitStore", () => {
     expect(await Database.query("SELECT key FROM rate_limits")).toHaveLength(0);
   });
 
-  test("menolak key tidak valid", async () => {
+  test("rejects an invalid key", async () => {
     const store = new DatabaseRateLimitStore();
 
-    await expect(store.hit("key dengan spasi", 60)).rejects.toThrow(/tidak valid/);
-    await expect(store.hit("x".repeat(201), 60)).rejects.toThrow(/tidak valid/);
+    await expect(store.hit("key with space", 60)).rejects.toThrow(/Invalid rate limit key/);
+    await expect(store.hit("x".repeat(201), 60)).rejects.toThrow(/Invalid rate limit key/);
   });
 });
 
 describe("RateLimiter", () => {
-  test("menghitung remaining dan allowed", async () => {
+  test("computes remaining and allowed", async () => {
     const store = new MemoryRateLimitStore();
     const limiter = new RateLimiter(store);
 
@@ -113,18 +113,18 @@ describe("RateLimiter", () => {
     expect(await limiter.attempt("k", 3, 60)).toMatchObject({ allowed: false, remaining: 0 });
   });
 
-  test("validasi limit dan window", async () => {
+  test("validates the limit and window", async () => {
     const limiter = new RateLimiter(new MemoryRateLimitStore());
 
-    await expect(limiter.attempt("k", 0, 60)).rejects.toThrow(/Batas/);
-    await expect(limiter.attempt("k", 1, 0)).rejects.toThrow(/Jendela/);
+    await expect(limiter.attempt("k", 0, 60)).rejects.toThrow(/Invalid rate limit value/);
+    await expect(limiter.attempt("k", 1, 0)).rejects.toThrow(/Invalid rate limit window/);
   });
 });
 
 describe("middleware rateLimit", () => {
-  test("429 setelah batas terlampaui, dengan header dan Retry-After", async () => {
+  test("429 once the limit is exceeded, with headers and Retry-After", async () => {
     const small = await createTestContext({ RATE_LIMIT_MAX: "2", RATE_LIMIT_WINDOW: "60" });
-    const body = { email: "tidak-ada@example.com", password: "apa-saja-boleh" };
+    const body = { email: "missing@example.com", password: "anything-goes" };
 
     const first = await small.app.request("/api/auth/login", {
       method: "POST",
@@ -156,9 +156,9 @@ describe("middleware rateLimit", () => {
     expect(payload.error.retry_after).toBeGreaterThan(0);
   });
 
-  test("batas dihitung per IP", async () => {
+  test("the limit is counted per IP", async () => {
     const small = await createTestContext({ RATE_LIMIT_MAX: "1" });
-    const body = { email: "tidak-ada@example.com", password: "x" };
+    const body = { email: "missing@example.com", password: "x" };
 
     const fromA = await small.app.request("/api/auth/login", {
       method: "POST",
@@ -179,7 +179,7 @@ describe("middleware rateLimit", () => {
     expect(fromB.status).toBe(401);
   });
 
-  test("scope auth dan uploads tidak saling memengaruhi", async () => {
+  test("the auth and uploads scopes do not affect each other", async () => {
     const small = await createTestContext({ RATE_LIMIT_MAX: "1" });
 
     await small.app.request("/api/auth/login", {
@@ -192,12 +192,12 @@ describe("middleware rateLimit", () => {
     });
     expect(blocked.status).toBe(429);
 
-    // endpoint terproteksi lain (token API lama) tidak ikut terblokir
+    // other protected endpoints (legacy API token) are not blocked
     const users = await small.app.request("/api/users", { headers: small.authHeaders });
     expect(users.status).toBe(200);
   });
 
-  test("store yang gagal membuat request tetap dilanjutkan (fail open)", async () => {
+  test("a failing store still lets the request through (fail open)", async () => {
     const broken: RateLimitStore = {
       name: "broken",
       async hit() {
@@ -219,9 +219,9 @@ describe("middleware rateLimit", () => {
         log: ctx.log,
       }),
     );
-    app.get("/apa-saja", (c) => c.json({ ok: true }));
+    app.get("/anything", (c) => c.json({ ok: true }));
 
-    const res = await app.request("/apa-saja");
+    const res = await app.request("/anything");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
