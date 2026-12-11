@@ -55,6 +55,7 @@ interface ExecutionContextLike {
 interface Instance {
   app: AppHono;
   db: D1Driver;
+  queueMaxAttempts: number;
 }
 
 /** Satu scheduler per isolate; tugas memakai Database di dalam bootstrap. */
@@ -125,7 +126,7 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
     cache,
     mail,
   });
-  return { app, db };
+  return { app, db, queueMaxAttempts: config.queueMaxAttempts };
 }
 
 function bootstrap(env: WorkerEnv): Promise<Instance> {
@@ -156,8 +157,8 @@ export default {
   },
 
   async queue(batch: Parameters<typeof consumeQueueBatch>[0], env: WorkerEnv): Promise<void> {
-    await bootstrap(env);
-    await consumeQueueBatch(batch);
+    const { queueMaxAttempts } = await bootstrap(env);
+    await consumeQueueBatch(batch, { maxAttempts: queueMaxAttempts });
   },
 
   /**

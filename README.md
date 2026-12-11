@@ -256,6 +256,9 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run seed --class=UserSeeder` | Run a specific seeder |
 | `bun run schedule` | Run every scheduled task once (`--cron="0 * * * *"` for one) |
 | `bun run routes` | List registered routes and their names |
+| `bun run queue:failed` | List failed jobs |
+| `bun run queue:retry --id=3` | Retry one failed job (`--all` for every row) |
+| `bun run queue:flush` | Delete every failed job |
 | `bun test` | Run all tests |
 | `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
@@ -435,7 +438,7 @@ app/
   Storage/                      # StorageDriver (local, R2, memory) + Uploader
   Support/                      # config, HttpError, jwt, hashing, encoding, fileType
   Views/                        # Eta engine and precompile options
-database/migrations/            # 0001_create_users, ..., 0005_sessions, 0006_uploads, 0007_rate_limits
+database/migrations/            # 0001 users ... 0009 failed_jobs
 database/migrations/index.ts    # auto-generated registry (do not edit)
 database/factories/            # UserFactory, PostFactory, UploadFactory
 database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
@@ -483,6 +486,8 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `User::factory()->create()` | `await users().createOne()` |
 | `Mail::to($user)->send(new Welcome())` | `Mail.send(...)` or `notifier.send(user, notification)` |
 | `$user->notify(new Welcome())` | `notifier.send(user, new WelcomeNotification())` |
+| `php artisan queue:failed` | `bun run queue:failed` |
+| `php artisan queue:retry all` | `bun run queue:retry --all` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -580,8 +585,8 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Laravel | Horrra | Notes |
 | --- | --- | --- |
 | Queues with a job registry | yes | memory and Cloudflare Queues |
-| Retry and backoff | partial | delegated to Cloudflare retry policy |
-| Failed jobs table | no | backlog item 9 |
+| Retry and backoff | yes | `QUEUE_MAX_ATTEMPTS` / `QUEUE_BACKOFF`, memory driver and consumer |
+| Failed jobs table | yes | `failed_jobs` plus `queue:failed`, `retry`, `forget`, `flush` |
 | Job chaining, batching, delays | no | |
 | Scheduler and cron triggers | yes | task registry plus `scheduled()` |
 | Mail (`Mail::send`, drivers) | yes | `app/Mail`, log, Resend, and memory drivers |
@@ -1285,8 +1290,24 @@ Drivers:
 | Bun dev / tests | `MemoryQueueDriver` | processed every 100ms; `drain()` for deterministic tests |
 | Cloudflare | `CloudflareQueueDriver` | producer `send()`, consumer `queue()` |
 
-The consumer (`app/Queue/Consumer.ts`) calls `ack()` on success and `retry()` when a
-job throws.
+The consumer (`app/Queue/Consumer.ts`) calls `ack()` on success and `retry()` while attempts
+remain. When the last attempt fails, the job is written to `failed_jobs` and the message is
+acked so it stops looping:
+
+```bash
+bun run queue:failed                # list failed jobs
+bun run queue:retry --id=3          # retry one
+bun run queue:retry --all           # retry everything
+bun run queue:forget --id=3         # delete one row
+bun run queue:flush                 # delete all rows
+```
+
+- `QUEUE_MAX_ATTEMPTS` (default 3) and `QUEUE_BACKOFF` (default 5 seconds, multiplied by the
+  attempt number) control retries. The memory driver honours both; on Cloudflare the platform
+  decides when to deliver again, and the consumer records the failure on the final attempt.
+- Retry runs the job through the same registry, so a success deletes the row and a failure
+  increments `attempts` and stores the new error.
+- `failed_jobs` keeps `uuid`, `job`, `payload`, `error`, `attempts`, and `failed_at`.
 
 ```bash
 curl -X POST localhost:3000/api/jobs/welcome-email \
@@ -1496,6 +1517,8 @@ Notes:
 | `MAIL_DRIVER` | `log` | `log` or `resend` |
 | `MAIL_FROM` | `no-reply@horrra.local` | Sender address |
 | `RESEND_API_KEY` | unset | Required when `MAIL_DRIVER=resend` |
+| `QUEUE_MAX_ATTEMPTS` | `3` | Attempts before a job lands in `failed_jobs` |
+| `QUEUE_BACKOFF` | `5` | Base delay in seconds between attempts |
 | `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
 | `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 
@@ -1536,7 +1559,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 6. CSRF tokens plus cookie and redirect helpers
 - [x] 7. Model factories for tests
 - [x] 8. Mail and notification drivers with templates
-- [ ] 9. Failed jobs, retry, and backoff
+- [x] 9. Failed jobs, retry, and backoff
 - [ ] 10. Encryption (`Crypt`), localization, log channels
 
 ## Contributing

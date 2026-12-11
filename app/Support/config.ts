@@ -18,6 +18,8 @@ export interface AppConfig {
   apiToken: string;
   autoMigrate: boolean;
   queueName: string;
+  queueMaxAttempts: number;
+  queueBackoffSeconds: number;
   /** Rahasia HMAC untuk JWT. */
   jwtSecret: string;
   jwtIssuer: string;
@@ -102,6 +104,8 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     apiToken: get("APP_API_TOKEN", "dev-secret-token"),
     autoMigrate: asBool(get("APP_AUTO_MIGRATE"), appEnv !== "production"),
     queueName: get("APP_QUEUE_NAME", "horrra-default"),
+    queueMaxAttempts: asInt(get("QUEUE_MAX_ATTEMPTS"), 3),
+    queueBackoffSeconds: asInt(get("QUEUE_BACKOFF"), 5),
     jwtSecret,
     jwtIssuer: get("APP_JWT_ISSUER", "horrra"),
     jwtTtlSeconds: asInt(get("APP_JWT_TTL"), 3600),

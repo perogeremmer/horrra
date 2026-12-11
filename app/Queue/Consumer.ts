@@ -1,4 +1,5 @@
 import { runJob } from "./Jobs";
+import { failedJobs } from "./FailedJobs";
 import type { MessageBatchLike } from "./types";
 
 export interface ConsumeResult {
@@ -10,10 +11,17 @@ export interface ConsumeResult {
  * Handler `queue()` untuk Cloudflare Workers (dipanggil wrangler/miniflare).
  * Setiap pesan dijalankan sebagai job, ack jika sukses, retry jika gagal.
  */
+export interface ConsumeOptions {
+  silent?: boolean;
+  /** Total percobaan sebelum dilempar ke failed_jobs (default 3). */
+  maxAttempts?: number;
+}
+
 export async function consumeQueueBatch(
   batch: MessageBatchLike,
-  options: { silent?: boolean } = {},
+  options: ConsumeOptions = {},
 ): Promise<ConsumeResult> {
+  const maxAttempts = Math.max(1, options.maxAttempts ?? 3);
   const result: ConsumeResult = { acked: 0, retried: 0 };
 
   for (const message of batch.messages) {
@@ -25,10 +33,29 @@ export async function consumeQueueBatch(
         console.log(`[queue] ack ${message.body.name} (id=${message.id})`);
       }
     } catch (error) {
-      message.retry();
-      result.retried += 1;
-      if (!options.silent) {
-        console.error(`[queue] retry ${message.body.name} (id=${message.id})`, error);
+      const message_ = error instanceof Error ? error.message : String(error);
+      const attempts = message.attempts ?? 1;
+
+      if (attempts >= maxAttempts) {
+        await failedJobs.record({
+          job: message.body.name,
+          payload: message.body.payload,
+          error: message_,
+          attempts,
+        });
+        message.ack();
+        result.acked += 1;
+
+        if (!options.silent) {
+          console.error(`[queue] failed ${message.body.name} (id=${message.id})`, error);
+        }
+      } else {
+        message.retry();
+        result.retried += 1;
+
+        if (!options.silent) {
+          console.error(`[queue] retry ${message.body.name} (id=${message.id})`, error);
+        }
       }
     }
   }

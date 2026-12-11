@@ -40,7 +40,10 @@ if (config.autoMigrate) {
   );
 }
 
-const queue = new MemoryQueueDriver();
+const queue = new MemoryQueueDriver({
+  maxAttempts: config.queueMaxAttempts,
+  backoffSeconds: config.queueBackoffSeconds,
+});
 queue.start(100);
 
 /**
