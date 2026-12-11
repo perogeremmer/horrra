@@ -4,7 +4,7 @@ import { RateLimiter } from "../../RateLimit/RateLimiter";
 import type { AppContext, AppEnv } from "../context";
 
 export interface RateLimitOptions {
-  /** Pembeda antar endpoint, jadi limit login tidak bercampur dengan upload. */
+  /** Distinguishes endpoints, so the login limit does not mix with uploads. */
   scope?: string;
   max?: number;
   windowSeconds?: number;
@@ -12,7 +12,7 @@ export interface RateLimitOptions {
   key?: (c: AppContext) => string | Promise<string>;
 }
 
-/** IP klien di balik Cloudflare, proxy, atau lokal. */
+/** Client IP behind Cloudflare, a proxy, or local. */
 export function clientIp(c: AppContext): string {
   const cloudflare = c.req.header("cf-connecting-ip");
   if (cloudflare) return cloudflare.trim();
@@ -23,7 +23,7 @@ export function clientIp(c: AppContext): string {
   return c.req.header("x-real-ip")?.trim() || "local";
 }
 
-/** Kunci per user bila sudah login, kalau tidak per IP. */
+/** Key per user when logged in, otherwise per IP. */
 export function userOrIpKey(c: AppContext): string {
   const user = c.get("user");
   return user ? `user:${user.id}` : `ip:${clientIp(c)}`;
@@ -34,9 +34,9 @@ export function userOrIpKey(c: AppContext): string {
  *
  *   app.post("/api/auth/login", rateLimit(container, { scope: "auth", max: 10 }), handler);
  *
- * Response selalu membawa `X-RateLimit-Limit`, `X-RateLimit-Remaining`, dan
- * `X-RateLimit-Reset`. Saat limit terlampaui: 429 + `Retry-After`.
- * Bila store gagal, request dilanjutkan (fail open) supaya tidak mematikan API.
+ * Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and
+ * `X-RateLimit-Reset`. When the limit is exceeded: 429 + `Retry-After`.
+ * When the store fails the request continues (fail open) so the API stays up.
  */
 export const rateLimit = (container: AppContainer, options: RateLimitOptions = {}) =>
   createMiddleware<AppEnv>(async (c, next) => {
@@ -51,7 +51,7 @@ export const rateLimit = (container: AppContainer, options: RateLimitOptions = {
     try {
       result = await new RateLimiter(rateLimitStore).attempt(key, max, windowSeconds);
     } catch (error) {
-      console.error("[rate-limit] store gagal, request dilanjutkan", error);
+      console.error("[rate-limit] store failed, continuing the request", error);
       await next();
       return;
     }
@@ -68,7 +68,7 @@ export const rateLimit = (container: AppContainer, options: RateLimitOptions = {
       return c.json(
         {
           error: {
-            message: "Terlalu banyak request, coba lagi nanti",
+            message: "Too many requests, try again later",
             code: "rate_limited",
             retry_after: retryAfter,
           },

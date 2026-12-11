@@ -6,8 +6,8 @@ interface Entry {
 }
 
 /**
- * Cache di memori proses: untuk development dan test.
- * Data hilang saat proses berhenti dan tidak dibagi antar instance.
+ * In-process memory cache: for development and tests.
+ * Data is lost when the process stops and is not shared across instances.
  */
 export class MemoryCacheStore implements CacheStore {
   readonly name = "memory";
@@ -36,7 +36,7 @@ export class MemoryCacheStore implements CacheStore {
     this.#entries.delete(key);
   }
 
-  /** Jumlah entri tersimpan, termasuk yang belum dibersihkan (untuk test). */
+  /** Count of stored entries, including ones not yet evicted (for tests). */
   get size(): number {
     return this.#entries.size;
   }

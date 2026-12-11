@@ -1,11 +1,11 @@
 /**
- * Daftar route yang terdaftar (analog `php artisan route:list`).
+ * List the registered routes (the equivalent of `php artisan route:list`).
  *
  *   bun run routes
  *   horrra route:list
  *
- * Aplikasi dibuat dengan driver di memori, jadi perintah ini tidak menyentuh
- * database atau storage proyek.
+ * The app is built with in-memory drivers, so this command never touches the
+ * project database or storage.
  */
 import { createApp } from "../app/Kernel";
 import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
@@ -55,15 +55,15 @@ for (const row of rows) {
   console.log(`${row.method.padEnd(methodWidth)}  ${row.path.padEnd(pathWidth)}  ${row.name}`);
 }
 
-// Deteksi drift: nama yang menunjuk route yang tidak terdaftar lagi.
+// Drift detection: names that point at a route which is no longer registered.
 const orphaned = namedRoutes
   .all()
   .filter((item) => !registered.has(`${item.method} ${item.path}`));
 
-console.log(`\n${rows.length} route, ${names.size} bernama`);
+console.log(`\n${rows.length} routes, ${names.size} named`);
 
 if (orphaned.length > 0) {
-  console.error("\nNama route tanpa route terdaftar:");
+  console.error("\nRoute names without a registered route:");
   for (const item of orphaned) {
     console.error(`  ${item.name} -> ${item.method} ${item.path}`);
   }

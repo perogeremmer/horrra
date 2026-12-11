@@ -36,11 +36,10 @@ function parsePayload(payload: string): Record<string, unknown> {
 }
 
 /**
- * Penyimpanan job gagal (analog tabel `failed_jobs` Laravel).
+ * Failed job storage (analogue of Laravel's `failed_jobs` table).
  *
- * Mencatat job yang sudah habis percobaan, bisa di-retry dari CLI.
- * Pencatatan tidak boleh menggagalkan queue, jadi error database hanya
- * di-log.
+ * Records jobs that have exhausted their attempts; they can be retried from the CLI.
+ * Recording must never fail the queue, so database errors are only logged.
  */
 export const failedJobs = {
   async record(input: RecordFailedJobInput): Promise<number | null> {
@@ -60,7 +59,7 @@ export const failedJobs = {
 
       return typeof result.lastInsertId === "number" ? result.lastInsertId : null;
     } catch (error) {
-      Log.error("gagal mencatat failed job", { error: String(error) });
+      Log.error("failed to record failed job", { error: String(error) });
       return null;
     }
   },
@@ -83,7 +82,7 @@ export const failedJobs = {
     return Number(row?.total ?? 0);
   },
 
-  /** Jalankan ulang satu job; baris dihapus bila berhasil. */
+  /** Run one job again; the row is deleted when it succeeds. */
   async retry(id: number, runner: typeof runJob = runJob): Promise<boolean> {
     const row = await failedJobs.find(id);
     if (!row) return false;

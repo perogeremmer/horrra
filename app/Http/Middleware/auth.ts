@@ -9,9 +9,9 @@ function extractToken(header: string | undefined): string | undefined {
 }
 
 /**
- * Middleware auth sederhana berbasis token.
- * Kirim `Authorization: Bearer <APP_API_TOKEN>` (atau header `x-api-token`).
- * Ganti dengan JWT/session sesuai kebutuhan.
+ * Simple token based auth middleware.
+ * Send `Authorization: Bearer <APP_API_TOKEN>` (or the `x-api-token` header).
+ * Replace this with JWT/session auth as needed.
  */
 export const authenticate = (config: AppConfig) =>
   createMiddleware<AppEnv>(async (c, next) => {
@@ -22,8 +22,8 @@ export const authenticate = (config: AppConfig) =>
       return c.json(
         {
           error: {
-            message: "Unauthorized: token tidak ditemukan",
-            hint: "Kirim header Authorization: Bearer <token>",
+            message: "Unauthorized: token not found",
+            hint: "Send an Authorization: Bearer <token> header",
           },
         },
         401,
@@ -31,7 +31,7 @@ export const authenticate = (config: AppConfig) =>
     }
 
     if (config.apiToken && token !== config.apiToken) {
-      return c.json({ error: { message: "Unauthorized: token salah" } }, 401);
+      return c.json({ error: { message: "Unauthorized: invalid token" } }, 401);
     }
 
     await next();

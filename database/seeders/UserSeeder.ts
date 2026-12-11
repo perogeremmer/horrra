@@ -2,7 +2,7 @@ import { Seeder } from "./Seeder";
 import { hashPassword } from "../../app/Support/hash";
 import { User, type UserRow } from "../../app/Models/User";
 
-/** Password demo untuk semua user hasil seeder. */
+/** Demo password for every user created by the seeder. */
 export const DEMO_PASSWORD = "password";
 
 export class UserSeeder extends Seeder {

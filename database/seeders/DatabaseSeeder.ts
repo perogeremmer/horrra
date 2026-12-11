@@ -2,7 +2,7 @@ import { Seeder } from "./Seeder";
 import { UserSeeder } from "./UserSeeder";
 import { PostSeeder } from "./PostSeeder";
 
-/** Seeder utama: analog `DatabaseSeeder` di Laravel. */
+/** Main seeder: the `DatabaseSeeder` equivalent in Laravel. */
 export class DatabaseSeeder extends Seeder {
   readonly name = "DatabaseSeeder";
 

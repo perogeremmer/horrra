@@ -1,24 +1,24 @@
 /**
- * Kontrak session store (analog driver session di Laravel).
+ * Session store contract (the analogue of session drivers in Laravel).
  *
- * Driver cukup menyimpan payload JSON per session id, sehingga backend bisa
- * ditukar tanpa mengubah `Session`:
- * - database  -> tabel `sessions` (Bun + Cloudflare D1)
- * - memory    -> Map di proses (test/dev)
+ * A driver only has to store a JSON payload per session id, so the backend
+ * can be swapped without changing `Session`:
+ * - database  -> `sessions` table (Bun + Cloudflare D1)
+ * - memory    -> in-process Map (test/dev)
  * - file      -> storage/framework/sessions (Bun)
- * - cache     -> Redis/KV/Upstash lewat adapter `CacheStore`
+ * - cache     -> Redis/KV/Upstash via the `CacheStore` adapter
  */
 export type SessionPayload = Record<string, unknown>;
 
 export interface SessionStore {
   readonly name: string;
-  /** Null bila tidak ada atau sudah kedaluwarsa (driver yang membersihkan). */
+  /** Null when there is nothing or it already expired (drivers clean up on read). */
   read(id: string): Promise<SessionPayload | null>;
   write(id: string, payload: SessionPayload, expiresAt: Date): Promise<void>;
   delete(id: string): Promise<void>;
 }
 
-/** Id session: base64url, cukup panjang supaya tidak bisa ditebak. */
+/** Session id: base64url, long enough that it cannot be guessed. */
 export const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{16,160}$/;
 
 export function isSessionId(value: string | undefined | null): value is string {

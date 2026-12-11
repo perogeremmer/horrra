@@ -21,10 +21,11 @@ function asciiSignature(value: string): number[] {
 }
 
 /**
- * Deteksi tipe file dari magic bytes, bukan dari header/ekstensi kiriman client.
+ * Detect the file type from magic bytes, not from the header/extension the
+ * client sent.
  *
- * Sengaja hanya image raster + PDF: SVG dan HTML tidak diterima karena bisa
- * dipakai untuk XSS saat file disajikan kembali ke browser.
+ * Deliberately raster images + PDF only: SVG and HTML are rejected because
+ * they can be used for XSS when the file is served back to a browser.
  */
 export function detectFileType(bytes: Uint8Array): DetectedFileType | null {
   if (matches(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {

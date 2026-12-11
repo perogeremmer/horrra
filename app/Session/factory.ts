@@ -4,11 +4,11 @@ import { MemorySessionStore } from "./drivers/MemorySessionStore";
 import type { SessionStore } from "./types";
 
 /**
- * Driver session yang portabel (tidak butuh filesystem atau binding khusus).
+ * Portable session drivers (no filesystem or special binding required).
  *
- * Driver `file` dan `cache` sengaja dibuat di entry point masing-masing
- * (src/server.ts dan src/worker.ts) karena butuh `node:fs`, binding KV, atau
- * koneksi Redis.
+ * The `file` and `cache` drivers are deliberately built in their own entry points
+ * (src/server.ts and src/worker.ts) because they need `node:fs`, a KV binding, or
+ * a Redis connection.
  */
 export function createPortableSessionStore(config: AppConfig): SessionStore {
   if (config.sessionDriver === "memory") return new MemorySessionStore();

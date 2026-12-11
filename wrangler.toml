@@ -8,8 +8,8 @@ workers_dev = true
 [observability]
 enabled = true
 
-# Cron Trigger: Cloudflare memanggil handler `scheduled()` sesuai ekspresi ini.
-# Ekspresi harus sama dengan `cron` di app/Scheduler/tasks.ts.
+# Cron Trigger: Cloudflare calls the `scheduled()` handler according to this expression.
+# The expression must match `cron` in app/Scheduler/tasks.ts.
 [triggers]
 crons = ["0 * * * *", "*/15 * * * *"]
 
@@ -20,7 +20,7 @@ APP_DEBUG = "0"
 APP_API_TOKEN = "change-me-in-production"
 APP_AUTO_MIGRATE = "1"
 APP_QUEUE_NAME = "horrra-default"
-# Ganti dengan secret asli: wrangler secret put APP_JWT_SECRET
+# Replace with the real secret: wrangler secret put APP_JWT_SECRET
 APP_JWT_SECRET = "replace-this-with-a-48-byte-random-secret-value"
 APP_JWT_ISSUER = "horrra"
 APP_JWT_TTL = "3600"
@@ -32,27 +32,27 @@ RATE_LIMIT_MAX = "60"
 RATE_LIMIT_WINDOW = "60"
 QUEUE_MAX_ATTEMPTS = "3"
 QUEUE_BACKOFF = "5"
-# Ganti lewat: wrangler secret put APP_KEY
+# Set it with: wrangler secret put APP_KEY
 APP_KEY = "replace-this-with-a-32-byte-random-secret-value"
 APP_LOCALE = "en"
 APP_FALLBACK_LOCALE = "en"
 LOG_CHANNEL = "json"
 
-# SQLite di Cloudflare = D1.
-# Buat database dengan: wrangler d1 create horrra
-# lalu ganti database_id di bawah.
+# SQLite on Cloudflare is D1.
+# Create the database with: wrangler d1 create horrra
+# then replace the database_id below.
 [[d1_databases]]
 binding = "DB"
 database_name = "horrra"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
-# Upload file (image + PDF). Buat bucket dengan:
+# File upload (image + PDF). Create the bucket with:
 # wrangler r2 bucket create horrra-uploads
 [[r2_buckets]]
 binding = "UPLOADS"
 bucket_name = "horrra-uploads"
 
-# Buat queue dengan: wrangler queues create horrra-default
+# Create the queue with: wrangler queues create horrra-default
 [[queues.producers]]
 binding = "QUEUE"
 queue = "horrra-default"

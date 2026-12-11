@@ -1,6 +1,6 @@
 /**
- * Error yang aman dilempar dari controller / service.
- * `onError` middleware akan mengubahnya menjadi response JSON/HTML yang rapi.
+ * Error that is safe to throw from a controller / service.
+ * The `onError` middleware turns it into a clean JSON/HTML response.
  */
 export class HttpError extends Error {
   readonly status: number;

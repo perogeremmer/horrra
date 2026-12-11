@@ -1,11 +1,11 @@
 /**
- * Jalankan tugas terjadwal dari CLI (Bun).
+ * Run the scheduled tasks from the CLI (Bun).
  *
- *   bun run schedule                          # semua tugas sekali
- *   bun run schedule --cron="0 * * * *"       # tugas untuk cron tertentu
+ *   bun run schedule                          # every task once
+ *   bun run schedule --cron="0 * * * *"       # tasks for one cron expression
  *
- * Di Cloudflare, tugas ini otomatis jalan lewat handler `scheduled()`
- * berdasarkan `[triggers] crons` di wrangler.toml.
+ * On Cloudflare these tasks run automatically through the `scheduled()`
+ * handler, driven by `[triggers] crons` in wrangler.toml.
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -23,7 +23,7 @@ if (dbFile !== ":memory:") {
 const db = new BunSqliteDriver(dbFile);
 Database.use(db);
 
-// Tabel session dan rate limit harus ada sebelum tugas prune dijalankan.
+// The session and rate limit tables must exist before the prune tasks run.
 await new Migrator(db).migrate(migrations);
 
 const args = process.argv.slice(2);
@@ -34,11 +34,11 @@ const scheduler = createScheduler();
 const planned = scheduler.forCron(cron);
 
 console.log(`DB: ${dbFile} (${db.name})`);
-console.log(`Cron: ${cron} (${planned.length} tugas)\n`);
+console.log(`Cron: ${cron} (${planned.length} tasks)\n`);
 
 if (planned.length === 0) {
   console.log(
-    `Tidak ada tugas untuk cron "${cron}". Tersedia: ${scheduler
+    `No task for cron "${cron}". Available: ${scheduler
       .tasks()
       .map((task) => task.cron)
       .join(", ")}`,
@@ -51,7 +51,7 @@ if (planned.length === 0) {
     console.log(`${status} ${result.task} (${result.durationMs}ms)${result.error ? `: ${result.error}` : ""}`);
   }
 
-  console.log(`\n${run.results.length - run.failed} sukses, ${run.failed} gagal (${run.durationMs}ms)`);
+  console.log(`\n${run.results.length - run.failed} succeeded, ${run.failed} failed (${run.durationMs}ms)`);
   if (run.failed > 0) process.exitCode = 1;
 }
 

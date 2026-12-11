@@ -14,7 +14,7 @@ const createPostRequest = formRequest(
     body: z.string().max(10_000).optional(),
     published: z.coerce.boolean().optional(),
   }),
-  "Data post tidak valid",
+  "Invalid post data",
 );
 
 export class PostController extends Controller {
@@ -29,7 +29,7 @@ export class PostController extends Controller {
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const post = await Post.find<PostRow>(id);
-    if (!post) throw HttpError.notFound(`Post dengan id ${id} tidak ditemukan`);
+    if (!post) throw HttpError.notFound(`Post with id ${id} not found`);
 
     const author = await Post.author(post).get();
     return c.json({ data: { ...post, author } });
@@ -40,7 +40,7 @@ export class PostController extends Controller {
     const data = await createPostRequest.validate(c);
 
     const author = await User.find(data.user_id);
-    if (!author) throw HttpError.unprocessable("user_id tidak ditemukan");
+    if (!author) throw HttpError.unprocessable("user_id not found");
 
     const post = await Post.create<PostRow>({
       user_id: data.user_id,

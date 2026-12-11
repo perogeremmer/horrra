@@ -1,6 +1,6 @@
 import type { BatchStatement, DriverResult } from "./types";
 
-/** Error khusus transaksi, supaya pesannya jelas dan mudah ditangkap. */
+/** Transaction-specific error, so the message is clear and easy to catch. */
 export class TransactionError extends Error {
   constructor(message: string) {
     super(message);
@@ -9,12 +9,12 @@ export class TransactionError extends Error {
 }
 
 /**
- * Penampung statement yang akan dijalankan atomik oleh `driver.batch()`.
+ * Queue of statements that `driver.batch()` runs atomically.
  *
- * Kenapa bukan `BEGIN`/`COMMIT` interaktif? Cloudflare D1 tidak mendukung
- * transaksi interaktif; satu-satunya jalan atomik di sana adalah `batch()`.
- * Karena itu transaksi portabel di Horrra berarti: kumpulkan statement dulu,
- * lalu eksekusi sebagai satu batch.
+ * Why not interactive `BEGIN`/`COMMIT`? Cloudflare D1 does not support
+ * interactive transactions; the only atomic path there is `batch()`.
+ * So a portable transaction in Horrra means: collect statements first,
+ * then execute them as a single batch.
  */
 export class Transaction {
   readonly #statements: BatchStatement[] = [];
@@ -27,27 +27,27 @@ export class Transaction {
     return this.#statements.length;
   }
 
-  /** Antrikan INSERT/UPDATE/DELETE/DDL. */
+  /** Queue an INSERT/UPDATE/DELETE/DDL statement. */
   execute(sql: string, params: unknown[] = []): void {
-    if (!sql.trim()) throw new TransactionError("SQL kosong tidak bisa diantrikan");
+    if (!sql.trim()) throw new TransactionError("Empty SQL cannot be queued");
 
     this.#statements.push({ sql, params });
     return;
   }
 
-  /** Alias `execute`, mengikuti nama di `Database.execute`. */
+  /** Alias of `execute`, matching the name used by `Database.execute`. */
   run(sql: string, params: unknown[] = []): void {
     this.execute(sql, params);
   }
 
   /**
-   * Baca data di dalam transaksi sengaja tidak didukung: hasil query baru ada
-   * setelah batch dijalankan, dan D1 tidak bisa menjalankan query interaktif.
-   * Baca data sebelum atau sesudah `Database.transaction()`.
+   * Reading data inside a transaction is deliberately unsupported: query
+   * results only exist after the batch runs, and D1 cannot run interactive
+   * queries. Read data before or after `Database.transaction()`.
    */
   query(): never {
     throw new TransactionError(
-      "query tidak tersedia di dalam transaksi. Baca data sebelum atau sesudah Database.transaction().",
+      "query is not available inside a transaction. Read data before or after Database.transaction().",
     );
   }
 
@@ -56,5 +56,5 @@ export class Transaction {
   }
 }
 
-/** Hasil satu transaksi: satu `DriverResult` per statement, urut sesuai antrean. */
+/** Result of one transaction: one `DriverResult` per statement, in queue order. */
 export type TransactionResults = DriverResult[];

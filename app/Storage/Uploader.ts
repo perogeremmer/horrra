@@ -9,9 +9,9 @@ const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_ALLOWED: UploadKind[] = ["image", "pdf"];
 
 export interface UploadPolicy {
-  /** Folder dasar di storage (default `uploads`). */
+  /** Base folder in storage (default `uploads`). */
   directory?: string;
-  /** Jenis file yang diterima (default: image + pdf). */
+  /** Accepted file kinds (default: image + pdf). */
   allowed?: UploadKind[];
   maxBytes?: number;
 }
@@ -24,7 +24,7 @@ export interface StoredUpload {
   originalName: string;
 }
 
-/** Bersihkan nama asli: buang path, karakter kontrol, dan panjang berlebih. */
+/** Clean an original name: strip paths, control characters, and excess length. */
 export function sanitizeFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "file";
   // eslint-disable-next-line no-control-regex
@@ -38,13 +38,13 @@ function humanSize(bytes: number): string {
 }
 
 /**
- * Validasi + simpan file unggahan.
+ * Validate an uploaded file and store it.
  *
- * Aturan yang ditegakkan:
- * - ukuran tidak nol dan tidak melebihi batas
- * - tipe dideteksi dari magic bytes (header client diabaikan)
- * - hanya jenis yang diizinkan (default: image dan pdf)
- * - nama file dibuat acak, nama asli hanya disimpan sebagai metadata
+ * Rules enforced:
+ * - size is not zero and does not exceed the limit
+ * - the type is detected from magic bytes (the client header is ignored)
+ * - only the allowed kinds pass (default: image and pdf)
+ * - the stored file name is random, the original name is only kept as metadata
  */
 export class Uploader {
   constructor(
@@ -58,17 +58,17 @@ export class Uploader {
     const maxBytes = policy.maxBytes ?? this.defaults.maxBytes ?? DEFAULT_MAX_BYTES;
 
     if (!DIRECTORY_PATTERN.test(directory) || directory.includes("..")) {
-      throw new Error(`Directory upload tidak valid: "${directory}"`);
+      throw new Error(`Invalid upload directory: "${directory}"`);
     }
 
     if (file.size === 0) {
-      throw HttpError.unprocessable("File kosong");
+      throw HttpError.unprocessable("File is empty");
     }
 
     if (file.size > maxBytes) {
       throw new HttpError(
         413,
-        `Ukuran file ${humanSize(file.size)} melebihi batas ${humanSize(maxBytes)}`,
+        `File size ${humanSize(file.size)} exceeds the limit of ${humanSize(maxBytes)}`,
         { maxBytes },
       );
     }
@@ -78,13 +78,13 @@ export class Uploader {
 
     if (!detected) {
       throw HttpError.unprocessable(
-        "Tipe file tidak dikenali. Yang didukung: PNG, JPEG, GIF, WebP, dan PDF.",
+        "Unrecognized file type. Supported types: PNG, JPEG, GIF, WebP, and PDF.",
         { allowed },
       );
     }
 
     if (!allowed.includes(detected.kind)) {
-      throw new HttpError(415, `Tipe file ${detected.mime} tidak diizinkan`, {
+      throw new HttpError(415, `File type ${detected.mime} is not allowed`, {
         allowed,
         detected: detected.mime,
       });

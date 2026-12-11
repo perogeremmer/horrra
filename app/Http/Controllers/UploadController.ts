@@ -13,8 +13,8 @@ function toPublic(row: UploadRow) {
 }
 
 /**
- * Upload file (image + PDF) dengan validasi magic bytes dan penyimpanan
- * lewat `StorageDriver` (local di Bun, R2 di Workers).
+ * File upload (image + PDF) with magic byte validation and storage
+ * through a `StorageDriver` (local on Bun, R2 on Workers).
  */
 export class UploadController extends Controller {
   #uploader(): Uploader {
@@ -28,7 +28,7 @@ export class UploadController extends Controller {
 
   #user(c: AppContext): AuthUser {
     const user = c.get("user");
-    if (!user) throw HttpError.unauthorized("Belum login");
+    if (!user) throw HttpError.unauthorized("Not logged in");
     return user;
   }
 
@@ -49,7 +49,7 @@ export class UploadController extends Controller {
 
       return c.json({ data: toPublic(row) }, 201);
     } catch (error) {
-      // Jangan tinggalkan file yatim bila pencatatan ke database gagal.
+      // Do not leave an orphan file behind when the database insert fails.
       await this.container.storage.delete(stored.path);
       throw error;
     }
@@ -77,13 +77,13 @@ export class UploadController extends Controller {
     });
   };
 
-  /** GET /api/uploads/:id: stream file yang tersimpan. */
+  /** GET /api/uploads/:id: stream the stored file. */
   show = async (c: AppContext) => {
     const row = await this.#load(c);
     await this.authorize(c, "upload.view", row);
     const object = await this.container.storage.get(row.path);
 
-    if (!object) throw HttpError.notFound("File tidak ada di storage");
+    if (!object) throw HttpError.notFound("File not found in storage");
 
     const filename = sanitizeFileName(row.original_name).replace(/[^A-Za-z0-9._-]/g, "_");
 
@@ -107,12 +107,12 @@ export class UploadController extends Controller {
     return c.json({ data: { id: row.id, deleted: true } });
   };
 
-  /** Ambil baris upload atau 404. Hak akses dicek lewat `authorize()`. */
+  /** Fetch the upload row or 404. Access rights are checked through `authorize()`. */
   async #load(c: AppContext): Promise<UploadRow> {
     const id = this.numericParam(c, "id");
 
     const row = await Upload.find<UploadRow>(id);
-    if (!row) throw HttpError.notFound(`Upload dengan id ${id} tidak ditemukan`);
+    if (!row) throw HttpError.notFound(`Upload with id ${id} not found`);
 
     return row;
   }

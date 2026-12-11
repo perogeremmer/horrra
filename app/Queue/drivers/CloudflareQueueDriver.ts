@@ -1,8 +1,8 @@
 import type { CloudflareQueueLike, QueueDriver, QueueEnvelope } from "../types";
 
 /**
- * Driver Cloudflare Queues.
- * Producer hanya perlu `send()`; consumer ditangani `queue()` di src/worker.ts.
+ * Cloudflare Queues driver.
+ * The producer only needs `send()`; the consumer is handled by `queue()` in src/worker.ts.
  */
 export class CloudflareQueueDriver implements QueueDriver {
   readonly name = "cloudflare-queue";

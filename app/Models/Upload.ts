@@ -24,5 +24,5 @@ export class UploadModel extends BaseModel {
   }
 }
 
-/** Instance tunggal, dipakai seperti `Upload::` di Laravel. */
+/** Single instance, used like `Upload::` in Laravel. */
 export const Upload = new UploadModel();

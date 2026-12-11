@@ -5,14 +5,14 @@ let activeDriver: QueueDriver | undefined;
 function driver(): QueueDriver {
   if (!activeDriver) {
     throw new Error(
-      "Queue belum dikonfigurasi. Panggil Queue.use(driver) atau buat app lewat createApp().",
+      "Queue is not configured. Call Queue.use(driver) or create the app via createApp().",
     );
   }
   return activeDriver;
 }
 
 /**
- * Facade queue: analog `Queue::push()` di Laravel.
+ * Queue facade: the analogue of `Queue::push()` in Laravel.
  *
  *   await Queue.dispatch("send-welcome-email", { email: "a@b.c" });
  */

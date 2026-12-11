@@ -6,7 +6,7 @@ import {
   type StoredObject,
 } from "../types";
 
-/** Bentuk minimal objek R2 yang kita pakai. */
+/** Minimal shape of the R2 object we use. */
 export interface R2ObjectBodyLike {
   body?: ReadableStream;
   size?: number;
@@ -14,7 +14,7 @@ export interface R2ObjectBodyLike {
   arrayBuffer?(): Promise<ArrayBuffer>;
 }
 
-/** Bentuk minimal `R2Bucket` (Cloudflare). */
+/** Minimal shape of `R2Bucket` (Cloudflare). */
 export interface R2BucketLike {
   put(
     key: string,
@@ -27,9 +27,9 @@ export interface R2BucketLike {
 }
 
 /**
- * Storage di Cloudflare R2.
- * Metadata `contentType` disimpan di R2 (httpMetadata), jadi bisa dipakai
- * langsung sebagai header saat file disajikan.
+ * Cloudflare R2 storage.
+ * The `contentType` metadata is stored in R2 (httpMetadata), so it can be used
+ * directly as a header when the file is served.
  */
 export class R2StorageDriver implements StorageDriver {
   readonly name = "r2";

@@ -4,8 +4,8 @@ import { ResendMailDriver } from "./drivers/ResendMailDriver";
 import type { MailDriver } from "./types";
 
 /**
- * Pilih driver email dari config. `log` aman untuk development (tidak
- * mengirim apa pun), `resend` memakai HTTP API sehingga jalan di Workers.
+ * Pick the mail driver from config. `log` is safe for development (it sends
+ * nothing), `resend` uses the HTTP API so it runs on Workers.
  */
 export function createMailDriver(config: AppConfig): MailDriver {
   if (config.mailDriver === "resend") {

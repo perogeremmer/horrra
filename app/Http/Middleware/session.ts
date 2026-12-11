@@ -6,11 +6,12 @@ import { Log } from "../../Support/logger";
 import type { AppEnv } from "../context";
 
 /**
- * Middleware session global.
+ * Global session middleware.
  *
- * Cookie hanya membawa id session (HttpOnly, SameSite=Lax, Secure di
- * production). Isi session dibaca sekali di awal request dan hanya ditulis
- * kembali bila ada perubahan, jadi request tanpa session tidak menyentuh store.
+ * The cookie only carries the session id (HttpOnly, SameSite=Lax, Secure in
+ * production). The session contents are read once at the start of the request
+ * and only written back when something changed, so requests without a session
+ * never touch the store.
  */
 export const session = (container: AppContainer) =>
   createMiddleware<AppEnv>(async (c, next) => {
@@ -31,7 +32,7 @@ export const session = (container: AppContainer) =>
     try {
       await current.save();
     } catch (error) {
-      Log.error("session gagal disimpan", { error: String(error) });
+      Log.error("failed to save session", { error: String(error) });
     }
 
     const secure = config.env === "production";

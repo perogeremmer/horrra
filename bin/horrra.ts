@@ -2,25 +2,25 @@
 /**
  * Horrra CLI: project management only (Artisan parity).
  *
- * Setelah `bun link` (atau `bun run link`), semua perintah project bisa
- * dipanggil tanpa `bun run`:
+ * After `bun link` (or `bun run link`), every project command can be
+ * called without `bun run`:
  *
  *   horrra run
  *   horrra migrate:status
  *   horrra seed --class=UserSeeder
  *
- * Membuat proyek baru bukan tugas CLI ini, itu domain `bun create`, sama
- * seperti `composer create-project` yang bukan `php artisan`.
+ * Creating a new project is not this CLI's job, that belongs to `bun create`,
+ * just like `composer create-project` is not `php artisan`.
  *
- * CLI ini meneruskan ke script package.json, jadi `bun run <script>` tetap
- * berfungsi seperti biasa (berguna di CI yang tidak melakukan link global).
+ * This CLI forwards to package.json scripts, so `bun run <script>` keeps
+ * working as usual (useful in CI that does not do a global link).
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const BIN = "horrra";
 
-/** Versi dibaca dari package.json supaya tidak pernah menyimpang dari rilis. */
+/** The version is read from package.json so that it never drifts from the release. */
 function readVersion(): string {
   const file = join(import.meta.dir, "..", "package.json");
 
@@ -34,7 +34,7 @@ function readVersion(): string {
 
 const VERSION = readVersion();
 
-/** Script internal repo (bukan perintah proyek), tidak diekspos lewat CLI. */
+/** Internal repo scripts (not project commands), not exposed through the CLI. */
 const INTERNAL_SCRIPTS = new Set(["scaffold"]);
 
 interface Command {

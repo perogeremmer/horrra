@@ -4,10 +4,10 @@ import type { AppEnv } from "../context";
 import { User, type UserRow } from "../../Models/User";
 
 /**
- * Auth berbasis session (cookie), pasangan dari `authenticateJwt`.
+ * Session based auth (cookie), the counterpart of `authenticateJwt`.
  *
- * Login/registrasi menyimpan `user_id` di session, jadi route web bisa
- * memakai cookie tanpa mengirim token di setiap request.
+ * Login/registration stores `user_id` in the session, so web routes can use
+ * the cookie without sending a token on every request.
  */
 export const authenticateSession = (container: AppContainer) =>
   createMiddleware<AppEnv>(async (c, next) => {
@@ -16,17 +16,22 @@ export const authenticateSession = (container: AppContainer) =>
 
     if (userId === undefined || userId === null || userId === "") {
       return c.json(
-        { error: { message: "Belum login (session tidak ditemukan)", code: "session_missing" } },
+        { error: { message: "Not logged in (session not found)", code: "session_missing" } },
         401,
       );
     }
 
     const user = await User.find<UserRow>(userId);
     if (!user) {
-      // Session menunjuk user yang sudah dihapus: bersihkan.
+      // The session points at a deleted user: clean it up.
       session.invalidate();
       return c.json(
-        { error: { message: "User pada session sudah tidak ada", code: "session_invalid" } },
+        {
+          error: {
+            message: "The user in this session no longer exists",
+            code: "session_invalid",
+          },
+        },
         401,
       );
     }
@@ -42,5 +47,5 @@ export const authenticateSession = (container: AppContainer) =>
     await next();
   });
 
-/** Ekspos container agar pemakaian di route konsisten dengan middleware lain. */
+/** Re-export the container so route usage stays consistent with other middleware. */
 export type { AppContainer };

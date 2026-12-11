@@ -3,27 +3,27 @@ import { HttpError } from "../Support/HttpError";
 import type { AppContext } from "./context";
 
 /**
- * 422 dengan daftar pesan per field.
+ * 422 with a list of messages per field.
  *
- * Bentuk response (dipakai semua endpoint):
+ * Response shape (used by every endpoint):
  *   {
  *     error: {
- *       message: "Data tidak valid",
- *       details: { fields: { "email": ["Email tidak valid"] } }
+ *       message: "Invalid data",
+ *       details: { fields: { "email": ["Invalid email"] } }
  *     }
  *   }
  */
 export class ValidationError extends HttpError {
   constructor(
     readonly fields: Record<string, string[]>,
-    message = "Data tidak valid",
+    message = "Invalid data",
   ) {
     super(422, message, { fields });
     this.name = "ValidationError";
   }
 }
 
-/** Ubah issue Zod menjadi map field -> pesan. */
+/** Turn Zod issues into a field -> messages map. */
 export function issuesToFields(
   issues: { path: (string | number)[]; message: string }[],
 ): Record<string, string[]> {
@@ -39,20 +39,20 @@ export function issuesToFields(
 }
 
 /**
- * Form request: validasi input dengan skema Zod dan satu bentuk error.
+ * Form request: validate input with a Zod schema and a single error shape.
  *
- *   const createUser = formRequest(createUserSchema, "Data user tidak valid");
+ *   const createUser = formRequest(createUserSchema, "Invalid user data");
  *   const data = await createUser.validate(c);
  *
- * Sengaja tipis: skema tetap Zod, jadi tidak ada DSL baru untuk dipelajari.
+ * Deliberately thin: the schema stays Zod, so there is no new DSL to learn.
  */
 export class FormRequest<TSchema extends z.ZodTypeAny> {
   constructor(
     private readonly schema: TSchema,
-    private readonly message = "Data tidak valid",
+    private readonly message = "Invalid data",
   ) {}
 
-  /** Validasi body JSON. Body yang bukan JSON dianggap gagal validasi. */
+  /** Validate a JSON body. A body that is not JSON counts as a validation failure. */
   async validate(c: AppContext): Promise<z.infer<TSchema>> {
     const payload = await c.req.json().catch(() => null);
     const parsed = this.schema.safeParse(payload);
@@ -64,7 +64,7 @@ export class FormRequest<TSchema extends z.ZodTypeAny> {
     return parsed.data;
   }
 
-  /** Validasi query string (semua nilai string, pakai `z.coerce`). */
+  /** Validate the query string (all values are strings, so use `z.coerce`). */
   async validateQuery(c: AppContext): Promise<z.infer<TSchema>> {
     const parsed = this.schema.safeParse(c.req.query());
 

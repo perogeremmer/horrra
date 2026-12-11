@@ -3,7 +3,7 @@ import { DatabaseSessionStore } from "../Session/drivers/DatabaseSessionStore";
 import { DatabaseRateLimitStore } from "../RateLimit/drivers/DatabaseRateLimitStore";
 
 /**
- * Tugas bawaan. Ekspresi cron-nya harus sama dengan yang ada di
+ * Default tasks. Their cron expressions must match the ones in
  * `wrangler.toml` (`[triggers] crons = [...]`).
  */
 export function defaultTasks(): ScheduledTask[] {
@@ -13,7 +13,7 @@ export function defaultTasks(): ScheduledTask[] {
       cron: "0 * * * *",
       async run() {
         const removed = await new DatabaseSessionStore().prune();
-        console.log(`[cron] sessions.prune: ${removed} session kedaluwarsa dihapus`);
+        console.log(`[cron] sessions.prune: ${removed} expired sessions deleted`);
       },
     },
     {
@@ -21,7 +21,7 @@ export function defaultTasks(): ScheduledTask[] {
       cron: "*/15 * * * *",
       async run() {
         const removed = await new DatabaseRateLimitStore().prune();
-        console.log(`[cron] rate_limits.prune: ${removed} jendela kedaluwarsa dihapus`);
+        console.log(`[cron] rate_limits.prune: ${removed} expired windows deleted`);
       },
     },
   ];

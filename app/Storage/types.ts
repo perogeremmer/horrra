@@ -1,13 +1,13 @@
 /**
- * Kontrak storage file (analog `Storage` + disk di Laravel).
+ * File storage contract (the analogue of `Storage` + disks in Laravel).
  *
- * Aplikasi hanya bergantung pada interface ini, sehingga:
+ * The application only depends on this interface, so:
  * - Bun dev/test   -> LocalStorageDriver (filesystem)
  * - Cloudflare     -> R2StorageDriver (R2 bucket)
- * - test cepat     -> MemoryStorageDriver
+ * - fast tests     -> MemoryStorageDriver
  */
 
-/** Jenis file yang boleh diunggah. */
+/** File kinds that can be uploaded. */
 export type UploadKind = "image" | "pdf";
 
 export interface StorageOptions {
@@ -41,14 +41,14 @@ export interface StorageDriver {
 const SAFE_PATH = /^[A-Za-z0-9][A-Za-z0-9/_.-]*$/;
 
 /**
- * Validasi path objek: relatif, tanpa `..`, tanpa backslash, tanpa awalan `/`.
- * Semua driver memakai ini supaya tidak ada path traversal ke luar disk.
+ * Object path validation: relative, no `..`, no backslash, no leading `/`.
+ * Every driver uses this so there is no path traversal outside the disk.
  */
 export function assertStoragePath(path: string): string {
   const normalized = path.trim();
 
   if (!normalized || !SAFE_PATH.test(normalized) || normalized.includes("..")) {
-    throw new Error(`Path storage tidak valid: "${path}"`);
+    throw new Error(`Invalid storage path: "${path}"`);
   }
 
   return normalized;

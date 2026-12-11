@@ -1,15 +1,15 @@
 /**
- * Registry tugas terjadwal (analog `Kernel::schedule()` di Laravel).
+ * Registry of scheduled tasks (the analogue of `Kernel::schedule()` in Laravel).
  *
- * Horrra tidak mem-parsing cron sendiri: Cloudflare sudah mengirim ekspresi
- * cron yang cocok ke handler `scheduled(controller)`, jadi tugas cukup
- * dideklarasikan dengan ekspresi yang sama seperti di `wrangler.toml`.
+ * Horrra does not parse cron itself: Cloudflare already delivers the matching
+ * cron expression to the `scheduled(controller)` handler, so tasks only need
+ * to be declared with the same expression as in `wrangler.toml`.
  */
 import { Log } from "../Support/logger";
 
 export interface ScheduledTask {
   name: string;
-  /** Ekspresi cron dari `wrangler.toml`; `"*"` berarti selalu dijalankan. */
+  /** Cron expression from `wrangler.toml`; `"*"` means always run. */
   cron: string;
   run(): Promise<void> | void;
 }
@@ -33,10 +33,10 @@ export class Scheduler {
   readonly #tasks: ScheduledTask[] = [];
 
   register(task: ScheduledTask): this {
-    if (!task.name.trim()) throw new Error("Tugas terjadwal wajib punya nama");
-    if (!task.cron.trim()) throw new Error(`Tugas "${task.name}" wajib punya ekspresi cron`);
+    if (!task.name.trim()) throw new Error("Scheduled task must have a name");
+    if (!task.cron.trim()) throw new Error(`Task "${task.name}" must have a cron expression`);
     if (this.#tasks.some((existing) => existing.name === task.name)) {
-      throw new Error(`Tugas "${task.name}" sudah terdaftar`);
+      throw new Error(`Task "${task.name}" is already registered`);
     }
 
     this.#tasks.push(task);
@@ -52,7 +52,7 @@ export class Scheduler {
     return this.#tasks;
   }
 
-  /** Tugas yang cocok dengan cron yang dikirim runtime (`"*"` = semua). */
+  /** Tasks matching the cron delivered by the runtime (`"*"` = all). */
   forCron(cron: string): ScheduledTask[] {
     const wanted = cron.trim();
     if (wanted === "*") return [...this.#tasks];
@@ -61,8 +61,8 @@ export class Scheduler {
   }
 
   /**
-   * Jalankan semua tugas yang cocok. Kegagalan satu tugas tidak menghentikan
-   * tugas lain, dan selalu dilaporkan lewat `TaskResult`.
+   * Run every matching task. A failing task does not stop the other
+   * tasks, and the failure is always reported through `TaskResult`.
    */
   async run(cron: string): Promise<SchedulerRun> {
     const startedAt = new Date();
@@ -81,7 +81,7 @@ export class Scheduler {
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        Log.error("tugas terjadwal gagal", { task: task.name, error: message });
+        Log.error("scheduled task failed", { task: task.name, error: message });
         results.push({
           task: task.name,
           ok: false,

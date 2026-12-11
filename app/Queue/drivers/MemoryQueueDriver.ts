@@ -3,18 +3,18 @@ import { runJob } from "../Jobs";
 import { failedJobs } from "../FailedJobs";
 
 export interface MemoryQueueOptions {
-  /** Total percobaan sebelum job dianggap gagal (default 1). */
+  /** Total attempts before the job is considered failed (default 1). */
   maxAttempts?: number;
-  /** Jeda dasar antar percobaan, dikali nomor percobaan (default 5 detik). */
+  /** Base delay between attempts, multiplied by the attempt number (default 5 seconds). */
   backoffSeconds?: number;
-  /** Untuk test. */
+  /** For tests. */
   now?: () => number;
 }
 
 /**
- * Queue in-memory untuk Bun dev & unit test.
- * `bun run dev` menjalankan `start()` untuk memproses job secara periodik.
- * Di test, panggil `queue.drain()` agar deterministic.
+ * In-memory queue for Bun dev and unit tests.
+ * `bun run dev` runs `start()` to process jobs periodically.
+ * In tests, call `queue.drain()` to keep things deterministic.
  */
 interface MemoryItem {
   name: string;
@@ -32,9 +32,9 @@ export class MemoryQueueDriver implements QueueDriver {
   private timer: ReturnType<typeof setInterval> | undefined;
   private draining = false;
 
-  /** Riwayat job yang sukses (berguna untuk assertion test). */
+  /** History of successful jobs (useful for test assertions). */
   readonly processed: string[] = [];
-  /** Job yang gagal (tidak menghentikan queue). */
+  /** Jobs that failed (does not stop the queue). */
   readonly failures: { name: string; error: string }[] = [];
 
   constructor(options: MemoryQueueOptions = {}) {
@@ -56,7 +56,7 @@ export class MemoryQueueDriver implements QueueDriver {
     return this.items.length;
   }
 
-  /** Proses semua job yang antre saat ini. */
+  /** Process every job currently queued. */
   async drain(): Promise<number> {
     let processed = 0;
 
@@ -76,7 +76,7 @@ export class MemoryQueueDriver implements QueueDriver {
         const message = error instanceof Error ? error.message : String(error);
 
         if (item.attempts < this.maxAttempts) {
-          // Masih ada jatah percobaan: antre ulang dengan jeda backoff.
+          // Attempts remain: queue it again after a backoff delay.
           item.availableAt = this.now() + this.backoffSeconds * 1000 * item.attempts;
           this.items.push(item);
         } else {
@@ -95,7 +95,7 @@ export class MemoryQueueDriver implements QueueDriver {
     return processed;
   }
 
-  /** Mulai polling loop (untuk dev server). */
+  /** Start the polling loop (for the dev server). */
   start(intervalMs = 100): void {
     if (this.timer) return;
     this.timer = setInterval(() => {

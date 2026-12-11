@@ -3,7 +3,7 @@ import type { MailDriver, MailMessage } from "../types";
 export interface ResendOptions {
   apiKey: string;
   from: string;
-  /** Untuk test. */
+  /** For tests. */
   fetchImpl?: typeof fetch;
   endpoint?: string;
 }
@@ -14,15 +14,15 @@ interface ResendResponse {
 }
 
 /**
- * Driver email lewat Resend HTTP API (fetch), jadi jalan di Bun dan Workers
- * tanpa koneksi TCP.
+ * Mail driver over the Resend HTTP API (fetch), so it runs on Bun and Workers
+ * without a TCP connection.
  */
 export class ResendMailDriver implements MailDriver {
   readonly name = "resend";
   readonly #options: ResendOptions;
 
   constructor(options: ResendOptions) {
-    if (!options.apiKey) throw new Error("RESEND_API_KEY wajib diisi untuk driver resend");
+    if (!options.apiKey) throw new Error("RESEND_API_KEY is required for the resend driver");
     this.#options = options;
   }
 
@@ -47,7 +47,7 @@ export class ResendMailDriver implements MailDriver {
     if (!response.ok) {
       const payload = (await response.json().catch(() => ({}))) as ResendResponse;
       throw new Error(
-        `Resend gagal (${response.status}): ${payload.message ?? (await response.text().catch(() => ""))}`,
+        `Resend failed (${response.status}): ${payload.message ?? (await response.text().catch(() => ""))}`,
       );
     }
   }

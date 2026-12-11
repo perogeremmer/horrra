@@ -4,7 +4,7 @@ import { Post, type PostRow } from "../../app/Models/Post";
 import type { UserRow } from "../../app/Models/User";
 import { Factory, type Attributes } from "./Factory";
 
-/** Factory post. Pakai `forUser()` agar `user_id` pasti valid. */
+/** Post factory. Use `forUser()` so that `user_id` is always valid. */
 export class PostFactory extends Factory<PostRow> {
   readonly model = Post;
 

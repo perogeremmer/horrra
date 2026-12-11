@@ -1,7 +1,7 @@
 /**
- * Entry point Cloudflare Workers.
+ * Cloudflare Workers entry point.
  * - HTTP  : Hono app
- * - Queue : consumer untuk Cloudflare Queues
+ * - Queue : consumer for Cloudflare Queues
  *
  * Deploy: `bun run deploy` (wrangler). Local: `bun run preview`.
  */
@@ -33,11 +33,11 @@ import { migrations } from "../database/migrations";
 export interface WorkerEnv {
   DB: D1DatabaseLike;
   QUEUE: CloudflareQueueLike;
-  /** Binding KV opsional untuk SESSION_DRIVER=cache. */
+  /** Optional KV binding for SESSION_DRIVER=cache. */
   SESSIONS?: KvNamespaceLike;
-  /** Binding R2 untuk upload file (image + PDF). */
+  /** R2 binding for file uploads (image + PDF). */
   UPLOADS?: R2BucketLike;
-  /** Binding KV untuk facade Cache (opsional). */
+  /** KV binding for the Cache facade (optional). */
   CACHE?: KvNamespaceLike;
   APP_NAME?: string;
   APP_ENV?: string;
@@ -59,7 +59,7 @@ interface Instance {
   queueMaxAttempts: number;
 }
 
-/** Satu scheduler per isolate; tugas memakai Database di dalam bootstrap. */
+/** One scheduler per isolate; the tasks use the Database from the bootstrap. */
 const scheduler: Scheduler = createScheduler();
 
 export interface ScheduledControllerLike {
@@ -68,8 +68,8 @@ export interface ScheduledControllerLike {
 }
 
 /**
- * Session di Workers: D1 (default) atau KV lewat binding `SESSIONS`
- * bila `SESSION_DRIVER=cache`. Redis TCP tidak tersedia di runtime ini.
+ * Sessions on Workers: D1 (default) or KV through the `SESSIONS` binding when
+ * `SESSION_DRIVER=cache`. Redis over TCP is not available in this runtime.
  */
 function createSessionStore(env: WorkerEnv, config: ReturnType<typeof loadConfig>): SessionStore {
   if (config.sessionDriver === "cache" && env.SESSIONS) {
@@ -80,10 +80,10 @@ function createSessionStore(env: WorkerEnv, config: ReturnType<typeof loadConfig
 }
 
 /**
- * Storage di Workers: R2 bila binding tersedia, kalau tidak memori
- * (berguna untuk `wrangler dev` tanpa bucket, data hilang saat restart).
+ * Storage on Workers: R2 when the binding is available, otherwise memory
+ * (useful for `wrangler dev` without a bucket, data is lost on restart).
  */
-/** Cache di Workers: KV bila ada binding `CACHE`, kalau tidak memori. */
+/** Cache on Workers: KV when the `CACHE` binding exists, otherwise memory. */
 function createCache(env: WorkerEnv, config: ReturnType<typeof loadConfig>): CacheStore {
   if (env.CACHE) return kvCacheStore(env.CACHE, { prefix: config.cachePrefix });
 
@@ -93,7 +93,7 @@ function createCache(env: WorkerEnv, config: ReturnType<typeof loadConfig>): Cac
 function createStorage(env: WorkerEnv): StorageDriver {
   if (env.UPLOADS) return new R2StorageDriver(env.UPLOADS);
 
-  console.warn("[storage] binding UPLOADS tidak ada, memakai storage memori");
+  console.warn("[storage] UPLOADS binding is missing, using memory storage");
   return new MemoryStorageDriver();
 }
 
@@ -154,8 +154,8 @@ export default {
     ctx: ExecutionContextLike,
   ): Promise<Response> {
     const { app } = await bootstrap(env);
-    // ExecutionContext Hono berasal dari @cloudflare/workers-types; cast agar
-    // tsconfig bisa tetap memakai tipe Bun tanpa konflik global.
+    // The Hono ExecutionContext comes from @cloudflare/workers-types; cast so
+    // tsconfig can keep using the Bun types without a global conflict.
     return app.fetch(request, env, ctx as never);
   },
 
@@ -165,9 +165,9 @@ export default {
   },
 
   /**
-   * Cron Trigger. `controller.cron` berisi ekspresi dari wrangler.toml, dan
-   * tugas yang cocok dijalankan berurutan. Kegagalan satu tugas dicatat,
-   * tidak menggagalkan tugas lain.
+   * Cron Trigger. `controller.cron` holds the expression from wrangler.toml,
+   * and the matching tasks run in order. A failing task is logged and does
+   * not make the other tasks fail.
    */
   async scheduled(
     controller: ScheduledControllerLike,
@@ -181,7 +181,7 @@ export default {
 
     const result = await run;
     console.log(
-      `[cron] ${controller.cron}: ${result.results.length} tugas, ${result.failed} gagal (${result.durationMs}ms)`,
+      `[cron] ${controller.cron}: ${result.results.length} tasks, ${result.failed} failed (${result.durationMs}ms)`,
     );
   },
 };

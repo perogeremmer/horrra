@@ -6,24 +6,24 @@ let activeDriver: MailDriver | undefined;
 function driver(): MailDriver {
   if (!activeDriver) {
     throw new Error(
-      "Mail belum dikonfigurasi. Panggil Mail.use(driver) atau buat app lewat createApp().",
+      "Mail is not configured. Call Mail.use(driver) or create the app via createApp().",
     );
   }
   return activeDriver;
 }
 
 function validate(message: MailMessage): MailMessage {
-  if (!message.to?.includes("@")) throw new Error(`Alamat email tidak valid: "${message.to}"`);
-  if (!message.subject?.trim()) throw new Error("Subject email wajib diisi");
-  if (!message.html && !message.text) throw new Error("Email butuh html atau text");
+  if (!message.to?.includes("@")) throw new Error(`Invalid email address: "${message.to}"`);
+  if (!message.subject?.trim()) throw new Error("Email subject is required");
+  if (!message.html && !message.text) throw new Error("Email needs html or text");
 
   return message;
 }
 
 /**
- * Facade email, analog `Mail::` di Laravel.
+ * Mail facade, the analogue of `Mail::` in Laravel.
  *
- *   Mail.use(new LogMailDriver());          // dipanggil createApp()
+ *   Mail.use(new LogMailDriver());          // called by createApp()
  *   await Mail.send({ to, subject, html });
  *   await Mail.sendTemplate("emails/welcome.eta", { to, subject, data: { name } });
  */
@@ -40,7 +40,7 @@ export const Mail = {
     await driver().send(validate(message));
   },
 
-  /** Render template Eta lalu kirim sebagai HTML. */
+  /** Render an Eta template and send it as HTML. */
   async sendTemplate(
     template: string,
     message: Omit<MailMessage, "html"> & { data?: ViewData },

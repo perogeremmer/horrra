@@ -6,7 +6,7 @@ import { view, type ViewData } from "../../Views/view";
 import { t } from "../../Support/lang";
 
 /**
- * Base controller: akses container + helper render view.
+ * Base controller: container access plus the view render helper.
  */
 export abstract class Controller {
   constructor(protected readonly container: AppContainer) {}
@@ -21,7 +21,7 @@ export abstract class Controller {
   }
 
   /**
-   * Lempar 403 bila user saat ini tidak boleh melakukan aksi pada subject.
+   * Throw 403 when the current user is not allowed to act on the subject.
    *
    *   await this.authorize(c, "upload.delete", row);
    */
@@ -31,14 +31,14 @@ export abstract class Controller {
 
   protected requireParam(c: AppContext, key: string): string {
     const value = c.req.param(key);
-    if (!value) throw HttpError.notFound(`Parameter "${key}" tidak ada`);
+    if (!value) throw HttpError.notFound(`Parameter "${key}" is missing`);
     return value;
   }
 
   protected numericParam(c: AppContext, key: string): number {
     const value = Number(this.requireParam(c, key));
     if (!Number.isInteger(value) || value <= 0) {
-      throw HttpError.unprocessable(`Parameter "${key}" harus angka positif`);
+      throw HttpError.unprocessable(`Parameter "${key}" must be a positive number`);
     }
     return value;
   }

@@ -16,17 +16,17 @@ export class CryptError extends Error {
 
 function secret(): string {
   if (!activeSecret) {
-    throw new CryptError("APP_KEY belum diatur. Panggil Crypt.use(key) lewat createApp().");
+    throw new CryptError("APP_KEY is not set. Call Crypt.use(key) through createApp().");
   }
   return activeSecret;
 }
 
 /**
- * Turunkan kunci AES-256 dari passphrase: SHA-256 cukup untuk starter,
- * dan hasilnya selalu 32 byte sesuai kebutuhan AES-256-GCM.
+ * Derive an AES-256 key from the passphrase: SHA-256 is enough for a starter,
+ * and the result is always 32 bytes as AES-256-GCM requires.
  */
 async function importKey(passphrase: string): Promise<CryptoKey> {
-  if (!passphrase) throw new CryptError("APP_KEY tidak boleh kosong");
+  if (!passphrase) throw new CryptError("APP_KEY must not be empty");
 
   const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(passphrase));
   return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, [
@@ -36,12 +36,12 @@ async function importKey(passphrase: string): Promise<CryptoKey> {
 }
 
 export interface EncryptOptions {
-  /** Data tambahan yang ikut ditandatangani (AAD). */
+  /** Additional data that is signed together with the payload (AAD). */
   context?: string;
 }
 
 /**
- * Enkripsi simetris AES-256-GCM, portabel di Bun dan Workers.
+ * AES-256-GCM symmetric encryption, portable on Bun and Workers.
  *
  * Format payload: `v1.<iv base64url>.<ciphertext base64url>`
  *
@@ -68,13 +68,16 @@ export const Crypt = {
     return [VERSION, base64UrlEncode(iv), base64UrlEncode(new Uint8Array(ciphertext))].join(".");
   },
 
-  /** Gagal (CryptError) bila payload diubah, versi salah, atau kunci beda. */
+  /**
+   * Fails (CryptError) when the payload was tampered with, the version is
+   * wrong, or the key differs.
+   */
   async decrypt<T = unknown>(payload: string, options: EncryptOptions = {}): Promise<T> {
-    if (typeof payload !== "string") throw new CryptError("Payload terenkripsi harus string");
+    if (typeof payload !== "string") throw new CryptError("Encrypted payload must be a string");
 
     const parts = payload.split(".");
     if (parts.length !== 3 || parts[0] !== VERSION) {
-      throw new CryptError("Format payload terenkripsi tidak dikenali");
+      throw new CryptError("Unrecognized encrypted payload format");
     }
 
     const [, ivPart, dataPart] = parts as [string, string, string];
@@ -94,7 +97,7 @@ export const Crypt = {
       return JSON.parse(textDecoder.decode(plaintext)) as T;
     } catch (error) {
       if (error instanceof CryptError) throw error;
-      throw new CryptError("Gagal mendekripsi payload (kunci salah atau data diubah)");
+      throw new CryptError("Failed to decrypt payload (wrong key or tampered data)");
     }
   },
 };

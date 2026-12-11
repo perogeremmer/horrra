@@ -1,11 +1,11 @@
 /**
- * JWT minimal tanpa dependency, berbasis WebCrypto (Bun dan Cloudflare Workers).
+ * Minimal dependency-free JWT built on WebCrypto (Bun and Cloudflare Workers).
  *
- * Algoritma yang didukung: HMAC SHA-256/384/512 (HS256/HS384/HS512).
- * Algoritma `none` dan algoritma non-HMAC selalu ditolak, jadi token tidak bisa
- * dipalsukan dengan mengganti header.
+ * Supported algorithms: HMAC SHA-256/384/512 (HS256/HS384/HS512).
+ * The `none` algorithm and non-HMAC algorithms are always rejected, so a token
+ * cannot be forged by swapping the header.
  *
- * Pemakaian:
+ * Usage:
  *   const token = await signJwt({ sub: "1", role: "admin" }, { secret, expiresInSeconds: 3600 });
  *   const { payload } = await verifyJwt(token, { secret });
  */
@@ -66,12 +66,12 @@ export interface JwtPayload {
 export interface JwtSignOptions {
   secret: string;
   algorithm?: JwtAlgorithm;
-  /** Umur token dalam detik. `exp` diisi otomatis. */
+  /** Token lifetime in seconds. `exp` is filled in automatically. */
   expiresInSeconds?: number;
   issuer?: string;
   subject?: string;
   audience?: string | string[];
-  /** Token baru valid setelah N detik. */
+  /** Token only becomes valid after N seconds. */
   notBeforeSeconds?: number;
   jwtId?: string;
   issuedAt?: number;
@@ -82,7 +82,7 @@ export interface JwtVerifyOptions {
   algorithms?: JwtAlgorithm[];
   issuer?: string;
   audience?: string | string[];
-  /** Toleransi clock skew antar server, dalam detik (default 0). */
+  /** Clock skew tolerance between servers, in seconds (default 0). */
   clockToleranceSeconds?: number;
 }
 
@@ -96,7 +96,7 @@ function nowSeconds(): number {
 }
 
 function assertSecret(secret: string): void {
-  if (!secret) throw new JwtError("invalid_claim", "JWT secret belum diatur");
+  if (!secret) throw new JwtError("invalid_claim", "JWT secret is not set");
 }
 
 function encodeSegment(value: unknown): string {
@@ -107,7 +107,7 @@ function decodeSegment(segment: string): unknown {
   try {
     return JSON.parse(decodeBase64UrlText(segment));
   } catch {
-    throw new JwtError("malformed", "Segmen token bukan JSON yang valid");
+    throw new JwtError("malformed", "Token segment is not valid JSON");
   }
 }
 
@@ -180,24 +180,24 @@ export async function signJwt(
   return `${signingInput}.${signature}`;
 }
 
-/** Verifikasi signature + klaim standar. Lempar `JwtError` bila gagal. */
+/** Verify signature + standard claims. Throws `JwtError` on failure. */
 export async function verifyJwt<TPayload extends JwtPayload = JwtPayload>(
   token: string,
   options: JwtVerifyOptions,
 ): Promise<JwtVerified<TPayload>> {
   assertSecret(options.secret);
 
-  if (typeof token !== "string") throw new JwtError("malformed", "Token harus berupa string");
+  if (typeof token !== "string") throw new JwtError("malformed", "Token must be a string");
 
   const segments = token.split(".");
   if (segments.length !== 3) {
-    throw new JwtError("malformed", "Token JWT harus terdiri dari 3 segmen");
+    throw new JwtError("malformed", "JWT must consist of 3 segments");
   }
 
   const [headerSegment, payloadSegment, signature] = segments as [string, string, string];
   const header = decodeSegment(headerSegment);
   if (!header || typeof header !== "object" || Array.isArray(header)) {
-    throw new JwtError("malformed", "Header token tidak valid");
+    throw new JwtError("malformed", "Invalid token header");
   }
 
   const parsedHeader = header as JwtHeader;
@@ -206,7 +206,7 @@ export async function verifyJwt<TPayload extends JwtPayload = JwtPayload>(
   if (!isAlgorithm(parsedHeader.alg) || !allowed.includes(parsedHeader.alg)) {
     throw new JwtError(
       "unsupported_algorithm",
-      `Algoritma token "${String(parsedHeader.alg)}" tidak didukung`,
+      `Token algorithm "${String(parsedHeader.alg)}" is not supported`,
     );
   }
 
@@ -216,11 +216,11 @@ export async function verifyJwt<TPayload extends JwtPayload = JwtPayload>(
     `${headerSegment}.${payloadSegment}`,
     signature,
   );
-  if (!valid) throw new JwtError("invalid_signature", "Signature token tidak cocok");
+  if (!valid) throw new JwtError("invalid_signature", "Signature mismatch");
 
   const payload = decodeSegment(payloadSegment);
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new JwtError("malformed", "Payload token tidak valid");
+    throw new JwtError("malformed", "Invalid token payload");
   }
 
   const parsedPayload = payload as JwtPayload;
@@ -228,25 +228,25 @@ export async function verifyJwt<TPayload extends JwtPayload = JwtPayload>(
   const now = nowSeconds();
 
   if (typeof parsedPayload.exp === "number" && now > parsedPayload.exp + tolerance) {
-    throw new JwtError("expired", "Token sudah kedaluwarsa");
+    throw new JwtError("expired", "Token has expired");
   }
   if (typeof parsedPayload.nbf === "number" && now + tolerance < parsedPayload.nbf) {
-    throw new JwtError("not_yet_valid", "Token belum aktif");
+    throw new JwtError("not_yet_valid", "Token is not active yet");
   }
   if (options.issuer !== undefined && parsedPayload.iss !== options.issuer) {
-    throw new JwtError("invalid_issuer", "Issuer token tidak cocok");
+    throw new JwtError("invalid_issuer", "Token issuer does not match");
   }
   if (
     options.audience !== undefined &&
     !audienceMatches(parsedPayload.aud, options.audience)
   ) {
-    throw new JwtError("invalid_audience", "Audience token tidak cocok");
+    throw new JwtError("invalid_audience", "Token audience does not match");
   }
 
   return { header: parsedHeader, payload: parsedPayload as TPayload };
 }
 
-/** Baca header + payload tanpa memverifikasi signature (debug/log saja). */
+/** Read header + payload without verifying the signature (debug/logging only). */
 export function decodeJwt(token: string): JwtVerified | null {
   const segments = token.split(".");
   if (segments.length !== 3) return null;

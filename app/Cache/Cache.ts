@@ -8,7 +8,7 @@ let activeStore: CacheStore | undefined;
 function store(): CacheStore {
   if (!activeStore) {
     throw new Error(
-      "Cache belum dikonfigurasi. Panggil Cache.use(store) atau buat app lewat createApp().",
+      "Cache is not configured. Call Cache.use(store) or create the app via createApp().",
     );
   }
   return activeStore;
@@ -19,13 +19,13 @@ function serialize(value: unknown): string {
 }
 
 /**
- * Facade cache, analog `Cache::` di Laravel.
+ * Cache facade, the analogue of `Cache::` in Laravel.
  *
  *   await Cache.put("user:1", user, 60);
  *   const user = await Cache.get<UserRow>("user:1");
  *   const stats = await Cache.remember("stats", 30, () => loadStats());
  *
- * Nilai disimpan sebagai JSON, jadi object/array/number/boolean aman.
+ * Values are stored as JSON, so objects/arrays/numbers/booleans are safe.
  */
 export const Cache = {
   use(next: CacheStore): void {
@@ -60,8 +60,8 @@ export const Cache = {
   },
 
   /**
-   * Ambil dari cache, atau hitung lalu simpan.
-   * Nilai `null` dari callback tidak di-cache; panggilan berikutnya menghitung ulang.
+   * Fetch from cache, or compute and then store.
+   * A `null` value from the callback is not cached; the next call recomputes it.
    */
   async remember<T>(
     key: string,
@@ -78,8 +78,8 @@ export const Cache = {
   },
 
   /**
-   * Naikkan nilai numerik. Bukan operasi atomik: untuk hitungan yang harus
-   * tepat di banyak instance, pakai INCR di backend cache atau tabel database.
+   * Increment a numeric value. Not an atomic operation: for counts that must
+   * be exact across many instances, use INCR on the cache backend or a database table.
    */
   async increment(key: string, amount = 1, ttlSeconds = DEFAULT_TTL_SECONDS): Promise<number> {
     const current = (await Cache.get<number>(key)) ?? 0;

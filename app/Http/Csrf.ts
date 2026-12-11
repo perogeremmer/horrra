@@ -3,7 +3,7 @@ import { randomToken, timingSafeEqual } from "../Support/encoding";
 import { HttpError } from "../Support/HttpError";
 import type { AppContext, AppEnv } from "./context";
 
-/** Nama sesi tempat token disimpan, dan header/field yang membawanya. */
+/** Session name the token is stored under, and the header/field that carry it. */
 export const CSRF_SESSION_KEY = "_csrf";
 export const CSRF_HEADER = "x-csrf-token";
 export const CSRF_FIELD = "_token";
@@ -13,14 +13,17 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 function sessionOf(c: AppContext) {
   const session = c.get("session");
   if (!session) {
-    throw new Error("CSRF butuh middleware session. Daftarkan session() sebelum csrfProtection().");
+    throw new Error(
+      "CSRF requires the session middleware. Register session() before csrfProtection().",
+    );
   }
   return session;
 }
 
 /**
- * Token CSRF untuk request ini. Dibuat sekali lalu disimpan di session,
- * sehingga stabil selama session hidup (misalnya untuk beberapa form).
+ * CSRF token for this request. It is created once and stored in the session,
+ * so it stays stable for the lifetime of the session (for several forms, for
+ * example).
  */
 export function csrfToken(c: AppContext): string {
   const session = sessionOf(c);
@@ -45,7 +48,7 @@ async function tokenFromRequest(c: AppContext): Promise<string | undefined> {
   }
 
   if (contentType.includes("form")) {
-    // Hono menyimpan hasil parse, jadi body tetap bisa dibaca handler.
+    // Hono caches the parsed result, so the handler can still read the body.
     const body = await c.req.parseBody().catch(() => undefined);
     const value = body?.[CSRF_FIELD];
     return typeof value === "string" ? value : undefined;
@@ -55,29 +58,29 @@ async function tokenFromRequest(c: AppContext): Promise<string | undefined> {
 }
 
 /**
- * Cocokkan token dari header `x-csrf-token` atau field `_token` dengan token
- * di session. Perbandingan memakai waktu konstan.
+ * Compare the token from the `x-csrf-token` header or the `_token` field with
+ * the token in the session. The comparison is constant time.
  */
 export async function verifyCsrf(c: AppContext): Promise<void> {
   const expected = sessionOf(c).get<string>(CSRF_SESSION_KEY);
   const actual = await tokenFromRequest(c);
 
   if (!expected || !actual || !timingSafeEqual(expected, actual)) {
-    throw new HttpError(403, "CSRF token tidak valid", { code: "csrf_token_mismatch" });
+    throw new HttpError(403, "Invalid CSRF token", { code: "csrf_token_mismatch" });
   }
 }
 
 export interface CsrfOptions {
-  /** Lewati verifikasi untuk request tertentu (misalnya API ber-JWT). */
+  /** Skip verification for specific requests (a JWT API, for example). */
   exempt?: (c: AppContext) => boolean;
 }
 
 /**
- * Middleware CSRF untuk request yang mengubah data.
+ * CSRF middleware for requests that change data.
  *
- * Default aplikasi ini mengecualikan `/api/*`, karena API memakai JWT atau
- * token API, bukan cookie session. Route web yang memakai cookie otomatis
- * dilindungi.
+ * By default this application exempts `/api/*`, because the API uses JWT or
+ * an API token rather than the session cookie. Web routes that use the cookie
+ * are protected automatically.
  */
 export const csrfProtection = (options: CsrfOptions = {}) =>
   createMiddleware<AppEnv>(async (c, next) => {

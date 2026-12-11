@@ -9,20 +9,20 @@ export interface RateLimitResult {
 }
 
 /**
- * Penghitung rate limit dengan jendela tetap (fixed window).
+ * Rate limit counter using a fixed window.
  *
- * Logikanya kecil dan sengaja tidak menyimpan state sendiri, sehingga
- * middleware dan test memakai perilaku yang sama untuk driver apa pun.
+ * The logic is small and deliberately holds no state of its own, so
+ * middleware and tests get the same behaviour for any driver.
  */
 export class RateLimiter {
   constructor(private readonly store: RateLimitStore) {}
 
   async attempt(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
     if (!Number.isInteger(limit) || limit <= 0) {
-      throw new Error(`Batas rate limit tidak valid: ${limit}`);
+      throw new Error(`Invalid rate limit value: ${limit}`);
     }
     if (!Number.isInteger(windowSeconds) || windowSeconds <= 0) {
-      throw new Error(`Jendela rate limit tidak valid: ${windowSeconds}`);
+      throw new Error(`Invalid rate limit window: ${windowSeconds}`);
     }
 
     const hit = await this.store.hit(assertRateLimitKey(key), windowSeconds);

@@ -13,16 +13,16 @@ export interface Paginated<T> {
 }
 
 /**
- * Base model bergaya ActiveRecord/Laravel Eloquent (versi ringan).
+ * ActiveRecord/Laravel Eloquent style base model (lightweight version).
  *
- * Model ditulis sebagai class yang di-export sebagai instance:
+ * Models are written as classes exported as a single instance:
  *   const user = await User.create({ name: "Budi", email: "budi@example.com" });
  *
- * Butuh query kompleks? Pakai `User.raw(...)` atau `Database.raw(...)`.
+ * Need a complex query? Use `User.raw(...)` or `Database.raw(...)`.
  */
 export abstract class BaseModel {
   abstract readonly table: string;
-  /** Kolom yang boleh diisi massal (mirip `$fillable`). */
+  /** Columns that may be mass assigned (similar to `$fillable`). */
   readonly fillable: readonly string[] = [];
   readonly timestamps = true;
   readonly primaryKey = "id";
@@ -36,7 +36,7 @@ export abstract class BaseModel {
   }
 
   /**
-   * Relasi satu ke banyak tanpa join manual.
+   * One-to-many relation without a manual join.
    *
    *   posts(userId) { return this.hasMany<PostRow>("posts", "user_id", userId); }
    *   await User.posts(user.id).get();
@@ -50,7 +50,7 @@ export abstract class BaseModel {
     return new HasMany<T>(table, foreignKey, value, options);
   }
 
-  /** Relasi banyak ke satu. */
+  /** Many-to-one relation. */
   protected belongsTo<T extends Row = Row>(
     table: string,
     ownerKey: string,
@@ -106,7 +106,7 @@ export abstract class BaseModel {
     const values = this.fill(data);
     const columns = Object.keys(values);
     if (columns.length === 0) {
-      throw new Error(`Tidak ada kolom yang bisa diisi pada model ${this.table}.`);
+      throw new Error(`No fillable columns could be set on model ${this.table}.`);
     }
 
     const placeholders = columns.map(() => "?").join(", ");
@@ -177,7 +177,7 @@ export abstract class BaseModel {
     };
   }
 
-  /** Escape hatch: raw SQL lewat model. */
+  /** Escape hatch: raw SQL through the model. */
   async raw<T extends Row = Row>(sql: string, params: unknown[] = []): Promise<T[]> {
     return Database.raw<T>(sql, params);
   }

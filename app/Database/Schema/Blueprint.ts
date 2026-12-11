@@ -38,8 +38,8 @@ export interface ForeignKeyConfig {
 }
 
 /**
- * Definisi satu kolom. Method chaining-nya meniru `$table->string(...)`
- * di Laravel (Blueprint), tapi menghasilkan SQL SQLite/D1.
+ * Definition of a single column. Its method chaining mimics `$table->string(...)`
+ * in Laravel (Blueprint), but produces SQLite/D1 SQL.
  */
 export class Column {
   isNullable = false;
@@ -104,7 +104,7 @@ export class Column {
     return this.setForeignAction("onUpdate", action);
   }
 
-  /** No-op di SQLite; disediakan agar migrasi dari Laravel mudah dipindahkan. */
+  /** No-op in SQLite; provided so migrations from Laravel are easy to port. */
   unsigned(): this {
     return this;
   }
@@ -136,8 +136,8 @@ export class Column {
 }
 
 /**
- * Kumpulan kolom, key, index, dan foreign key untuk satu tabel.
- * Biasa dipakai lewat callback `schema.create("users", (table) => { ... })`.
+ * Columns, keys, indexes, and foreign keys for one table.
+ * Usually used through the `schema.create("users", (table) => { ... })` callback.
  */
 export class Blueprint {
   private readonly columns: Column[] = [];

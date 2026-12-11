@@ -1,13 +1,13 @@
 import type { CacheStore } from "./types";
 
-/** Bentuk minimal Cloudflare KV (binding `KV_NAMESPACE`). */
+/** Minimal shape of Cloudflare KV (binding `KV_NAMESPACE`). */
 export interface KvNamespaceLike {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
-/** Bentuk minimal `Bun.RedisClient` (get/set/del). */
+/** Minimal shape of `Bun.RedisClient` (get/set/del). */
 export interface RedisClientLike {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, mode: "EX", ttlSeconds: number): Promise<unknown>;
@@ -15,7 +15,7 @@ export interface RedisClientLike {
 }
 
 export interface CacheStoreOptions {
-  /** Prefix key, misalnya "horrra:" untuk berbagi Redis dengan aplikasi lain. */
+  /** Key prefix, for example "horrra:" to share Redis with another app. */
   prefix?: string;
 }
 
@@ -23,7 +23,7 @@ function prefixer(prefix: string | undefined): (key: string) => string {
   return (key) => (prefix ? `${prefix}${key}` : key);
 }
 
-/** Cloudflare KV: portabel di Workers, TTL native. */
+/** Cloudflare KV: portable on Workers, native TTL. */
 export function kvCacheStore(
   kv: KvNamespaceLike,
   options: CacheStoreOptions = {},
@@ -44,7 +44,7 @@ export function kvCacheStore(
   };
 }
 
-/** Redis di Bun, memakai `Bun.RedisClient` tanpa dependency tambahan. */
+/** Redis on Bun, using `Bun.RedisClient` without extra dependencies. */
 export function bunRedisCacheStore(
   client: RedisClientLike,
   options: CacheStoreOptions = {},
@@ -66,16 +66,16 @@ export function bunRedisCacheStore(
 }
 
 export interface UpstashOptions extends CacheStoreOptions {
-  /** REST URL, contoh: https://xxx.upstash.io */
+  /** REST URL, example: https://xxx.upstash.io */
   url: string;
   token: string;
-  /** Untuk test. */
+  /** For tests. */
   fetchImpl?: typeof fetch;
 }
 
 /**
- * Upstash Redis REST: pilihan Redis untuk Cloudflare Workers (fetch, bukan TCP).
- * Memakai format perintah Redis sebagai array JSON.
+ * Upstash Redis REST: the Redis option for Cloudflare Workers (fetch, not TCP).
+ * Uses the Redis command format as a JSON array.
  */
 export function upstashCacheStore(options: UpstashOptions): CacheStore {
   const key = prefixer(options.prefix);
@@ -93,7 +93,7 @@ export function upstashCacheStore(options: UpstashOptions): CacheStore {
     });
 
     if (!response.ok) {
-      throw new Error(`Upstash gagal (${response.status}): ${await response.text()}`);
+      throw new Error(`Upstash failed (${response.status}): ${await response.text()}`);
     }
 
     const payload = (await response.json()) as { result?: unknown; error?: string };

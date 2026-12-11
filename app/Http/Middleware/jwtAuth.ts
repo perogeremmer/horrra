@@ -9,7 +9,7 @@ import {
 } from "../../Support/jwt";
 
 export interface JwtAuthOptions {
-  /** Bila true, request tanpa token tetap dilanjutkan (user tidak di-set). */
+  /** When true, requests without a token still continue (no user is set). */
   optional?: boolean;
   algorithms?: JwtAlgorithm[];
   audience?: string | string[];
@@ -22,8 +22,8 @@ function bearerToken(header: string | undefined): string | undefined {
 }
 
 /**
- * Klaim JWT -> AuthUser.
- * `sub` wajib ada dan menjadi id user; klaim lain diteruskan apa adanya.
+ * JWT claims -> AuthUser.
+ * `sub` is required and becomes the user id; other claims are passed through as is.
  */
 export function toAuthUser(payload: JwtPayload): AuthUser | undefined {
   const subject = payload.sub;
@@ -41,12 +41,12 @@ function unauthorized(c: AppContext, message: string, code: string) {
 }
 
 /**
- * Middleware auth JWT (stateless).
+ * JWT auth middleware (stateless).
  *
  *   const jwt = authenticateJwt(container.config);
  *   app.get("/api/profile", jwt, handler);
  *
- * Setelah lolos, handler bisa memakai `c.get("user")` dan `c.get("jwt")`.
+ * Once it passes, the handler can use `c.get("user")` and `c.get("jwt")`.
  */
 export const authenticateJwt = (config: AppConfig, options: JwtAuthOptions = {}) =>
   createMiddleware<AppEnv>(async (c, next) => {
@@ -57,7 +57,7 @@ export const authenticateJwt = (config: AppConfig, options: JwtAuthOptions = {})
         await next();
         return;
       }
-      return unauthorized(c, "Token JWT tidak ditemukan", "token_missing");
+      return unauthorized(c, "JWT token not found", "token_missing");
     }
 
     try {
@@ -69,7 +69,7 @@ export const authenticateJwt = (config: AppConfig, options: JwtAuthOptions = {})
       });
 
       const user = toAuthUser(payload);
-      if (!user) throw Object.assign(new Error("Klaim sub tidak ada"), { code: "invalid_claim" });
+      if (!user) throw Object.assign(new Error("Missing sub claim"), { code: "invalid_claim" });
 
       c.set("jwt", payload);
       c.set("user", user);
@@ -80,7 +80,7 @@ export const authenticateJwt = (config: AppConfig, options: JwtAuthOptions = {})
       }
 
       const code = isJwtError(error) ? error.code : "invalid_token";
-      const message = isJwtError(error) ? error.message : "Token JWT tidak valid";
+      const message = isJwtError(error) ? error.message : "Invalid JWT token";
       return unauthorized(c, message, code);
     }
 

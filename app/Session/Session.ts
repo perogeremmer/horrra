@@ -2,10 +2,10 @@ import { randomToken } from "../Support/encoding";
 import { isSessionId, type SessionPayload, type SessionStore } from "./types";
 
 export interface SessionStartOptions {
-  /** Id dari cookie. Bila tidak valid atau kedaluwarsa, session baru dibuat. */
+  /** Id from the cookie. When it is invalid or expired, a new session is created. */
   id?: string | null;
   ttlSeconds?: number;
-  /** Hook waktu untuk test. */
+  /** Time hook for tests. */
   now?: () => number;
 }
 
@@ -21,14 +21,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Session dengan cookie opaque: cookie hanya berisi id, data ada di store.
+ * Session with an opaque cookie: the cookie only holds an id, the data lives in the store.
  *
- * API sengaja mirip Laravel:
+ * The API intentionally mirrors Laravel:
  *   session.get("user_id")
  *   session.set("cart", [...])
- *   session.flash("status", "Tersimpan")   // hanya untuk request berikutnya
- *   session.regenerate()                    // dipanggil setelah login
- *   session.invalidate()                    // logout
+ *   session.flash("status", "Saved")      // only for the next request
+ *   session.regenerate()                  // called after login
+ *   session.invalidate()                  // logout
  */
 export class Session {
   #id: string;
@@ -49,7 +49,7 @@ export class Session {
     this.#id = randomToken(32);
   }
 
-  /** Muat session dari store (satu kali baca), atau siapkan session baru. */
+  /** Load the session from the store (a single read), or prepare a new session. */
   static async start(
     store: SessionStore,
     options: SessionStartOptions = {},
@@ -77,8 +77,8 @@ export class Session {
     this.#data = isRecord(payload.data) ? { ...payload.data } : {};
     this.#flash = isRecord(payload.flash) ? { ...payload.flash } : {};
 
-    // Flash yang termuat hanya hidup untuk request ini: tandai kotor supaya
-    // di akhir request store ditulis ulang tanpa flash lama (kecuali reflash).
+    // Flash loaded here lives only for this request: mark the session dirty so
+    // the store is rewritten at the end of the request without the old flash (unless reflashed).
     if (Object.keys(this.#flash).length > 0) this.#dirty = true;
   }
 
@@ -102,7 +102,7 @@ export class Session {
     return this.#destroyed;
   }
 
-  /** Data session (flash di-merge, data utama menang). */
+  /** Session data (flash merged in, primary data wins). */
   all(): Record<string, unknown> {
     return { ...this.#flash, ...this.#data };
   }
@@ -137,7 +137,7 @@ export class Session {
     return this;
   }
 
-  /** Ambil nilai lalu hapus dari session. */
+  /** Fetch a value and then remove it from the session. */
   pull<T = unknown>(key: string, fallback: T | null = null): T | null {
     const value = this.get<T>(key, fallback);
     this.forget(key);
@@ -151,21 +151,21 @@ export class Session {
     return next;
   }
 
-  /** Nilai hanya tersedia untuk request ini dan request berikutnya. */
+  /** The value is available only for this request and the next one. */
   flash(key: string, value: unknown): this {
     this.#nextFlash[key] = value;
     this.#dirty = true;
     return this;
   }
 
-  /** Perpanjang umur flash yang sedang aktif satu request lagi. */
+  /** Keep the currently active flash alive for one more request. */
   reflash(): this {
     this.#nextFlash = { ...this.#flash, ...this.#nextFlash };
     this.#dirty = true;
     return this;
   }
 
-  /** Hapus seluruh isi, id tetap. */
+  /** Remove all contents, keeping the id. */
   clear(): this {
     this.#data = {};
     this.#flash = {};
@@ -174,7 +174,7 @@ export class Session {
     return this;
   }
 
-  /** Id baru untuk mencegah session fixation (dipanggil setelah login). */
+  /** New id to prevent session fixation (called after login). */
   regenerate(): this {
     this.#previousId = this.#id;
     this.#id = randomToken(32);
@@ -183,7 +183,7 @@ export class Session {
     return this;
   }
 
-  /** Kosongkan data + id baru (logout). */
+  /** Clear the data and set a new id (logout). */
   invalidate(): this {
     this.#data = {};
     this.#flash = {};
@@ -192,7 +192,7 @@ export class Session {
     return this;
   }
 
-  /** Tandai session dihapus dari store. */
+  /** Mark the session as removed from the store. */
   destroy(): this {
     this.#destroyed = true;
     this.#dirty = true;
@@ -202,7 +202,7 @@ export class Session {
     return this;
   }
 
-  /** Simpan ke store bila ada perubahan. Aman dipanggil berkali-kali. */
+  /** Save to the store when something changed. Safe to call many times. */
   async save(): Promise<void> {
     if (this.#destroyed) {
       if (this.#previousId) await this.store.delete(this.#previousId);
@@ -217,7 +217,7 @@ export class Session {
     const expiresAt = new Date(this.now() + this.ttlSeconds * 1000);
     await this.store.write(this.#id, { data: this.#data, flash: this.#nextFlash }, expiresAt);
 
-    // Id lama hanya dihapus setelah data baru tersimpan.
+    // The old id is only deleted after the new data is stored.
     if (this.#previousId) await this.store.delete(this.#previousId);
 
     this.#previousId = undefined;

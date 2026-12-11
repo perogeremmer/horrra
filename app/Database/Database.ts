@@ -7,7 +7,7 @@ let activeTransaction: Transaction | undefined;
 function driver(): DatabaseDriver {
   if (!activeDriver) {
     throw new Error(
-      "Database belum dikonfigurasi. Panggil Database.use(driver) atau buat app lewat createApp().",
+      "Database is not configured. Call Database.use(driver) or build the app through createApp().",
     );
   }
   return activeDriver;
@@ -17,19 +17,19 @@ function assertOutsideTransaction(operation: string): void {
   if (!activeTransaction) return;
 
   throw new TransactionError(
-    `${operation} tidak boleh dipakai di dalam transaksi karena hasilnya baru ada setelah batch dijalankan. ` +
-      "Pakai tx.execute(sql, params) untuk menulis, dan baca data sebelum atau sesudah Database.transaction().",
+    `${operation} cannot be used inside a transaction because results only exist after the batch runs. ` +
+      "Use tx.execute(sql, params) to write, and read data before or after Database.transaction().",
   );
 }
 
 /**
- * Facade database, analog `DB::` di Laravel.
+ * Database facade, the equivalent of `DB::` in Laravel.
  *
- * Contoh raw query:
+ * Raw query example:
  *   await Database.raw<UserRow>("SELECT * FROM users WHERE role = ?", ["admin"]);
  *   await Database.execute("UPDATE users SET role = ? WHERE id = ?", ["admin", 1]);
  *
- * Contoh transaksi portable (atomik di SQLite dan D1):
+ * Portable transaction example (atomic on both SQLite and D1):
  *   await Database.transaction((tx) => {
  *     tx.execute("UPDATE accounts SET balance = balance - ? WHERE id = ?", [100, 1]);
  *     tx.execute("UPDATE accounts SET balance = balance + ? WHERE id = ?", [100, 2]);
@@ -50,7 +50,7 @@ export const Database = {
     return driver().query<T>(sql, params);
   },
 
-  /** Alias eksplisit untuk query SELECT mentah. */
+  /** Explicit alias for raw SELECT queries. */
   async raw<T = Row>(sql: string, params: unknown[] = []): Promise<T[]> {
     return Database.query<T>(sql, params);
   },
@@ -66,17 +66,17 @@ export const Database = {
   },
 
   /**
-   * Jalankan beberapa statement sebagai satu batch atomik.
+   * Run several statements as one atomic batch.
    *
-   * Callback hanya mengantrekan statement lewat `tx`; hasilnya berupa
-   * `DriverResult[]` dengan urutan sama seperti antrean. Transaksi tidak bisa
-   * bersarang, dan query di dalam callback sengaja ditolak.
+   * The callback only queues statements through `tx`; the result is a
+   * `DriverResult[]` in the same order as the queue. Transactions cannot be
+   * nested, and queries inside the callback are rejected on purpose.
    */
   async transaction(
     callback: (tx: Transaction) => void | Promise<void>,
   ): Promise<DriverResult[]> {
     if (activeTransaction) {
-      throw new TransactionError("Transaksi tidak bisa bersarang (nested transaction)");
+      throw new TransactionError("Transactions cannot be nested");
     }
 
     const tx = new Transaction();

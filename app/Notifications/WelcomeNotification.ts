@@ -1,7 +1,7 @@
 import type { MailMessage } from "../Mail/types";
 import { Notification, type Notifiable } from "./Notification";
 
-/** Notifikasi contoh: dikirim lewat email dan disimpan di database. */
+/** Example notification: sent by email and stored in the database. */
 export class WelcomeNotification extends Notification {
   via() {
     return ["mail", "database"] as const;
@@ -10,12 +10,12 @@ export class WelcomeNotification extends Notification {
   toMail(notifiable: Notifiable): MailMessage {
     return {
       to: notifiable.email ?? "",
-      subject: "Selamat datang di Horrra",
-      html: `<h1>Halo ${notifiable.name ?? "there"}!</h1><p>Akun kamu sudah aktif.</p>`,
+      subject: "Welcome to Horrra",
+      html: `<h1>Hello ${notifiable.name ?? "there"}!</h1><p>Your account is now active.</p>`,
     };
   }
 
   toDatabase(): Record<string, unknown> {
-    return { message: "Selamat datang di Horrra", level: "info" };
+    return { message: "Welcome to Horrra", level: "info" };
   }
 }

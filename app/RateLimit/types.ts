@@ -1,21 +1,21 @@
 /**
- * Kontrak penyimpanan hitungan rate limit.
+ * Contract for storing rate limit counts.
  *
- * Hanya dua method supaya backend mudah ditukar:
+ * Only two methods so the backend is easy to swap:
  * - memory   -> Map (test/dev)
- * - database -> tabel `rate_limits` (bun:sqlite + D1)
- * - custom   -> cache/KV: implementasikan `hit()` dengan INCR + TTL
+ * - database -> `rate_limits` table (bun:sqlite + D1)
+ * - custom   -> cache/KV: implement `hit()` with INCR + TTL
  */
 export interface RateLimitHit {
-  /** Jumlah request pada jendela waktu saat ini (termasuk yang baru masuk). */
+  /** Request count in the current window (including the one just recorded). */
   count: number;
-  /** Kapan jendela berakhir; setelah itu hitungan mulai dari nol. */
+  /** When the window ends; after that the count starts from zero. */
   resetAt: Date;
 }
 
 export interface RateLimitStore {
   readonly name: string;
-  /** Naikkan hitungan untuk `key`, mulai jendela baru bila sudah kedaluwarsa. */
+  /** Increase the count for `key`, starting a new window once the old one expires. */
   hit(key: string, windowSeconds: number): Promise<RateLimitHit>;
 }
 
@@ -23,7 +23,7 @@ export const RATE_LIMIT_KEY_PATTERN = /^[A-Za-z0-9:_./-]{1,200}$/;
 
 export function assertRateLimitKey(key: string): string {
   if (!RATE_LIMIT_KEY_PATTERN.test(key)) {
-    throw new Error(`Rate limit key tidak valid: "${key}"`);
+    throw new Error(`Invalid rate limit key: "${key}"`);
   }
   return key;
 }

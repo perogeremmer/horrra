@@ -9,8 +9,8 @@ import {
 } from "../types";
 
 /**
- * Storage di filesystem (khusus Bun, misalnya `storage/app/uploads`).
- * Path selalu divalidasi supaya tidak bisa keluar dari direktori root.
+ * Filesystem storage (Bun only, for example `storage/app/uploads`).
+ * Every path is validated so it cannot escape the root directory.
  */
 export class LocalStorageDriver implements StorageDriver {
   readonly name = "local";
@@ -50,7 +50,7 @@ export class LocalStorageDriver implements StorageDriver {
     try {
       await unlink(file);
     } catch {
-      // file sudah tidak ada
+      // the file is already gone
     }
   }
 

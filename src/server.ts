@@ -1,6 +1,6 @@
 /**
- * Entry point untuk Bun (development & self-hosted).
- * Jalankan: `bun run dev` atau `bun run start`.
+ * Entry point for Bun (development & self-hosted).
+ * Run: `bun run dev` or `bun run start`.
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -36,8 +36,8 @@ if (config.autoMigrate) {
   const applied = await migrator.migrate(migrations);
   console.log(
     applied.length > 0
-      ? `✓ migration dijalankan: ${applied.join(", ")}`
-      : "✓ database sudah up-to-date",
+      ? `✓ migrations applied: ${applied.join(", ")}`
+      : "✓ database is already up to date",
   );
 }
 
@@ -48,8 +48,8 @@ const queue = new MemoryQueueDriver({
 queue.start(100);
 
 /**
- * Session di Bun: `file` untuk pengembangan tanpa database, `cache` untuk
- * Redis lewat `Bun.RedisClient` (tanpa dependency), sisanya portabel.
+ * Sessions on Bun: `file` for development without a database, `cache` for
+ * Redis through `Bun.RedisClient` (no dependency), everything else portable.
  */
 function createSessionStore(): SessionStore {
   if (config.sessionDriver === "file") {
@@ -60,8 +60,8 @@ function createSessionStore(): SessionStore {
     const url = process.env.SESSION_REDIS_URL;
     if (!url) {
       throw new Error(
-        "SESSION_DRIVER=cache butuh SESSION_REDIS_URL (contoh: redis://localhost:6379). " +
-          "Pakai SESSION_DRIVER=database atau file bila tidak ada Redis.",
+        "SESSION_DRIVER=cache requires SESSION_REDIS_URL (example: redis://localhost:6379). " +
+          "Use SESSION_DRIVER=database or file when there is no Redis.",
       );
     }
     return new CacheSessionStore(bunRedisCacheStore(new Bun.RedisClient(url)));
@@ -73,8 +73,8 @@ function createSessionStore(): SessionStore {
 const sessionStore = createSessionStore();
 
 /**
- * Cache: Redis lewat `Bun.RedisClient` bila `CACHE_REDIS_URL` diisi,
- * kalau tidak memakai memori proses (cukup untuk development).
+ * Cache: Redis through `Bun.RedisClient` when `CACHE_REDIS_URL` is set,
+ * otherwise the process memory (good enough for development).
  */
 function createCache(): CacheStore {
   const redisUrl = process.env.CACHE_REDIS_URL;
@@ -123,7 +123,7 @@ console.log(`
   ➜ Rate limit   : ${rateLimitStore.name} (${config.rateLimitMax}/${config.rateLimitWindow}s)
   ➜ Environment  : ${config.env} (debug=${config.debug})
 
-  Coba:
+  Try:
     curl http://localhost:${server.port}/api/health
     curl -H "Authorization: Bearer ${config.apiToken}" http://localhost:${server.port}/api/users
 `);

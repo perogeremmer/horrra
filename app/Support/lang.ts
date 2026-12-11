@@ -21,7 +21,7 @@ export interface LangOptions {
 }
 
 /**
- * Terjemahan sederhana dengan file katalog per bahasa.
+ * Simple translation with one catalog file per language.
  *
  *   Lang.use("id", "en");
  *   t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
@@ -45,7 +45,7 @@ export const Lang = {
   },
 
   setLocale(locale: string): void {
-    if (!(locale in CATALOGS)) throw new Error(`Locale "${locale}" tidak tersedia`);
+    if (!(locale in CATALOGS)) throw new Error(`Locale "${locale}" is not available`);
     activeLocale = locale;
   },
 
@@ -53,7 +53,7 @@ export const Lang = {
     return CATALOGS[locale]?.[key] !== undefined;
   },
 
-  /** Cari di locale aktif, lalu fallback, lalu kembalikan key-nya. */
+  /** Look in the active locale, then the fallback, then return the key itself. */
   t(key: string, params: Record<string, string | number> = {}, locale = activeLocale): string {
     const template = CATALOGS[locale]?.[key] ?? CATALOGS[fallbackLocale]?.[key];
 
@@ -61,7 +61,7 @@ export const Lang = {
   },
 };
 
-/** Pintasan, dipakai juga di view: `it.t("app.welcome", { app: "Horrra" })`. */
+/** Shorthand, also used in views: `it.t("app.welcome", { app: "Horrra" })`. */
 export function t(key: string, params: Record<string, string | number> = {}): string {
   return Lang.t(key, params);
 }

@@ -2,7 +2,7 @@
 <section>
   <h1><%= it.appName %></h1>
   <p class="lead">
-    Boilerplate Hono untuk Bun &amp; Cloudflare Workers dengan struktur mirip Laravel.
+    A Hono boilerplate for Bun &amp; Cloudflare Workers with a Laravel-like structure.
   </p>
 
   <p class="request-id-row">
@@ -30,7 +30,7 @@
   </div>
 
   <div class="card">
-    <h2>Yang sudah tersedia</h2>
+    <h2>What is included</h2>
     <ul>
       <% it.features.forEach((feature) => { %>
         <li><%= feature %></li>
@@ -39,12 +39,12 @@
   </div>
 
   <div class="card">
-    <h2>Coba cepat</h2>
+    <h2>Try it quickly</h2>
     <ul>
-      <li><a href="/users">Halaman users (server-rendered)</a></li>
-      <li><code>GET /api/users</code>: butuh header <code>Authorization: Bearer &lt;token&gt;</code></li>
+      <li><a href="/users">Users page (server-rendered)</a></li>
+      <li><code>GET /api/users</code>: requires the <code>Authorization: Bearer &lt;token&gt;</code> header</li>
       <li><code>POST /api/users</code>: JSON <code>{ "name": "...", "email": "..." }</code></li>
-      <li><code>POST /api/jobs/welcome-email</code>: untuk mencoba queue</li>
+      <li><code>POST /api/jobs/welcome-email</code>: to try out the queue</li>
     </ul>
   </div>
 </section>

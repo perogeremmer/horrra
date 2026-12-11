@@ -4,7 +4,7 @@ import { Upload, type UploadRow } from "../../app/Models/Upload";
 import type { UserRow } from "../../app/Models/User";
 import { Factory, type Attributes } from "./Factory";
 
-/** Factory baris upload (metadata saja, tanpa menyimpan file). */
+/** Upload row factory (metadata only, no file is stored). */
 export class UploadFactory extends Factory<UploadRow> {
   readonly model = Upload;
 

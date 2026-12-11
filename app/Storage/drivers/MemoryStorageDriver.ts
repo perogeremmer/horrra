@@ -12,8 +12,8 @@ interface Entry {
 }
 
 /**
- * Storage di memori: untuk test dan fallback saat binding storage tidak ada
- * (misalnya `wrangler dev` tanpa bucket R2). Data hilang saat proses berhenti.
+ * In-memory storage: for tests and as a fallback when no storage binding is
+ * available (for example `wrangler dev` without an R2 bucket). Data is lost when the process stops.
  */
 export class MemoryStorageDriver implements StorageDriver {
   readonly name = "memory";
@@ -44,7 +44,7 @@ export class MemoryStorageDriver implements StorageDriver {
     return this.#entries.has(assertStoragePath(path));
   }
 
-  /** Jumlah objek tersimpan (untuk test). */
+  /** Count of stored objects (for tests). */
   get size(): number {
     return this.#entries.size;
   }

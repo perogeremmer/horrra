@@ -1,8 +1,8 @@
 /**
- * Seed data contoh.
+ * Seed example data.
  *
  *   bun run seed                        # DatabaseSeeder
- *   bun run seed --class=UserSeeder     # seeder tertentu
+ *   bun run seed --class=UserSeeder     # one specific seeder
  *   bun run seed --class=PostSeeder
  */
 import { mkdir } from "node:fs/promises";
@@ -35,7 +35,7 @@ const seederName = classArg ? classArg.slice("--class=".length) : "DatabaseSeede
 const seeder = seeders[seederName];
 if (!seeder) {
   console.error(
-    `Seeder "${seederName}" tidak ditemukan. Tersedia: ${Object.keys(seeders).join(", ")}`,
+    `Seeder "${seederName}" not found. Available: ${Object.keys(seeders).join(", ")}`,
   );
   db.close();
   process.exit(1);
@@ -47,8 +47,8 @@ await seeder.run();
 const duration = (performance.now() - started).toFixed(0);
 
 console.log(
-  `\n✓ selesai dalam ${duration}ms, ${await User.count()} user, ${await Post.count()} post.`,
+  `\n✓ done in ${duration}ms, ${await User.count()} users, ${await Post.count()} posts.`,
 );
-console.log(`Seeder tersedia: ${Object.keys(seeders).join(", ")}`);
+console.log(`Available seeders: ${Object.keys(seeders).join(", ")}`);
 
 db.close();

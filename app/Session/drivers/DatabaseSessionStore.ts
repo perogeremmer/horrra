@@ -7,8 +7,8 @@ interface SessionRow {
 }
 
 /**
- * Driver session default: tabel `sessions`.
- * Portable antara `bun:sqlite` (dev) dan Cloudflare D1 (production).
+ * Default session driver: the `sessions` table.
+ * Portable between `bun:sqlite` (dev) and Cloudflare D1 (production).
  */
 export class DatabaseSessionStore implements SessionStore {
   readonly name = "database";
@@ -55,7 +55,7 @@ export class DatabaseSessionStore implements SessionStore {
     await Database.execute("DELETE FROM sessions WHERE id = ?", [id]);
   }
 
-  /** Bersihkan session kedaluwarsa; panggil dari cron/queue bila perlu. */
+  /** Clean up expired sessions; call it from cron/queue when needed. */
   async prune(): Promise<number> {
     const result = await Database.execute("DELETE FROM sessions WHERE expires_at <= ?", [
       new Date(this.now()).toISOString(),

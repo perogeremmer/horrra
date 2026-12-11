@@ -16,7 +16,7 @@ export type { AppContainer };
 
 /**
  * Application kernel: wiring container -> middleware -> routes.
- * Dipakai oleh src/server.ts (Bun), src/worker.ts (Cloudflare), dan test.
+ * Used by src/server.ts (Bun), src/worker.ts (Cloudflare), and tests.
  */
 export function createApp(container: AppContainer): AppHono {
   Database.use(container.db);

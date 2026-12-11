@@ -5,7 +5,7 @@ export interface LogChannel {
   write(level: LogLevel, message: string, context?: Record<string, unknown>): void;
 }
 
-/** Channel default: baris teks di console. */
+/** Default channel: text lines on the console. */
 export class ConsoleLogChannel implements LogChannel {
   readonly name = "console";
 
@@ -18,7 +18,7 @@ export class ConsoleLogChannel implements LogChannel {
   }
 }
 
-/** Channel JSON satu baris, cocok untuk log collector. */
+/** Single-line JSON channel, a good fit for log collectors. */
 export class JsonLogChannel implements LogChannel {
   readonly name = "json";
 
@@ -35,7 +35,7 @@ export class JsonLogChannel implements LogChannel {
   }
 }
 
-/** Channel untuk test: menyimpan entri supaya bisa di-assert. */
+/** Channel for tests: keeps entries so they can be asserted. */
 export class MemoryLogChannel implements LogChannel {
   readonly name = "memory";
   readonly entries: { level: LogLevel; message: string; context?: Record<string, unknown> }[] = [];
@@ -51,7 +51,7 @@ export class MemoryLogChannel implements LogChannel {
 
 let activeChannel: LogChannel = new ConsoleLogChannel();
 
-/** Facade log, analog `Log::info()` di Laravel. */
+/** Log facade, the equivalent of `Log::info()` in Laravel. */
 export const Log = {
   use(channel: LogChannel): void {
     activeChannel = channel;
