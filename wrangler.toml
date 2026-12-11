@@ -32,6 +32,11 @@ RATE_LIMIT_MAX = "60"
 RATE_LIMIT_WINDOW = "60"
 QUEUE_MAX_ATTEMPTS = "3"
 QUEUE_BACKOFF = "5"
+# Ganti lewat: wrangler secret put APP_KEY
+APP_KEY = "replace-this-with-a-32-byte-random-secret-value"
+APP_LOCALE = "en"
+APP_FALLBACK_LOCALE = "en"
+LOG_CHANNEL = "json"
 
 # SQLite di Cloudflare = D1.
 # Buat database dengan: wrangler d1 create horrra

@@ -15,6 +15,7 @@ import { bunRedisCacheStore } from "../app/Cache/adapters";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import type { CacheStore } from "../app/Cache/types";
 import { createMailDriver } from "../app/Mail/factory";
+import { ConsoleLogChannel, JsonLogChannel } from "../app/Support/logger";
 import type { SessionStore } from "../app/Session/types";
 import { LocalStorageDriver } from "../app/Storage/drivers/LocalStorageDriver";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
@@ -87,6 +88,7 @@ function createCache(): CacheStore {
 
 const cache = createCache();
 const mail = createMailDriver(config);
+const log = config.logChannel === "json" ? new JsonLogChannel() : new ConsoleLogChannel();
 const storage = new LocalStorageDriver(config.uploadDir);
 const rateLimitStore = new DatabaseRateLimitStore();
 
@@ -99,6 +101,7 @@ const app = createApp({
   rateLimitStore,
   cache,
   mail,
+  log,
 });
 const port = Number(process.env.PORT ?? 3000);
 

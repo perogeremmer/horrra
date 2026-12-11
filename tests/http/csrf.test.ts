@@ -196,6 +196,7 @@ describe("cookie helpers", () => {
     const production = loadConfig({
       APP_ENV: "production",
       APP_JWT_SECRET: "secret-production-yang-panjang-sekali",
+      APP_KEY: "app-key-production-yang-panjang-sekali",
     });
     ctx.app.get("/set-secure", (c) => {
       writeCookie(c, production, "tema", "gelap");

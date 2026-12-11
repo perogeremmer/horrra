@@ -1,3 +1,4 @@
+import { Log } from "../../Support/logger";
 import type { MailDriver, MailMessage } from "../types";
 
 /**
@@ -8,8 +9,9 @@ export class LogMailDriver implements MailDriver {
   readonly name = "log";
 
   async send(message: MailMessage): Promise<void> {
-    console.log(
-      `[mail] to=${message.to} subject="${message.subject}" (driver log, tidak dikirim)`,
-    );
+    Log.info("email tidak dikirim (driver log)", {
+      to: message.to,
+      subject: message.subject,
+    });
   }
 }

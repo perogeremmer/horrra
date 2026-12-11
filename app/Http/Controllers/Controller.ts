@@ -3,6 +3,7 @@ import type { AppContainer } from "../../Container";
 import type { AppContext } from "../context";
 import { HttpError } from "../../Support/HttpError";
 import { view, type ViewData } from "../../Views/view";
+import { t } from "../../Support/lang";
 
 /**
  * Base controller: akses container + helper render view.
@@ -14,6 +15,7 @@ export abstract class Controller {
     return view(name, {
       appName: this.container.config.name,
       env: this.container.config.env,
+      t,
       ...data,
     });
   }

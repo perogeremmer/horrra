@@ -5,6 +5,8 @@
  * cron yang cocok ke handler `scheduled(controller)`, jadi tugas cukup
  * dideklarasikan dengan ekspresi yang sama seperti di `wrangler.toml`.
  */
+import { Log } from "../Support/logger";
+
 export interface ScheduledTask {
   name: string;
   /** Ekspresi cron dari `wrangler.toml`; `"*"` berarti selalu dijalankan. */
@@ -79,7 +81,7 @@ export class Scheduler {
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`[scheduler] ${task.name} gagal: ${message}`);
+        Log.error("tugas terjadwal gagal", { task: task.name, error: message });
         results.push({
           task: task.name,
           ok: false,

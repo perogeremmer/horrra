@@ -6,6 +6,7 @@ import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver"
 import { MemoryRateLimitStore } from "../app/RateLimit/drivers/MemoryRateLimitStore";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import { MemoryMailDriver } from "../app/Mail/drivers/MemoryMailDriver";
+import { MemoryLogChannel } from "../app/Support/logger";
 import { createApp } from "../app/Kernel";
 import type { AppContainer } from "../app/Container";
 import { loadConfig, type AppConfig } from "../app/Support/config";
@@ -22,6 +23,7 @@ export interface TestContext {
   rateLimitStore: MemoryRateLimitStore;
   cacheStore: MemoryCacheStore;
   mail: MemoryMailDriver;
+  log: MemoryLogChannel;
   container: AppContainer;
   authHeaders: Record<string, string>;
 }
@@ -50,6 +52,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
   const rateLimitStore = new MemoryRateLimitStore();
   const cacheStore = new MemoryCacheStore();
   const mail = new MemoryMailDriver();
+  const log = new MemoryLogChannel();
   const container: AppContainer = {
     config,
     db,
@@ -59,6 +62,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     rateLimitStore,
     cache: cacheStore,
     mail,
+    log,
   };
   const app = createApp(container);
 
@@ -73,6 +77,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     rateLimitStore,
     cacheStore,
     mail,
+    log,
     container,
     authHeaders: { authorization: `Bearer ${config.apiToken}` },
   };
