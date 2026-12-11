@@ -15,15 +15,20 @@ export interface Paginated<T> {
 /**
  * ActiveRecord/Laravel Eloquent style base model (lightweight version).
  *
- * Models are written as classes exported as a single instance:
- *   const user = await User.create({ name: "Budi", email: "budi@example.com" });
+ * The row type comes from `database/schema.ts`, so the compiler checks the
+ * columns used by a model:
  *
- * Need a complex query? Use `User.raw(...)` or `Database.raw(...)`.
+ *   class UserModel extends BaseModel<UserRow> {}
+ *
+ *   await User.find(1);              // UserRow | null
+ *   await User.where("emial", "x");  // compile error: not a column
+ *
+ * Need a complex query? Use `User.raw<T>(...)` or `Database.raw<T>(...)`.
  */
-export abstract class BaseModel {
+export abstract class BaseModel<TRow extends object = Row> {
   abstract readonly table: string;
   /** Columns that may be mass assigned (similar to `$fillable`). */
-  readonly fillable: readonly string[] = [];
+  readonly fillable: readonly (keyof TRow & string)[] = [];
   readonly timestamps = true;
   readonly primaryKey = "id";
 
@@ -41,7 +46,7 @@ export abstract class BaseModel {
    *   posts(userId) { return this.hasMany<PostRow>("posts", "user_id", userId); }
    *   await User.posts(user.id).get();
    */
-  protected hasMany<T extends Row = Row>(
+  protected hasMany<T extends object = Row>(
     table: string,
     foreignKey: string,
     value: number | string,
@@ -51,7 +56,7 @@ export abstract class BaseModel {
   }
 
   /** Many-to-one relation. */
-  protected belongsTo<T extends Row = Row>(
+  protected belongsTo<T extends object = Row>(
     table: string,
     ownerKey: string,
     value: number | string,
@@ -75,34 +80,34 @@ export abstract class BaseModel {
     return values;
   }
 
-  async all<T extends Row = Row>(): Promise<T[]> {
-    return Database.raw<T>(
+  async all(): Promise<TRow[]> {
+    return Database.raw<TRow>(
       `SELECT * FROM ${this.tableName()} ORDER BY ${this.primaryKeyName()} ASC`,
     );
   }
 
-  async find<T extends Row = Row>(id: number | string): Promise<T | null> {
-    return Database.first<T>(
+  async find(id: number | string): Promise<TRow | null> {
+    return Database.first<TRow>(
       `SELECT * FROM ${this.tableName()} WHERE ${this.primaryKeyName()} = ? LIMIT 1`,
       [id],
     );
   }
 
-  async where<T extends Row = Row>(column: string, value: unknown): Promise<T[]> {
-    return Database.raw<T>(
+  async where<K extends keyof TRow & string>(column: K, value: TRow[K]): Promise<TRow[]> {
+    return Database.raw<TRow>(
       `SELECT * FROM ${this.tableName()} WHERE ${assertIdentifier(column)} = ?`,
       [value],
     );
   }
 
-  async first<T extends Row = Row>(column: string, value: unknown): Promise<T | null> {
-    return Database.first<T>(
+  async first<K extends keyof TRow & string>(column: K, value: TRow[K]): Promise<TRow | null> {
+    return Database.first<TRow>(
       `SELECT * FROM ${this.tableName()} WHERE ${assertIdentifier(column)} = ? LIMIT 1`,
       [value],
     );
   }
 
-  async create<T extends Row = Row>(data: Record<string, unknown>): Promise<T> {
+  async create(data: Record<string, unknown>): Promise<TRow> {
     const values = this.fill(data);
     const columns = Object.keys(values);
     if (columns.length === 0) {
@@ -118,19 +123,16 @@ export abstract class BaseModel {
     );
 
     if (result.lastInsertId === null) {
-      return values as T;
+      return values as TRow;
     }
-    const row = await this.find<T>(result.lastInsertId);
-    return row ?? (values as T);
+    const row = await this.find(result.lastInsertId);
+    return row ?? (values as TRow);
   }
 
-  async update<T extends Row = Row>(
-    id: number | string,
-    data: Record<string, unknown>,
-  ): Promise<T | null> {
+  async update(id: number | string, data: Record<string, unknown>): Promise<TRow | null> {
     const values = this.fill(data, true);
     const columns = Object.keys(values);
-    if (columns.length === 0) return this.find<T>(id);
+    if (columns.length === 0) return this.find(id);
 
     await Database.execute(
       `UPDATE ${this.tableName()} SET ${columns
@@ -139,7 +141,7 @@ export abstract class BaseModel {
       [...columns.map((column) => values[column]), id],
     );
 
-    return this.find<T>(id);
+    return this.find(id);
   }
 
   async delete(id: number | string): Promise<number> {
@@ -157,12 +159,12 @@ export abstract class BaseModel {
     return Number(row?.total ?? 0);
   }
 
-  async paginate<T extends Row = Row>(page = 1, perPage = 15): Promise<Paginated<T>> {
+  async paginate(page = 1, perPage = 15): Promise<Paginated<TRow>> {
     const currentPage = Math.max(1, Math.trunc(page));
     const size = Math.min(100, Math.max(1, Math.trunc(perPage)));
     const offset = (currentPage - 1) * size;
 
-    const data = await Database.raw<T>(
+    const data = await Database.raw<TRow>(
       `SELECT * FROM ${this.tableName()} ORDER BY ${this.primaryKeyName()} ASC LIMIT ? OFFSET ?`,
       [size, offset],
     );
@@ -178,7 +180,7 @@ export abstract class BaseModel {
   }
 
   /** Escape hatch: raw SQL through the model. */
-  async raw<T extends Row = Row>(sql: string, params: unknown[] = []): Promise<T[]> {
+  async raw<T = Row>(sql: string, params: unknown[] = []): Promise<T[]> {
     return Database.raw<T>(sql, params);
   }
 }

@@ -17,7 +17,7 @@ beforeEach(async () => {
 
 describe("User model (lightweight ActiveRecord)", () => {
   test("create + find + timestamps", async () => {
-    const user = await User.create<UserRow>({
+    const user = await User.create({
       name: "Budi",
       email: "budi@example.com",
       role: "admin",
@@ -27,13 +27,13 @@ describe("User model (lightweight ActiveRecord)", () => {
     expect(user.created_at).toBeTruthy();
     expect(user.updated_at).toBe(user.created_at);
 
-    const found = await User.find<UserRow>(user.id);
+    const found = await User.find(user.id);
     expect(found?.email).toBe("budi@example.com");
     expect(await User.count()).toBe(1);
   });
 
   test("mass assignment only for fillable columns", async () => {
-    const user = await User.create<UserRow>({
+    const user = await User.create({
       id: 999,
       name: "Siti",
       email: "siti@example.com",
@@ -53,7 +53,7 @@ describe("User model (lightweight ActiveRecord)", () => {
     await User.create({ name: "A", email: "a@example.com", role: "user" });
     await User.create({ name: "B", email: "b@example.com", role: "admin" });
 
-    const admins = await User.where<UserRow>("role", "admin");
+    const admins = await User.where("role", "admin");
     expect(admins).toHaveLength(1);
     expect(admins[0]?.name).toBe("B");
 
@@ -63,16 +63,16 @@ describe("User model (lightweight ActiveRecord)", () => {
   });
 
   test("update changes columns + updated_at", async () => {
-    const user = await User.create<UserRow>({ name: "A", email: "a@example.com" });
+    const user = await User.create({ name: "A", email: "a@example.com" });
 
-    const updated = await User.update<UserRow>(user.id, { name: "A New", role: "admin" });
+    const updated = await User.update(user.id, { name: "A New", role: "admin" });
     expect(updated?.name).toBe("A New");
     expect(updated?.role).toBe("admin");
     expect(updated?.updated_at).toBeTruthy();
   });
 
   test("delete returns the number of rows", async () => {
-    const user = await User.create<UserRow>({ name: "A", email: "a@example.com" });
+    const user = await User.create({ name: "A", email: "a@example.com" });
 
     expect(await User.delete(user.id)).toBe(1);
     expect(await User.delete(user.id)).toBe(0);
@@ -84,7 +84,7 @@ describe("User model (lightweight ActiveRecord)", () => {
       await User.create({ name: `User ${index}`, email: `user${index}@example.com` });
     }
 
-    const page = await User.paginate<UserRow>(2, 3);
+    const page = await User.paginate(2, 3);
     expect(page.total).toBe(7);
     expect(page.data).toHaveLength(3);
     expect(page.lastPage).toBe(3);
@@ -92,7 +92,7 @@ describe("User model (lightweight ActiveRecord)", () => {
   });
 
   test("raw query through the model (join)", async () => {
-    const user = await User.create<UserRow>({ name: "Budi", email: "budi@example.com" });
+    const user = await User.create({ name: "Budi", email: "budi@example.com" });
     await Post.create({ user_id: user.id, title: "One" });
     await Post.create({ user_id: user.id, title: "Two" });
 
@@ -102,15 +102,17 @@ describe("User model (lightweight ActiveRecord)", () => {
   });
 
   test("column identifiers are validated (anti injection)", async () => {
-    await expect(User.where("role; DROP TABLE users", "admin")).rejects.toThrow();
+    await expect(
+      User.where("role; DROP TABLE users" as keyof UserRow & string, "admin"),
+    ).rejects.toThrow();
     await expect(User.findByEmail("x")).resolves.toBeNull();
   });
 });
 
 describe("Post model", () => {
   test("byUser + author", async () => {
-    const user = await User.create<UserRow>({ name: "Budi", email: "budi@example.com" });
-    const post = await Post.create<PostRow>({ user_id: user.id, title: "Hello", published: true });
+    const user = await User.create({ name: "Budi", email: "budi@example.com" });
+    const post = await Post.create({ user_id: user.id, title: "Hello", published: true });
 
     expect(post.published).toBe(1); // booleans are stored as 0/1 in SQLite
 

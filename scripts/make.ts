@@ -138,16 +138,18 @@ function modelStub(className: string, table: string): string {
   return `import { BaseModel } from "./BaseModel";
 import type { Row } from "../Database/types";
 
+// TODO: declare \`${className}Row\` and its columns in database/schema.ts, then
+// use \`BaseModel<${className}Row>\` so the compiler checks the columns.
 export interface ${className}Row extends Row {
   id: number;
   created_at: string;
   updated_at: string;
 }
 
-export class ${className}Model extends BaseModel {
+export class ${className}Model extends BaseModel<${className}Row> {
   readonly table = "${table}";
   /** Columns that may be mass assigned (like \`$fillable\` in Laravel). */
-  readonly fillable: readonly string[] = [];
+  readonly fillable: readonly (keyof ${className}Row & string)[] = [];
 }
 
 /** A single instance, used like \`${className}::\` in Laravel. */

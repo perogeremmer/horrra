@@ -13,7 +13,7 @@ export class PostSeeder extends Seeder {
   ];
 
   async run(): Promise<void> {
-    const users = await User.all<UserRow>();
+    const users = await User.all();
     if (users.length === 0) {
       console.log("· skip PostSeeder (no users yet; run UserSeeder first)");
       return;

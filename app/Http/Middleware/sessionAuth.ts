@@ -21,7 +21,7 @@ export const authenticateSession = (container: AppContainer) =>
       );
     }
 
-    const user = await User.find<UserRow>(userId);
+    const user = await User.find(userId);
     if (!user) {
       // The session points at a deleted user: clean it up.
       session.invalidate();

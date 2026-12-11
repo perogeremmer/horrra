@@ -2,8 +2,8 @@ import type { Row } from "../../app/Database/types";
 
 export type Attributes = Record<string, unknown>;
 
-interface ModelWriter {
-  create<T extends Row = Row>(data: Record<string, unknown>): Promise<T>;
+interface ModelWriter<TRow extends object = Row> {
+  create(data: Record<string, unknown>): Promise<TRow>;
 }
 
 /**
@@ -16,8 +16,8 @@ interface ModelWriter {
  * State (`state`, `count`) sticks to the instance, so always create a new
  * instance per use (`users()` returns a new one).
  */
-export abstract class Factory<TRow extends Row = Row> {
-  abstract readonly model: ModelWriter;
+export abstract class Factory<TRow extends object = Row> {
+  abstract readonly model: ModelWriter<TRow>;
   /** Default values; may be async (a password hash, for example). */
   abstract definition(): Attributes | Promise<Attributes>;
 
@@ -46,7 +46,7 @@ export abstract class Factory<TRow extends Row = Row> {
   /** Create a single row. */
   async createOne(overrides: Attributes = {}): Promise<TRow> {
     const attributes = await this.make(overrides);
-    return this.model.create<TRow>(attributes);
+    return this.model.create(attributes);
   }
 
   /** Create `count` rows (1 by default). */

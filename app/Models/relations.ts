@@ -12,10 +12,10 @@ export function assertIdentifier(value: string): string {
 }
 
 /** Resolve the key value from a model row or from a plain id. */
-export function keyOf<T extends Row>(value: T | number | string, key = "id"): number | string {
+export function keyOf<T extends object>(value: T | number | string, key = "id"): number | string {
   if (typeof value === "number" || typeof value === "string") return value;
 
-  const resolved = value[key];
+  const resolved = (value as Record<string, unknown>)[key];
   if (resolved === undefined || resolved === null) {
     throw new Error(`Column "${key}" is missing from the model row`);
   }
@@ -34,7 +34,7 @@ export interface RelationOptions {
  * Because models in Horrra are single instances (not rows like Eloquent),
  * the key value is passed explicitly: `User.posts(user.id)`.
  */
-export class HasMany<T extends Row = Row> {
+export class HasMany<T extends object = Row> {
   readonly #table: string;
   readonly #foreignKey: string;
   readonly #value: number | string;
@@ -84,7 +84,7 @@ export class HasMany<T extends Row = Row> {
 }
 
 /** Many-to-one relation (`belongsTo`), for example `Post.author(userId)`. */
-export class BelongsTo<T extends Row = Row> {
+export class BelongsTo<T extends object = Row> {
   readonly #table: string;
   readonly #ownerKey: string;
   readonly #value: number | string;

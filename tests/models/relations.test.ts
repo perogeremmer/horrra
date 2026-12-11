@@ -14,12 +14,12 @@ beforeEach(async () => {
   await Database.execute("DELETE FROM posts");
   await Database.execute("DELETE FROM users");
 
-  budi = await User.create<UserRow>({ name: "Budi", email: "budi@example.com" });
-  siti = await User.create<UserRow>({ name: "Siti", email: "siti@example.com" });
+  budi = await User.create({ name: "Budi", email: "budi@example.com" });
+  siti = await User.create({ name: "Siti", email: "siti@example.com" });
 
-  await Post.create<PostRow>({ user_id: budi.id, title: "First" });
-  await Post.create<PostRow>({ user_id: budi.id, title: "Second" });
-  await Post.create<PostRow>({ user_id: siti.id, title: "Siti owns this" });
+  await Post.create({ user_id: budi.id, title: "First" });
+  await Post.create({ user_id: budi.id, title: "Second" });
+  await Post.create({ user_id: siti.id, title: "Siti owns this" });
 });
 
 describe("hasMany", () => {
@@ -38,7 +38,7 @@ describe("hasMany", () => {
   });
 
   test("empty relation", async () => {
-    const other = await User.create<UserRow>({ name: "Andi", email: "andi@example.com" });
+    const other = await User.create({ name: "Andi", email: "andi@example.com" });
     const posts = User.posts(other.id);
 
     expect(await posts.get()).toEqual([]);
@@ -75,7 +75,7 @@ describe("hasMany", () => {
 
 describe("belongsTo", () => {
   test("fetches the relation owner", async () => {
-    const post = await Post.first<PostRow>("title", "First");
+    const post = await Post.first("title", "First");
     expect(post).not.toBeNull();
 
     const author = await Post.author(post!).get();
@@ -101,7 +101,7 @@ describe("belongsTo", () => {
 
 describe("relations in endpoints", () => {
   test("GET /api/posts/:id includes the author", async () => {
-    const post = await Post.first<PostRow>("title", "First");
+    const post = await Post.first("title", "First");
     const res = await ctx.app.request(`/api/posts/${post!.id}`, { headers: ctx.authHeaders });
 
     expect(res.status).toBe(200);

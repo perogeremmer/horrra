@@ -1,18 +1,16 @@
 import { BaseModel } from "./BaseModel";
-import type { Row } from "../Database/types";
+import type { NotificationRow } from "../../database/schema";
 
-export interface NotificationRow extends Row {
-  id: number;
-  notifiable_id: number;
-  type: string;
-  data: string;
-  read_at: string | null;
-  created_at: string;
-}
+export type { NotificationRow } from "../../database/schema";
 
-export class NotificationModel extends BaseModel {
+export class NotificationModel extends BaseModel<NotificationRow> {
   readonly table = "notifications";
-  readonly fillable = ["notifiable_id", "type", "data", "read_at"];
+  readonly fillable: readonly (keyof NotificationRow & string)[] = [
+    "notifiable_id",
+    "type",
+    "data",
+    "read_at",
+  ];
 }
 
 export const AppNotification = new NotificationModel();

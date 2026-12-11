@@ -244,6 +244,7 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run seed` | Run `DatabaseSeeder` |
 | `bun run seed --class=UserSeeder` | Run a specific seeder |
 | `bun run schedule` | Run every scheduled task once (`--cron="0 * * * *"` for one) |
+| `bun run schema:check` | Verify `database/schema.ts` against the migrations |
 | `bun run routes` | List registered routes and their names |
 | `bun run queue:failed` | List failed jobs |
 | `bun run queue:retry --id=3` | Retry one failed job (`--all` for every row) |
@@ -417,6 +418,9 @@ Details:
 - **Names.** `Post`, `post`, and `blog-post` are equivalent; `post_model` → `PostModel`
   instance named `Post`. Table names come from a small pluralizer
   (`Post` → `posts`, `Category` → `categories`, `Person` → `people`).
+- **Models** are generated with `BaseModel<Row>`; declare the table and columns in
+  `database/schema.ts` next, because `bun run schema:check` compares that file with the
+  migrations.
 - **Controllers** import the model. If that model does not exist yet, the generator
   prints the `make:model` command to run next.
 - **Migrations** get the next free `<number>_` prefix, and the file name shapes the
@@ -603,7 +607,7 @@ import type { AppContext } from "../context";
 export class UserController extends Controller {
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
-    const user = await User.find<UserRow>(id);
+    const user = await User.find(id);
     if (!user) throw HttpError.notFound(`User ${id} not found`);
     return c.json({ data: user });
   };
@@ -842,10 +846,10 @@ A model is an instance of `BaseModel` (a small ActiveRecord implementation):
 ```ts
 import { User, type UserRow } from "../app/Models/User";
 
-const user = await User.create<UserRow>({ name: "Budi", email: "budi@example.com" });
-const found = await User.find<UserRow>(user.id);
-const admins = await User.where<UserRow>("role", "admin");
-const page = await User.paginate<UserRow>(2, 15);
+const user = await User.create({ name: "Budi", email: "budi@example.com" });
+const found = await User.find(user.id);
+const admins = await User.where("role", "admin");
+const page = await User.paginate(2, 15);
 const total = await User.count();
 
 await User.update(user.id, { role: "admin" });
@@ -1115,7 +1119,7 @@ One store contract (`get`, `set` with TTL, `delete`) behind a small facade:
 import { Cache } from "../app/Cache/Cache";
 
 await Cache.put("user:1", user, 60);
-const cached = await Cache.get<UserRow>("user:1");
+const cached = await Cache.get<UserRow>("user:1"); // arbitrary types are fine here
 
 const stats = await Cache.remember("home.stats", 30, async () => loadStats());
 await Cache.increment("visits:home");

@@ -1,19 +1,9 @@
 import { Database } from "../Database/Database";
-import type { Row } from "../Database/types";
 import { randomToken } from "../Support/encoding";
 import { sha256 } from "../Support/hash";
+import type { RefreshTokenRow } from "../../database/schema";
 
-export interface RefreshTokenRow extends Row {
-  id: number;
-  user_id: number;
-  token_hash: string;
-  expires_at: string;
-  revoked_at: string | null;
-  created_at: string | null;
-  last_used_at: string | null;
-  user_agent: string | null;
-  ip: string | null;
-}
+export type { RefreshTokenRow } from "../../database/schema";
 
 export interface RefreshTokenMeta {
   userAgent?: string | null;

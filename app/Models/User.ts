@@ -1,24 +1,15 @@
 import { BaseModel } from "./BaseModel";
-import type { Row } from "../Database/types";
 import { keyOf } from "./relations";
-import type { PostRow } from "./Post";
+import type { PostRow, UserRow } from "../../database/schema";
 
-export interface UserRow extends Row {
-  id: number;
-  name: string;
-  email: string;
-  password_hash: string | null;
-  role: string;
-  created_at: string;
-  updated_at: string;
-}
+export type { UserRow } from "../../database/schema";
 
-export class UserModel extends BaseModel {
+export class UserModel extends BaseModel<UserRow> {
   readonly table = "users";
-  readonly fillable = ["name", "email", "password_hash", "role"];
+  readonly fillable: readonly (keyof UserRow & string)[] = ["name", "email", "password_hash", "role"];
 
   findByEmail(email: string) {
-    return this.first<UserRow>("email", email);
+    return this.first("email", email);
   }
 
   async exists(email: string): Promise<boolean> {
