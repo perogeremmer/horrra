@@ -170,6 +170,11 @@ function isIgnored(file: string, exclude?: string): boolean {
   const name = basename(file);
   if (SKIP_DIRS.has(name)) return true;
   if (SKIP_FILES.some((pattern) => pattern.test(name))) return true;
+
+  // The starter's own release workflows should not land in a new app.
+  const normalized = file.split(sep).join("/");
+  if (normalized.includes("/.github/workflows/release")) return true;
+
   if (!exclude) return false;
 
   // Never copy the target directory into itself.

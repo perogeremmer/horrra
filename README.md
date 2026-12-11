@@ -213,6 +213,7 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run make:migration create_posts` | Generate a migration and refresh the registry |
 | `bun run make:seeder Post` | Generate `database/seeders/PostSeeder.ts` and register it |
 | `bun run scaffold my-app` | Create a project from this checkout (maintainers/offline) |
+| `bun run create-horrra my-app` | Run the `create-horrra` package from this checkout |
 | `bun run migrate` | Run pending migrations as a new batch |
 | `bun run migrate:status` | Show applied batches and pending migrations |
 | `bun run migrate:rollback` | Roll back the last batch |
@@ -273,24 +274,31 @@ checkout and in CI without a global install. `horrra <command>` simply spawns
 
 ## Package
 
-The starter is published as **`horrra`** on npm, which serves two purposes: the CLI
-(`bunx horrra --help`) and the template source used by `create-horrra` for
-`bun create horrra my-app`.
+Two packages are published from this repository:
 
-Apps are still created with `bun create` (see [Scaffolding](#scaffolding)); installing the
-package as a dependency is not part of the normal flow.
+| Package | Purpose | Source |
+| --- | --- | --- |
+| `horrra` | the CLI (`bunx horrra --help`) and the template source | repository root |
+| `create-horrra` | `bun create horrra my-app` | `packages/create-horrra` |
 
-Releasing is tag based:
+Installing `horrra` as an application dependency is not part of the normal flow; apps are
+created with `bun create` (see [Scaffolding](#scaffolding)).
+
+Releasing is tag based, one tag per package:
 
 ```bash
-# 1. bump the version in package.json and commit
+# 1. bump the version and commit
 # 2. tag and push
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0                     # publishes horrra
+git push origin v0.5.0
+
+git tag create-horrra-v0.1.0       # publishes create-horrra
+git push origin create-horrra-v0.1.0
 ```
 
-The [Release workflow](.github/workflows/release.yml) checks that the tag matches
-`package.json`, then runs build, typecheck, tests, and `npm publish --provenance`. It needs
+The [Release workflow](.github/workflows/release.yml) and the
+[create-horrra workflow](.github/workflows/release-create.yml) check that the tag matches the
+package version, then run build, typecheck, tests, and `npm publish --provenance`. Both need
 an npm token stored as the repository secret `NPM_TOKEN`:
 
 ```bash
@@ -303,30 +311,36 @@ For a manual publish from your machine, log in first (`npm login`, or add the to
 ## Scaffolding
 
 Creating a project is a package-manager job, not a CLI job: the same split Laravel has
-between `composer create-project` and `php artisan`. Horrra uses Bun's template support,
-so no tool needs to be installed first:
+between `composer create-project` and `php artisan`. Nothing needs to be installed first:
 
 ```bash
-bun create perogeremmer/horrra my-app
+bun create horrra my-app
 cd my-app
 bun run dev
 ```
 
-Bun does the usual scaffolding work for you: it copies the template, sets `name` in
-`package.json` to the folder name, creates a git repository with an initial commit, and
-runs `bun install`. Only the environment file stays manual, and it is optional because
-sensible defaults are built in:
+That runs [`create-horrra`](packages/create-horrra), which downloads the published `horrra`
+template, rewrites `package.json` for your app name, writes `.env` from `.env.example`,
+initializes git, and runs `bun install`. It also writes a `.gitignore` because npm tarballs
+cannot carry one, and it skips the starter's release workflows.
+
+Prefer no helper? Bun can copy the GitHub template directly, and you do the two small steps
+by hand (`.env`, and editing `name` in `package.json`):
 
 ```bash
-cp .env.example .env
+bun create perogeremmer/horrra my-app
 ```
 
-The starter's `description`, `homepage`, `repository`, `bugs`, and `keywords` stay in your
-`package.json`; edit or drop them when you start your own app (or use the helper below,
-which does it for you).
+Options for `create-horrra`:
 
-`horrra` itself is on npm, but the short form `bun create horrra my-app` waits for the
-`create-horrra` package (see [roadmap](#roadmap)); until then use the GitHub template above.
+| Flag | Effect |
+| --- | --- |
+| `--dir=<path>` | Where to create the project (default: current directory) |
+| `--template=<dir\|git-url>` | Use a local checkout or git repository instead of npm |
+| `--template=horrra@0.4.0` | Pin a published template version |
+| `--no-install` | Skip `bun install` |
+| `--no-git` | Skip `git init` |
+| `--force` | Continue when the target directory is not empty |
 
 ### From a local checkout (maintainers / offline)
 
@@ -443,6 +457,7 @@ database/
   seeders/                      # DatabaseSeeder, UserSeeder, PostSeeder
   seeders/index.ts              # auto-generated registry (do not edit)
 docs/laravel-parity.md          # feature inventory against Laravel
+packages/create-horrra/         # bun create horrra my-app (published separately)
 resources/views/                # layouts, partials, home, users, emails, errors
   generated/templates.ts        # precompiled Eta bundle (generated, do not edit)
 routes/web.ts · routes/api.ts   # web (HTML) and api (JSON) routes
@@ -1334,7 +1349,7 @@ test("creates a user", async () => {
 ```
 
 ```bash
-bun test               # everything (334 tests)
+bun test               # everything (347 tests)
 bun test tests/http    # HTTP e2e only
 bun run test:watch
 ```
@@ -1497,7 +1512,8 @@ fundamentals, and every gap worth doing is tracked in the [roadmap](#roadmap).
 - [x] Project creation through `bun create` (offline `bun run scaffold` helper)
 - [x] Publish the core package to npm (`horrra@0.4.0`, provenance enabled; the first release
   needed a manual `npm stage approve` because npm defers 2FA)
-- [ ] `create-horrra` package on npm (`bun create horrra my-app`)
+- [x] `create-horrra` package (`bun create horrra my-app`); publish with the
+  `create-horrra-v0.1.0` tag
 - [x] JWT auth, PBKDF2 password hashing, and cookie sessions
 - [x] File uploads (image + PDF) with local and R2 drivers
 - [x] Rate limiting (fixed window, database and memory stores)
