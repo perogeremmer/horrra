@@ -1,6 +1,12 @@
 /** Satu baris hasil query (mirip array assoc di Laravel). */
 export type Row = Record<string, unknown>;
 
+/** Satu statement yang ikut dalam batch/transaksi. */
+export interface BatchStatement {
+  sql: string;
+  params?: unknown[];
+}
+
 export interface DriverResult {
   /** ID baris yang baru di-insert (kalau ada). */
   lastInsertId: number | string | null;
@@ -24,6 +30,11 @@ export interface DatabaseDriver {
   run(sql: string, params?: unknown[]): Promise<DriverResult>;
   /** Query multi-statement tanpa parameter (untuk migration/DDL). */
   exec(sql: string): Promise<void>;
+  /**
+   * Jalankan beberapa statement secara atomik.
+   * D1 memakai `batch()`, SQLite memakai BEGIN/COMMIT.
+   */
+  batch(statements: BatchStatement[]): Promise<DriverResult[]>;
   close?(): void;
 }
 

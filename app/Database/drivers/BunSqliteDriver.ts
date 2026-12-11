@@ -1,5 +1,11 @@
 import { Database as SqliteDatabase } from "bun:sqlite";
-import { normalizeParams, type DatabaseDriver, type DriverResult, type Row } from "../types";
+import {
+  normalizeParams,
+  type BatchStatement,
+  type DatabaseDriver,
+  type DriverResult,
+  type Row,
+} from "../types";
 
 /**
  * Driver SQLite lokal berbasis `bun:sqlite`.
@@ -33,6 +39,28 @@ export class BunSqliteDriver implements DatabaseDriver {
 
   async exec(sql: string): Promise<void> {
     this.sqlite.exec(sql);
+  }
+
+  /**
+   * Transaksi sungguhan untuk Bun: BEGIN, jalankan semua statement, COMMIT.
+   * Satu statement gagal berarti ROLLBACK, jadi tidak ada yang tersimpan.
+   */
+  async batch(statements: BatchStatement[]): Promise<DriverResult[]> {
+    if (statements.length === 0) return [];
+
+    const results: DriverResult[] = [];
+    this.sqlite.exec("BEGIN");
+
+    try {
+      for (const statement of statements) {
+        results.push(await this.run(statement.sql, statement.params ?? []));
+      }
+      this.sqlite.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.sqlite.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   close(): void {
