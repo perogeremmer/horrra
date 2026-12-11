@@ -14,22 +14,18 @@ One codebase, two runtimes.
 > Horrra is currently a *starter kernel* on top of [Hono](https://hono.dev) rather than a
 > standalone framework. See the [roadmap](#roadmap).
 
----
-
 ## Table of contents
 
 - [Why Horrra](#why-horrra)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Running the app](#running-the-app)
-- [Package](#package)
 - [Available commands](#available-commands)
 - [CLI](#cli)
+- [Package](#package)
 - [Scaffolding](#scaffolding)
 - [Generators](#generators)
 - [Directory structure](#directory-structure)
-- [Laravel → Horrra mapping](#laravel--horrra-mapping)
-- [Laravel parity](#laravel-parity)
 - [Routing](#routing)
 - [Middleware](#middleware)
 - [Controllers](#controllers)
@@ -38,13 +34,13 @@ One codebase, two runtimes.
 - [Authentication](#authentication)
 - [Authorization](#authorization)
 - [Sessions](#sessions)
-- [Uploads](#uploads)
-- [Cache](#cache)
-- [Rate limiting](#rate-limiting)
 - [Models](#models)
 - [Database & migrations](#database--migrations)
 - [Seeders](#seeders)
 - [Views (Blade-like)](#views-blade-like)
+- [Uploads](#uploads)
+- [Cache](#cache)
+- [Rate limiting](#rate-limiting)
 - [Queues & jobs](#queues--jobs)
 - [Scheduled tasks](#scheduled-tasks)
 - [Mail and notifications](#mail-and-notifications)
@@ -52,6 +48,8 @@ One codebase, two runtimes.
 - [Testing](#testing)
 - [Deploying to Cloudflare](#deploying-to-cloudflare)
 - [Configuration](#configuration)
+- [Laravel → Horrra mapping](#laravel--horrra-mapping)
+- [Laravel parity](#laravel-parity)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
@@ -100,18 +98,18 @@ MemoryQueueDriver                        CloudflareQueueDriver
 
 ## Installation
 
-### Create a new project
-
-Project creation is a package-manager concern, so it lives outside this CLI
-(`composer create-project` is not `php artisan` either):
+### Create a new project (recommended)
 
 ```bash
 bun create perogeremmer/horrra my-app
+cd my-app
+bun run dev
 ```
 
-Inside a project, `horrra` only manages what already exists. From a local checkout of the
-starter, `bun run scaffold my-app` is available for maintainers; see
-[Scaffolding](#scaffolding).
+Bun copies the template, renames `package.json`, initializes a git repository, and installs
+dependencies. Copy `.env.example` to `.env` only if you want to change the defaults, since
+the app boots without it. [Scaffolding](#scaffolding) covers the npm template, the flags,
+and the maintainer helper for local checkouts.
 
 ### Or clone the starter manually
 
@@ -186,8 +184,6 @@ Endpoints you can try immediately:
 `Bearer` means the legacy `APP_API_TOKEN` middleware (`dev-secret-token` in development);
 `JWT` means a token from `/api/auth/login`.
 
-
-
 ```bash
 curl http://localhost:3000/api/health
 
@@ -198,35 +194,6 @@ curl -X POST http://localhost:3000/api/users \
   -H "Authorization: Bearer dev-secret-token" \
   -d '{"name":"Budi","email":"budi@example.com","password":"rahasia123"}'
 ```
-
-## Package
-
-The starter is published as **`horrra`** on npm, which serves two purposes: the CLI
-(`bunx horrra --help`) and the template source used by `create-horrra` for
-`bun create horrra my-app`.
-
-Apps are still created with `bun create` (see [Scaffolding](#scaffolding)); installing the
-package as a dependency is not part of the normal flow.
-
-Releasing is tag based:
-
-```bash
-# 1. bump the version in package.json and commit
-# 2. tag and push
-git tag v0.4.0
-git push origin v0.4.0
-```
-
-The [Release workflow](.github/workflows/release.yml) checks that the tag matches
-`package.json`, then runs build, typecheck, tests, and `npm publish --provenance`. It needs
-an npm token stored as the repository secret `NPM_TOKEN`:
-
-```bash
-gh secret set NPM_TOKEN          # paste the token when prompted
-```
-
-For a manual publish from your machine, log in first (`npm login`, or add the token to
-`~/.npmrc`) and run `npm publish --access public`. Never commit a token.
 
 ## Available commands
 
@@ -259,7 +226,9 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run routes` | List registered routes and their names |
 | `bun run queue:failed` | List failed jobs |
 | `bun run queue:retry --id=3` | Retry one failed job (`--all` for every row) |
+| `bun run queue:forget --id=3` | Delete one failed job |
 | `bun run queue:flush` | Delete every failed job |
+| `bun run cf-typegen` | Generate Cloudflare binding types (`wrangler types`) |
 | `bun test` | Run all tests |
 | `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
@@ -302,6 +271,35 @@ Why keep both? Linking is opt-in and machine-specific, while `bun run` works in 
 checkout and in CI without a global install. `horrra <command>` simply spawns
 `bun run <script>` in the current project directory and forwards stdio and the exit code.
 
+## Package
+
+The starter is published as **`horrra`** on npm, which serves two purposes: the CLI
+(`bunx horrra --help`) and the template source used by `create-horrra` for
+`bun create horrra my-app`.
+
+Apps are still created with `bun create` (see [Scaffolding](#scaffolding)); installing the
+package as a dependency is not part of the normal flow.
+
+Releasing is tag based:
+
+```bash
+# 1. bump the version in package.json and commit
+# 2. tag and push
+git tag v0.4.0
+git push origin v0.4.0
+```
+
+The [Release workflow](.github/workflows/release.yml) checks that the tag matches
+`package.json`, then runs build, typecheck, tests, and `npm publish --provenance`. It needs
+an npm token stored as the repository secret `NPM_TOKEN`:
+
+```bash
+gh secret set NPM_TOKEN          # paste the token when prompted
+```
+
+For a manual publish from your machine, log in first (`npm login`, or add the token to
+`~/.npmrc`) and run `npm publish --access public`. Never commit a token.
+
 ## Scaffolding
 
 Creating a project is a package-manager job, not a CLI job: the same split Laravel has
@@ -327,8 +325,8 @@ The starter's `description`, `homepage`, `repository`, `bugs`, and `keywords` st
 `package.json`; edit or drop them when you start your own app (or use the helper below,
 which does it for you).
 
-Once the package is on npm (see [roadmap](#roadmap)), the short form is
-`bun create horrra my-app`, backed by a `create-horrra` package.
+`horrra` itself is on npm, but the short form `bun create horrra my-app` waits for the
+`create-horrra` package (see [roadmap](#roadmap)); until then use the GitHub template above.
 
 ### From a local checkout (maintainers / offline)
 
@@ -404,222 +402,57 @@ Details:
 
 ```
 app/
-  Container.ts                  # dependency container (config, db, queue)
-  Kernel.ts                     # createApp(): middleware → routes
+  Auth/                         # Gate, abilities, authorize() helpers
+  Cache/                        # Cache facade + memory/Redis/KV/Upstash stores
+  Container.ts                  # dependency container (config, db, queue, session,
+                                #   storage, rate limit, cache, mail, log)
   Database/
-    Database.ts                 # facade: Database.raw / execute / transaction
+    Database.ts                 # facade: raw / execute / transaction
     Transaction.ts              # portable batch transaction (SQLite + D1)
     Migrator.ts                 # migrate, status, rollback, reset, refresh
-    types.ts                    # database driver contract
+    types.ts                    # driver contract (query, run, exec, batch)
     drivers/BunSqliteDriver.ts  # bun:sqlite (dev, CLI, tests)
     drivers/D1Driver.ts         # Cloudflare D1
     Schema/                     # Schema builder (Blueprint, SchemaBuilder)
   Http/
-    context.ts                  # Hono env types
+    context.ts                  # Hono env types (session, user, jwt)
     Csrf.ts                     # token, verification, middleware
     FormRequest.ts              # validation requests
     Router.ts                   # named routes and route()
     cookies.ts · redirect.ts    # cookie and redirect helpers
-    Controllers/                # Home, User, Post, Job, Health + base Controller
-    Middleware/                 # auth, logger, requestId, error & 404 handler
+    requests.ts                 # paginationRequest, limitRequest
+    Controllers/                # Home, User, Post, Auth, Upload, Notification, Job, Health
+    Middleware/                 # requestId, logger, cors, session, csrf, auth, jwt, rate limit
+  Kernel.ts                     # createApp(): wiring container -> middleware -> routes
   Lang/                         # translation catalogs (en, id)
-  Mail/                         # Mail facade with log, Resend, memory drivers
+  Mail/                         # Mail facade: log, Resend, memory drivers
+  Models/                       # BaseModel, relations, User, Post, Upload, Notification
   Notifications/                # Notification base, Notifier, mail + database channels
-  Models/
-    BaseModel.ts                # lightweight ActiveRecord
-    User.ts, Post.ts            # example models
-  Queue/
-    Queue.ts                    # facade: Queue.dispatch()
-    Consumer.ts                 # Cloudflare Queues batch handler
-    Jobs/index.ts               # job registry
-    drivers/                    # MemoryQueueDriver, CloudflareQueueDriver
-  Cache/                        # Cache facade + memory/Redis/KV/Upstash stores
-  RateLimit/                    # RateLimiter + stores (database, memory)
-  Scheduler/                    # Scheduled tasks + cron registry
-  Session/                      # Session + stores (database, memory, file, cache)
+  Queue/                        # Queue facade, Consumer, Jobs, FailedJobs, drivers
+  RateLimit/                    # RateLimiter + database and memory stores
+  Scheduler/                    # scheduled tasks + cron registry
+  Session/                      # Session + database, memory, file, cache stores
   Storage/                      # StorageDriver (local, R2, memory) + Uploader
-  Support/                      # config, HttpError, jwt, hashing, encoding, fileType
+  Support/                      # config, Crypt, jwt, hash, encoding, fileType, lang, logger
   Views/                        # Eta engine and precompile options
-database/migrations/            # 0001 users ... 0009 failed_jobs
-database/migrations/index.ts    # auto-generated registry (do not edit)
-database/factories/            # UserFactory, PostFactory, UploadFactory
-database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
-database/seeders/index.ts       # auto-generated registry (do not edit)
-resources/views/                # layouts, partials, home, users, errors
-routes/web.ts · routes/api.ts
-bin/horrra.ts                   # CLI: horrra run, horrra migrate, ...
-scripts/                        # build-*, make, new, migrate, seed, schedule
+bin/horrra.ts                   # CLI: run, migrate, make:*, queue:*, route:list
+database/
+  factories/                    # UserFactory, PostFactory, UploadFactory
+  migrations/                   # 0001 users ... 0009 failed_jobs
+  migrations/index.ts           # auto-generated registry (do not edit)
+  seeders/                      # DatabaseSeeder, UserSeeder, PostSeeder
+  seeders/index.ts              # auto-generated registry (do not edit)
+docs/laravel-parity.md          # feature inventory against Laravel
+resources/views/                # layouts, partials, home, users, emails, errors
+  generated/templates.ts        # precompiled Eta bundle (generated, do not edit)
+routes/web.ts · routes/api.ts   # web (HTML) and api (JSON) routes
+scripts/                        # build-*, make, scaffold, migrate, seed, schedule, queue, routes
 src/server.ts                   # Bun entry point
-src/worker.ts                   # Cloudflare Workers entry point
-tests/                          # HTTP e2e, models, migrations, queue, views
+src/worker.ts                   # Cloudflare Workers entry point (fetch, queue, scheduled)
+tests/                          # http, models, database, session, storage, mail, scheduler
 ```
 
-## Laravel → Horrra mapping
-
-| Laravel | Horrra |
-| --- | --- |
-| `composer create-project laravel/laravel my-app` | `bun create perogeremmer/horrra my-app` |
-| `routes/web.php` | `routes/web.ts` |
-| `routes/api.php` | `routes/api.ts` |
-| `app/Http/Middleware` | `app/Http/Middleware/` |
-| `app/Http/Controllers` | `app/Http/Controllers/` |
-| `app/Models/User.php` | `app/Models/User.ts` |
-| `DB::table(...)` | `Database.raw(...)` |
-| `DB::transaction(fn)` | `Database.transaction((tx) => tx.execute(...))` |
-| `Schema::create(...)` | `schema.create(...)` (Schema builder) |
-| `php artisan migrate` | `horrra migrate` |
-| `php artisan migrate:rollback` | `horrra migrate:rollback` (last batch) |
-| `php artisan migrate:refresh` | `horrra migrate:refresh` |
-| `php artisan db:seed` | `horrra seed` |
-| `php artisan db:seed --class=X` | `horrra seed --class=X` |
-| `DatabaseSeeder` | `database/seeders/DatabaseSeeder.ts` |
-| `resources/views/*.blade.php` | `resources/views/*.eta` |
-| `Queue::push(...)` | `Queue.dispatch(...)` |
-| `Auth::attempt($credentials)` | `horrra`'s `/api/auth/login` + `signJwt` |
-| `session()->put(...)` | `c.get("session").set(...)` |
-| `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
-| `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
-| `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
-| `$user->posts` | `User.posts(user.id).get()` |
-| `Cache::remember('stats', 30, fn)` | `Cache.remember("stats", 30, fn)` |
-| `@csrf` | `csrfToken(c)` plus `csrfProtection()` |
-| `redirect()->route('users.index')` | `redirectRoute(c, "users.index")` |
-| `back()->with('status', '...')` | `redirectWith(c, "/", { status: "..." })` |
-| `User::factory()->create()` | `await users().createOne()` |
-| `Mail::to($user)->send(new Welcome())` | `Mail.send(...)` or `notifier.send(user, notification)` |
-| `$user->notify(new Welcome())` | `notifier.send(user, new WelcomeNotification())` |
-| `php artisan queue:failed` | `bun run queue:failed` |
-| `php artisan queue:retry all` | `bun run queue:retry --all` |
-| `Crypt::encrypt($value)` | `Crypt.encrypt(value)` |
-| `__('auth.failed')` | `t("auth.failed")` |
-| `Log::info('msg', [...])` | `Log.info("msg", { ... })` |
-| `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
-| `$request->validated()` | `await formRequest(schema).validate(c)` |
-| `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
-| `$schedule->command(...)` | `Scheduler.register({ name, cron, run })` |
-| `php artisan serve` | `horrra serve` |
-| `php artisan test` | `horrra test` |
-
-`bun run <script>` is equivalent to every `horrra` command above when you prefer not to
-link the CLI.
-
-## Laravel parity
-
-An honest inventory of Laravel basics against what Horrra ships today.
-Legend: **yes** means usable and comparable, **partial** means present but minimal,
-**no** means not implemented yet.
-
-Current tally: **45 yes, 8 partial, 19 no**. The remaining gaps are mostly scale features
-(relations beyond `hasMany`/`belongsTo`, query builder chaining, soft deletes, broadcasting)
-rather than missing fundamentals.
-
-### Foundation and HTTP
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Routing (all verbs), parameters | yes | `routes/web.ts`, `routes/api.ts` |
-| Route groups, prefixes | partial | prefix middleware is registered by hand |
-| Named routes, `route()` | yes | `createRouter()` plus `route()` |
-| `route:list` | yes | `bun run routes` |
-| Middleware (global and per route) | yes | requestId, logger, cors, session, JWT, rate limit |
-| Middleware groups and aliases | no | every middleware is registered explicitly |
-| Resource routes and controllers | no | routes are written out |
-| Request object and input | partial | Hono's `c.req` directly |
-| Validation (`Validator`, `FormRequest`) | yes | `formRequest(schema).validate(c)`, one error shape |
-| JSON and HTML responses | yes | `c.json`, `c.html`, `c.body` |
-| Redirects and flash | yes | `redirectTo`, `redirectRoute`, `redirectBack`, `redirectWith` |
-| Cookie helpers | yes | `readCookie`, `writeCookie`, `forgetCookie` with safe defaults |
-| File uploads | yes | image and PDF, magic byte checks, local and R2 |
-| Error handling, 404 and 500 pages | yes | `HttpError` plus `onError` |
-| CORS | yes | |
-
-### Security and auth
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Password hashing | yes | PBKDF2-SHA256, legacy sha256 still verifies |
-| Encryption (`Crypt`) | yes | AES-256-GCM over `APP_KEY`, `v1.<iv>.<ciphertext>` |
-| Session auth | yes | database, file, memory, and cache drivers |
-| JWT | yes | HS256/384/512 |
-| Guards and providers | no | two fixed middlewares instead |
-| Remember me | no | |
-| CSRF tokens | yes | session token, header or `_token`, `/api/*` exempt |
-| Authorization (Gate, Policy) | yes | `app/Auth`, `authorize()` in controllers |
-| Rate limiting | yes | fixed window, 429 with headers |
-| Per user API tokens (Sanctum-like) | partial | one global `APP_API_TOKEN` |
-| Email verification, password reset, 2FA | no | |
-
-### Data
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Migrations, batches, rollback/step/reset/refresh | yes | |
-| Schema builder (create, alter, drop, FK, index) | yes | |
-| Change column, rename column, drop index or FK | no | |
-| Seeders with an auto registry | yes | |
-| Model factories | yes | `database/factories`, `users()` / `posts()` helpers |
-| Query builder chaining (`DB::table()->where()`) | no | raw SQL plus model helpers |
-| ActiveRecord CRUD | yes | |
-| Relationships (`hasMany`, `belongsTo`) | yes | `app/Models/relations.ts` |
-| Soft deletes | no | |
-| Transactions | yes | portable batch for D1 |
-| Pagination | partial | `paginate()` with manual meta, no links |
-| Casts, accessors, observers | no | |
-| Multiple connections | no | one active driver |
-
-### Views
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Template engine | yes | Eta |
-| Layouts and partials | yes | |
-| Components and slots | partial | includes only |
-| View composers and shared data | partial | `render()` injects app name and env |
-| Localization | yes | `app/Lang` catalogs, `t()` with `:params`, fallback locale |
-| Asset pipeline (Vite) | no | |
-
-### Storage, cache, sessions
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Filesystem drivers | yes | local, R2, memory |
-| Public disk and public URLs | partial | files are streamed by an authenticated controller |
-| Temporary or signed URLs | no | |
-| Image manipulation | no | |
-| Cache facade (`get`, `put`, `remember`, `increment`) | yes | `app/Cache`, memory plus Redis, KV, and Upstash drivers |
-| Sessions with flash, regenerate, invalidate | yes | |
-
-### Async and integrations
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Queues with a job registry | yes | memory and Cloudflare Queues |
-| Retry and backoff | yes | `QUEUE_MAX_ATTEMPTS` / `QUEUE_BACKOFF`, memory driver and consumer |
-| Failed jobs table | yes | `failed_jobs` plus `queue:failed`, `retry`, `forget`, `flush` |
-| Job chaining, batching, delays | no | |
-| Scheduler and cron triggers | yes | task registry plus `scheduled()` |
-| Mail (`Mail::send`, drivers) | yes | `app/Mail`, log, Resend, and memory drivers |
-| Notifications | yes | `app/Notifications`, mail and database channels |
-| Events and listeners | no | |
-| Broadcasting and websockets | no | |
-| HTTP client | partial | native `fetch`, no retry or timeout wrapper |
-| PDF and Excel export | no | |
-
-### Tooling and DX
-
-| Laravel | Horrra | Notes |
-| --- | --- | --- |
-| Artisan-like CLI | yes | `horrra run`, `migrate`, `seed`, `schedule` |
-| `make:*` generators | yes | model, controller, migration, seeder |
-| Project scaffolding | yes | `bun create` plus `bun run scaffold` |
-| Env based config | yes | |
-| Config caching | no | |
-| Log channels | yes | `console`, `json`, and `memory` through the `Log` facade |
-| Debug tooling (Telescope-like) | no | stack traces in debug mode only |
-| HTTP tests | yes | 211 tests through `app.request()` |
-| Factories in tests | yes | `database/factories` |
-| Typecheck, CI, npm publishing | yes | 0.4.0 published, provenance enabled |
-
+## Routing
 ## Routing
 
 Routes are split into web (HTML) and API (JSON), the same way Laravel does it.
@@ -746,11 +579,11 @@ import { formRequest } from "../app/Http/FormRequest";
 
 const createUserRequest = formRequest(
   z.object({
-    name: z.string().trim().min(1, "Nama wajib diisi").max(100),
-    email: z.string().trim().email("Email tidak valid").max(255),
-    password: z.string().min(8, "Password minimal 8 karakter").max(200).optional(),
+    name: z.string().trim().min(1, "Name is required").max(100),
+    email: z.string().trim().email("Invalid email").max(255),
+    password: z.string().min(8, "Password must be at least 8 characters").max(200).optional(),
   }),
-  "Data user tidak valid",
+  "Invalid user data",
 );
 
 store = async (c: AppContext) => {
@@ -764,8 +597,8 @@ Every failure answers `422` with the same body, so clients only parse one shape:
 ```json
 {
   "error": {
-    "message": "Data user tidak valid",
-    "details": { "fields": { "email": ["Email tidak valid"], "name": ["Nama wajib diisi"] } }
+    "message": "Invalid user data",
+    "details": { "fields": { "email": ["Invalid email"], "name": ["Name is required"] } }
   }
 }
 ```
@@ -810,13 +643,13 @@ Cookie and redirect helpers keep the boring parts consistent:
 import { forgetCookie, readCookie, writeCookie } from "../app/Http/cookies";
 import { redirectBack, redirectRoute, redirectTo, redirectWith } from "../app/Http/redirect";
 
-writeCookie(c, config, "tema", "gelap", { maxAge: 60 }); // HttpOnly, SameSite=Lax, Secure in prod
-readCookie(c, "tema");
-forgetCookie(c, config, "tema");
+writeCookie(c, config, "theme", "dark", { maxAge: 60 }); // HttpOnly, SameSite=Lax, Secure in prod
+readCookie(c, "theme");
+forgetCookie(c, config, "theme");
 
 return redirectRoute(c, "users.index");                   // 302 to /users
 return redirectBack(c, "/fallback", 303);                 // Referer only when same host
-return redirectWith(c, "/users", { status: "Tersimpan" }); // flash + 303 (PRG)
+return redirectWith(c, "/users", { status: "Saved" }); // flash + 303 (PRG)
 ```
 
 `redirectBack` refuses a foreign `Referer`, so an attacker cannot bounce a form submission to
@@ -930,100 +763,6 @@ is injected as `container.sessionStore`.
 Cookie flags: `HttpOnly`, `SameSite=Lax`, `Secure` in production. The id rotates on login and
 logout invalidates it. The middleware writes only when something changed, so a request like
 `/api/health` never touches the store.
-
-## Uploads
-
-```bash
-curl -X POST localhost:3000/api/uploads \
-  -H "Authorization: Bearer $TOKEN" \
-  -F "file=@foto.png"
-```
-
-- The type comes from magic bytes (PNG, JPEG, GIF, WebP, PDF), never from the client header
-  or the extension. SVG and HTML are rejected on purpose because they can execute in a browser.
-- Limits: `UPLOAD_MAX_BYTES` (5 MB default) and `UPLOAD_ALLOWED=image,pdf`. Oversize returns
-  413, a disallowed kind returns 415, and an unrecognised file returns 422.
-- Stored names are random with a `YYYY/MM` prefix; the original name is metadata only.
-  Downloads send `x-content-type-options: nosniff` and a `content-disposition` filename.
-- Rows are scoped to the owner (admins may read any file) and land in the `uploads` table.
-
-| Driver | Runtime | Notes |
-| --- | --- | --- |
-| `LocalStorageDriver` | Bun | `UPLOAD_DIR` (default `storage/app`) |
-| `R2StorageDriver` | Workers | R2 binding `UPLOADS` |
-| `MemoryStorageDriver` | both | tests, and the worker fallback when the binding is missing |
-
-A custom backend implements `StorageDriver` (`put`, `get`, `delete`, `exists`) and is passed
-as `container.storage`.
-
-## Cache
-
-One store contract (`get`, `set` with TTL, `delete`) behind a small facade:
-
-```ts
-import { Cache } from "../app/Cache/Cache";
-
-await Cache.put("user:1", user, 60);
-const cached = await Cache.get<UserRow>("user:1");
-
-const stats = await Cache.remember("home.stats", 30, async () => loadStats());
-await Cache.increment("visits:home");
-await Cache.forget("user:1");
-```
-
-- Values are stored as JSON, so objects, arrays, numbers, and booleans round-trip.
-- `remember` computes once per TTL; a `null` result is not cached, so the next call tries again.
-- `increment` is read-modify-write, which is fine for a single instance. For exact counters
-  across instances use your backend's `INCR` or a database table.
-- Keys are validated (`A-Z a-z 0-9 : _ . -`, up to 200 chars) before reaching the driver.
-
-Drivers (all share the `CacheStore` contract):
-
-| Driver | Runtime | Notes |
-| --- | --- | --- |
-| `MemoryCacheStore` (default) | both | per process, TTL enforced on read |
-| `bunRedisCacheStore` | Bun | `Bun.RedisClient`, no dependency; enabled by `CACHE_REDIS_URL` |
-| `kvCacheStore` | Workers | KV binding `CACHE` |
-| `upstashCacheStore` | Workers | Upstash REST over fetch |
-
-The same stores also back the session `cache` driver and can back a rate limit store. The
-home page uses `Cache.remember("home.stats", 30, ...)` as a working example.
-
-## Rate limiting
-
-A fixed-window limiter that works on both runtimes. Login/register are limited per IP and
-uploads per user out of the box; both use the same middleware:
-
-```ts
-import { rateLimit, userOrIpKey } from "../app/Http/Middleware/rateLimit";
-
-const authLimit = rateLimit(container, { scope: "auth" });          // per IP
-app.post("/api/auth/login", authLimit, auth.login);
-
-const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey, max: 30 });
-app.post("/api/uploads", jwt, uploadLimit, uploads.store);
-```
-
-- `scope` keeps counters separate, so a login burst never blocks uploads.
-- The default key is the client IP (`cf-connecting-ip`, then `x-forwarded-for`, then
-  `x-real-ip`); pass `key` to count per user, per API token, or anything else.
-- Responses always carry `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and
-  `X-RateLimit-Reset`. When the limit is exceeded: 429 with `Retry-After` and
-  `{ error: { code: "rate_limited", retry_after } }`.
-- `RATE_LIMIT_MAX` (60) and `RATE_LIMIT_WINDOW` (60 seconds) set the defaults; `max` and
-  `windowSeconds` override them per route.
-- A failing store fails open: the request continues and the error is logged, so a broken
-  cache cannot take the API down.
-
-Stores follow the same pattern as sessions:
-
-| Driver | Runtime | Notes |
-| --- | --- | --- |
-| `database` (default) | Bun + Workers | `rate_limits` table, one atomic UPSERT per hit |
-| `memory` | both | tests/dev, per process |
-
-A cache-backed store only needs `hit(key, windowSeconds)`; with Redis or KV, implement it
-with `INCR` plus `EXPIRE` and pass it as `container.rateLimitStore`.
 
 ## Models
 
@@ -1171,7 +910,7 @@ Schema builder API:
 | --- | --- |
 | `table.id()` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
 | `table.string("name", 120)` | `VARCHAR(120) NOT NULL` |
-| `table.text/integer/boolean/float/date/datetime/json/uuid/blob` | tipe SQLite yang sesuai |
+| `table.text/integer/boolean/float/date/datetime/json/uuid/blob` | the matching SQLite type |
 | `table.foreignId("user_id").references("users").onDelete("cascade")` | `FOREIGN KEY` |
 | `table.timestamps()` | `created_at`, `updated_at` (nullable) |
 | `.nullable()`, `.default(value)`, `.unique()`, `.index()` | modifier kolom |
@@ -1272,6 +1011,100 @@ return c.html(this.render("users/index.eta", { title: "Users", users }));
 > `resources/views/generated/templates.ts` (committed so IDEs and `tsc` work out of
 > the box). Re-run it whenever you add or change a view.
 
+## Uploads
+
+```bash
+curl -X POST localhost:3000/api/uploads \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@photo.png"
+```
+
+- The type comes from magic bytes (PNG, JPEG, GIF, WebP, PDF), never from the client header
+  or the extension. SVG and HTML are rejected on purpose because they can execute in a browser.
+- Limits: `UPLOAD_MAX_BYTES` (5 MB default) and `UPLOAD_ALLOWED=image,pdf`. Oversize returns
+  413, a disallowed kind returns 415, and an unrecognised file returns 422.
+- Stored names are random with a `YYYY/MM` prefix; the original name is metadata only.
+  Downloads send `x-content-type-options: nosniff` and a `content-disposition` filename.
+- Rows are scoped to the owner (admins may read any file) and land in the `uploads` table.
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `LocalStorageDriver` | Bun | `UPLOAD_DIR` (default `storage/app`) |
+| `R2StorageDriver` | Workers | R2 binding `UPLOADS` |
+| `MemoryStorageDriver` | both | tests, and the worker fallback when the binding is missing |
+
+A custom backend implements `StorageDriver` (`put`, `get`, `delete`, `exists`) and is passed
+as `container.storage`.
+
+## Cache
+
+One store contract (`get`, `set` with TTL, `delete`) behind a small facade:
+
+```ts
+import { Cache } from "../app/Cache/Cache";
+
+await Cache.put("user:1", user, 60);
+const cached = await Cache.get<UserRow>("user:1");
+
+const stats = await Cache.remember("home.stats", 30, async () => loadStats());
+await Cache.increment("visits:home");
+await Cache.forget("user:1");
+```
+
+- Values are stored as JSON, so objects, arrays, numbers, and booleans round-trip.
+- `remember` computes once per TTL; a `null` result is not cached, so the next call tries again.
+- `increment` is read-modify-write, which is fine for a single instance. For exact counters
+  across instances use your backend's `INCR` or a database table.
+- Keys are validated (`A-Z a-z 0-9 : _ . -`, up to 200 chars) before reaching the driver.
+
+Drivers (all share the `CacheStore` contract):
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `MemoryCacheStore` (default) | both | per process, TTL enforced on read |
+| `bunRedisCacheStore` | Bun | `Bun.RedisClient`, no dependency; enabled by `CACHE_REDIS_URL` |
+| `kvCacheStore` | Workers | KV binding `CACHE` |
+| `upstashCacheStore` | Workers | Upstash REST over fetch |
+
+The same stores also back the session `cache` driver and can back a rate limit store. The
+home page uses `Cache.remember("home.stats", 30, ...)` as a working example.
+
+## Rate limiting
+
+A fixed-window limiter that works on both runtimes. Login/register are limited per IP and
+uploads per user out of the box; both use the same middleware:
+
+```ts
+import { rateLimit, userOrIpKey } from "../app/Http/Middleware/rateLimit";
+
+const authLimit = rateLimit(container, { scope: "auth" });          // per IP
+app.post("/api/auth/login", authLimit, auth.login);
+
+const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey, max: 30 });
+app.post("/api/uploads", jwt, uploadLimit, uploads.store);
+```
+
+- `scope` keeps counters separate, so a login burst never blocks uploads.
+- The default key is the client IP (`cf-connecting-ip`, then `x-forwarded-for`, then
+  `x-real-ip`); pass `key` to count per user, per API token, or anything else.
+- Responses always carry `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and
+  `X-RateLimit-Reset`. When the limit is exceeded: 429 with `Retry-After` and
+  `{ error: { code: "rate_limited", retry_after } }`.
+- `RATE_LIMIT_MAX` (60) and `RATE_LIMIT_WINDOW` (60 seconds) set the defaults; `max` and
+  `windowSeconds` override them per route.
+- A failing store fails open: the request continues and the error is logged, so a broken
+  cache cannot take the API down.
+
+Stores follow the same pattern as sessions:
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `database` (default) | Bun + Workers | `rate_limits` table, one atomic UPSERT per hit |
+| `memory` | both | tests/dev, per process |
+
+A cache-backed store only needs `hit(key, windowSeconds)`; with Redis or KV, implement it
+with `INCR` plus `EXPIRE` and pass it as `container.rateLimitStore`.
+
 ## Queues & jobs
 
 Dispatch jobs from anywhere:
@@ -1361,11 +1194,11 @@ crons = ["0 * * * *", "*/15 * * * *"]
 ```ts
 import { Mail } from "../app/Mail/Mail";
 
-await Mail.send({ to: "budi@example.com", subject: "Halo", text: "Isi" });
+await Mail.send({ to: "budi@example.com", subject: "Hello", text: "Body" });
 
 await Mail.sendTemplate("emails/welcome.eta", {
   to: "budi@example.com",
-  subject: "Selamat datang",
+  subject: "Welcome",
   data: { name: "Budi", email: "budi@example.com" },
 });
 ```
@@ -1392,7 +1225,7 @@ await notifier.send(user, new WelcomeNotification());
 export class WelcomeNotification extends Notification {
   via() { return ["mail", "database"] as const; }
   toMail(notifiable: Notifiable): MailMessage { /* ... */ }
-  toDatabase(): Record<string, unknown> { return { message: "Selamat datang" }; }
+  toDatabase(): Record<string, unknown> { return { message: "Welcome aboard" }; }
 }
 ```
 
@@ -1426,6 +1259,8 @@ const data = await Crypt.decrypt<{ userId: number }>(token);
 ```ts
 import { Lang, t } from "../app/Support/lang";
 
+t("app.welcome", { app: "Horrra" });   // "Welcome to Horrra" (default locale)
+
 Lang.use("id", "en");
 t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
 ```
@@ -1441,7 +1276,7 @@ t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
 import { Log } from "../app/Support/logger";
 
 Log.info("user login", { userId: 7 });
-Log.error("pembayaran gagal", { orderId: 12 });
+Log.error("payment failed", { orderId: 12 });
 ```
 
 | Channel | Use |
@@ -1500,17 +1335,18 @@ test("creates a user", async () => {
 ```
 
 ```bash
-bun test               # everything (64 tests)
+bun test               # everything (334 tests)
 bun test tests/http    # HTTP e2e only
 bun run test:watch
 ```
 
-Current coverage: web/HTML routes, 404 HTML and JSON, 401 auth, 422 validation,
-user CRUD, posts with author relation, raw JOIN queries, models
-(CRUD/pagination/fillable), Schema builder (DDL generation + real tables), migrator
-(idempotency/status/batches/rollback by batch/step/reset/refresh/legacy upgrade),
-seeders (idempotency/ordering), queue (dispatch/drain/failure/ack-retry), the view
-engine, and the `horrra` CLI (help/version/unknown command/script forwarding).
+Current coverage spans web/HTML routes, 401/403/404/413/415/422/429 responses, user CRUD,
+posts with relations, raw JOIN queries, models (CRUD, pagination, fillable, relations,
+factories), Schema builder, migrator (batches, rollback by step, legacy upgrade), seeders,
+transactions (commit, rollback, D1 batch), queues (dispatch, drain, retry, failed jobs),
+sessions (database, memory, file, cache stores plus cookies), JWT and password hashing,
+gates, CSRF, uploads (local, R2, memory drivers), cache adapters, rate limiting, mail and
+notifications, the scheduler and CLI tasks, and the generators/scaffolder.
 
 ## Deploying to Cloudflare
 
@@ -1588,6 +1424,63 @@ Notes:
 
 Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 `wrangler secret` for sensitive values.
+
+## Laravel → Horrra mapping
+
+| Laravel | Horrra |
+| --- | --- |
+| `composer create-project laravel/laravel my-app` | `bun create perogeremmer/horrra my-app` |
+| `routes/web.php` | `routes/web.ts` |
+| `routes/api.php` | `routes/api.ts` |
+| `app/Http/Middleware` | `app/Http/Middleware/` |
+| `app/Http/Controllers` | `app/Http/Controllers/` |
+| `app/Models/User.php` | `app/Models/User.ts` |
+| `DB::table(...)` | `Database.raw(...)` |
+| `DB::transaction(fn)` | `Database.transaction((tx) => tx.execute(...))` |
+| `Schema::create(...)` | `schema.create(...)` (Schema builder) |
+| `php artisan migrate` | `horrra migrate` |
+| `php artisan migrate:rollback` | `horrra migrate:rollback` (last batch) |
+| `php artisan migrate:refresh` | `horrra migrate:refresh` |
+| `php artisan db:seed` | `horrra seed` |
+| `php artisan db:seed --class=X` | `horrra seed --class=X` |
+| `DatabaseSeeder` | `database/seeders/DatabaseSeeder.ts` |
+| `resources/views/*.blade.php` | `resources/views/*.eta` |
+| `Queue::push(...)` | `Queue.dispatch(...)` |
+| `Auth::attempt($credentials)` | `horrra`'s `/api/auth/login` + `signJwt` |
+| `session()->put(...)` | `c.get("session").set(...)` |
+| `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
+| `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
+| `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
+| `$user->posts` | `User.posts(user.id).get()` |
+| `Cache::remember('stats', 30, fn)` | `Cache.remember("stats", 30, fn)` |
+| `@csrf` | `csrfToken(c)` plus `csrfProtection()` |
+| `redirect()->route('users.index')` | `redirectRoute(c, "users.index")` |
+| `back()->with('status', '...')` | `redirectWith(c, "/", { status: "..." })` |
+| `User::factory()->create()` | `await users().createOne()` |
+| `Mail::to($user)->send(new Welcome())` | `Mail.send(...)` or `notifier.send(user, notification)` |
+| `$user->notify(new Welcome())` | `notifier.send(user, new WelcomeNotification())` |
+| `php artisan queue:failed` | `bun run queue:failed` |
+| `php artisan queue:retry all` | `bun run queue:retry --all` |
+| `Crypt::encrypt($value)` | `Crypt.encrypt(value)` |
+| `__('auth.failed')` | `t("auth.failed")` |
+| `Log::info('msg', [...])` | `Log.info("msg", { ... })` |
+| `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
+| `$request->validated()` | `await formRequest(schema).validate(c)` |
+| `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
+| `$schedule->command(...)` | `Scheduler.register({ name, cron, run })` |
+| `php artisan serve` | `horrra serve` |
+| `php artisan test` | `horrra test` |
+
+`bun run <script>` is equivalent to every `horrra` command above when you prefer not to
+link the CLI.
+
+## Laravel parity
+
+A per-feature inventory of Laravel basics (foundation, auth, data, views, async, tooling)
+lives in [docs/laravel-parity.md](docs/laravel-parity.md).
+
+Current tally: **45 yes, 8 partial, 19 no**. What is left are scale features rather than
+fundamentals, and every gap worth doing is tracked in the [roadmap](#roadmap).
 
 ## Roadmap
 
