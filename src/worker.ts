@@ -20,6 +20,9 @@ import {
   type KvNamespaceLike,
 } from "../app/Session/drivers/cacheAdapters";
 import type { SessionStore } from "../app/Session/types";
+import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2StorageDriver";
+import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
+import type { StorageDriver } from "../app/Storage/types";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
@@ -28,6 +31,8 @@ export interface WorkerEnv {
   QUEUE: CloudflareQueueLike;
   /** Binding KV opsional untuk SESSION_DRIVER=cache. */
   SESSIONS?: KvNamespaceLike;
+  /** Binding R2 untuk upload file (image + PDF). */
+  UPLOADS?: R2BucketLike;
   APP_NAME?: string;
   APP_ENV?: string;
   APP_DEBUG?: string;
@@ -59,6 +64,17 @@ function createSessionStore(env: WorkerEnv, config: ReturnType<typeof loadConfig
   return createPortableSessionStore(config);
 }
 
+/**
+ * Storage di Workers: R2 bila binding tersedia, kalau tidak memori
+ * (berguna untuk `wrangler dev` tanpa bucket, data hilang saat restart).
+ */
+function createStorage(env: WorkerEnv): StorageDriver {
+  if (env.UPLOADS) return new R2StorageDriver(env.UPLOADS);
+
+  console.warn("[storage] binding UPLOADS tidak ada, memakai storage memori");
+  return new MemoryStorageDriver();
+}
+
 let instance: Instance | undefined;
 let booting: Promise<Instance> | undefined;
 
@@ -75,7 +91,8 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
   }
 
   const sessionStore = createSessionStore(env, config);
-  const app = createApp({ config, db, queue, sessionStore });
+  const storage = createStorage(env);
+  const app = createApp({ config, db, queue, sessionStore, storage });
   return { app, db };
 }
 

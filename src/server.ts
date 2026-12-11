@@ -13,6 +13,7 @@ import { FileSessionStore } from "../app/Session/drivers/FileSessionStore";
 import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
 import { bunRedisCacheStore } from "../app/Session/drivers/cacheAdapters";
 import type { SessionStore } from "../app/Session/types";
+import { LocalStorageDriver } from "../app/Storage/drivers/LocalStorageDriver";
 import { loadConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
 
@@ -62,8 +63,9 @@ function createSessionStore(): SessionStore {
 }
 
 const sessionStore = createSessionStore();
+const storage = new LocalStorageDriver(config.uploadDir);
 
-const app = createApp({ config, db, queue, sessionStore });
+const app = createApp({ config, db, queue, sessionStore, storage });
 const port = Number(process.env.PORT ?? 3000);
 
 const server = Bun.serve({
@@ -78,6 +80,7 @@ console.log(`
   ➜ DB           : ${dbFile} (${db.name})
   ➜ Queue        : ${queue.name}
   ➜ Session      : ${sessionStore.name}
+  ➜ Storage      : ${storage.name} (${config.uploadDir})
   ➜ Environment  : ${config.env} (debug=${config.debug})
 
   Coba:

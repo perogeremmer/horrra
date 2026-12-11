@@ -32,6 +32,12 @@ binding = "DB"
 database_name = "horrra"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
+# Upload file (image + PDF). Buat bucket dengan:
+# wrangler r2 bucket create horrra-uploads
+[[r2_buckets]]
+binding = "UPLOADS"
+bucket_name = "horrra-uploads"
+
 # Buat queue dengan: wrangler queues create horrra-default
 [[queues.producers]]
 binding = "QUEUE"

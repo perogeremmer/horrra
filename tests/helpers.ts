@@ -2,6 +2,7 @@ import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
 import { Migrator } from "../app/Database/Migrator";
 import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { DatabaseSessionStore } from "../app/Session/drivers/DatabaseSessionStore";
+import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import { createApp } from "../app/Kernel";
 import { loadConfig, type AppConfig } from "../app/Support/config";
 import { migrations } from "../database/migrations";
@@ -13,6 +14,7 @@ export interface TestContext {
   migrator: Migrator;
   config: AppConfig;
   sessionStore: DatabaseSessionStore;
+  storage: MemoryStorageDriver;
   authHeaders: Record<string, string>;
 }
 
@@ -36,7 +38,8 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
 
   const queue = new MemoryQueueDriver();
   const sessionStore = new DatabaseSessionStore();
-  const app = createApp({ config, db, queue, sessionStore });
+  const storage = new MemoryStorageDriver();
+  const app = createApp({ config, db, queue, sessionStore, storage });
 
   return {
     app,
@@ -45,6 +48,7 @@ export async function createTestContext(env: Record<string, string> = {}): Promi
     migrator,
     config,
     sessionStore,
+    storage,
     authHeaders: { authorization: `Bearer ${config.apiToken}` },
   };
 }

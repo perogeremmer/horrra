@@ -31,6 +31,9 @@ One codebase, two runtimes.
 - [Routing](#routing)
 - [Middleware](#middleware)
 - [Controllers](#controllers)
+- [Authentication](#authentication)
+- [Sessions](#sessions)
+- [Uploads](#uploads)
 - [Models](#models)
 - [Database & migrations](#database--migrations)
 - [Seeders](#seeders)
@@ -160,8 +163,20 @@ Endpoints you can try immediately:
 | `GET` | `/api/raw/users` | Bearer | Raw SQL example: JOIN + aggregate |
 | `GET` | `/api/jobs` | Bearer | Registered jobs + recent activity |
 | `POST` | `/api/jobs/welcome-email` | Bearer | Dispatch a job onto the queue |
+| `POST` | `/api/auth/register` | - | Create an account, returns a JWT and starts a session |
+| `POST` | `/api/auth/login` | - | Exchange email + password for a JWT |
+| `GET` | `/api/auth/me` | JWT | Current user from the token claims |
+| `GET` | `/api/auth/session` | Cookie | Current user from the session |
+| `POST` | `/api/auth/logout` | JWT + Cookie | Invalidate the session and return a fresh id |
+| `POST` | `/api/uploads` | JWT | Upload an image or PDF (multipart, field `file`) |
+| `GET` | `/api/uploads` | JWT | List your uploads |
+| `GET` | `/api/uploads/:id` | JWT | Stream the stored file |
+| `DELETE` | `/api/uploads/:id` | JWT | Delete the row and the file |
 
-Default development token: `dev-secret-token` (`APP_API_TOKEN`).
+`Bearer` means the legacy `APP_API_TOKEN` middleware (`dev-secret-token` in development);
+`JWT` means a token from `/api/auth/login`.
+
+
 
 ```bash
 curl http://localhost:3000/api/health
@@ -366,9 +381,11 @@ app/
     Consumer.ts                 # Cloudflare Queues batch handler
     Jobs/index.ts               # job registry
     drivers/                    # MemoryQueueDriver, CloudflareQueueDriver
-  Support/                      # config, HttpError, hashing
+  Session/                      # Session + stores (database, memory, file, cache)
+  Storage/                      # StorageDriver (local, R2, memory) + Uploader
+  Support/                      # config, HttpError, jwt, hashing, encoding, fileType
   Views/                        # Eta engine and precompile options
-database/migrations/            # 0001_create_users, 0002_create_posts, ...
+database/migrations/            # 0001_create_users, ..., 0005_create_sessions, 0006_create_uploads
 database/migrations/index.ts    # auto-generated registry (do not edit)
 database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
 database/seeders/index.ts       # auto-generated registry (do not edit)
@@ -401,6 +418,9 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `DatabaseSeeder` | `database/seeders/DatabaseSeeder.ts` |
 | `resources/views/*.blade.php` | `resources/views/*.eta` |
 | `Queue::push(...)` | `Queue.dispatch(...)` |
+| `Auth::attempt($credentials)` | `horrra`'s `/api/auth/login` + `signJwt` |
+| `session()->put(...)` | `c.get("session").set(...)` |
+| `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
 | `php artisan serve` | `horrra serve` |
 | `php artisan test` | `horrra test` |
 
@@ -429,6 +449,10 @@ app.get("/api/health", health.index);                     // public
 app.use("/api/users/*", authenticate(container.config));  // token-protected
 app.get("/api/users", users.apiIndex);
 app.post("/api/users", users.store);
+
+const jwt = authenticateJwt(container.config);            // JWT-protected
+app.get("/api/auth/me", jwt, auth.me);
+app.post("/api/uploads", jwt, uploads.store);
 ```
 
 Protected prefixes live in `PROTECTED_PREFIXES` (`routes/api.ts`).
@@ -460,7 +484,8 @@ curl -H "Authorization: Bearer dev-secret-token" localhost:3000/api/users
 
 ## Controllers
 
-Controllers receive the container (config, db, queue) and expose a `render()` helper.
+Controllers receive the container (config, db, queue, sessionStore, storage) and expose a
+`render()` helper.
 
 ```ts
 import { Controller } from "./Controller";
@@ -485,6 +510,106 @@ throw HttpError.notFound("Not found");
 throw HttpError.unauthorized();
 throw HttpError.unprocessable("Invalid payload", parsed.error.flatten());
 ```
+
+## Authentication
+
+Two modes share one set of primitives: stateless JWT for APIs, cookie sessions for pages.
+
+```ts
+import { signJwt, verifyJwt } from "../app/Support/jwt";
+
+const token = await signJwt(
+  { sub: String(user.id), email: user.email, role: user.role },
+  { secret: config.jwtSecret, issuer: config.jwtIssuer, expiresInSeconds: 3600 },
+);
+
+const { payload } = await verifyJwt(token, { secret: config.jwtSecret });
+```
+
+- HS256/384/512 through WebCrypto, so the same code runs on Bun and Workers.
+- `verifyJwt` checks the signature, `exp`, `nbf`, `iss`, and `aud`. `alg: none` is rejected
+  and only algorithms you allow are accepted.
+- Protect a route with the middleware; it sets `c.get("user")` and `c.get("jwt")`:
+
+```ts
+const jwt = authenticateJwt(container.config);
+app.get("/api/auth/me", jwt, handler);
+
+const cookieAuth = authenticateSession(container);   // session-based alternative
+app.get("/api/auth/session", cookieAuth, handler);
+```
+
+**Passwords.** `hashPassword` uses PBKDF2-HMAC-SHA256 (120k iterations, per-password salt).
+`verifyPassword` still accepts the previous sha256 hex format and `needsRehash()` upgrades it
+on the next login. `password_hash` is never serialized into a response.
+
+**Config.** `APP_JWT_SECRET` (production refuses to boot on the development default),
+`APP_JWT_ISSUER`, `APP_JWT_TTL` (seconds).
+
+## Sessions
+
+The cookie carries only an opaque id; the data lives in a store.
+
+```ts
+const session = c.get("session");      // set by the middleware on every request
+
+session.set("user_id", user.id);
+session.get<number>("user_id");
+session.flash("status", "Saved");      // survives exactly one request
+session.regenerate();                  // after login (session fixation)
+session.invalidate();                  // logout
+```
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `database` (default) | Bun + Workers | `sessions` table, works on `bun:sqlite` and D1 |
+| `memory` | Bun + Workers | process-local, tests and development only |
+| `file` | Bun | `storage/framework/sessions`, expiry stored inside the file |
+| `cache` | Bun + Workers | Redis, KV, or memcached through the `CacheStore` contract |
+
+Cache adapters ship with no extra dependencies:
+
+- `kvCacheStore(env.SESSIONS)` for Cloudflare KV
+- `upstashCacheStore({ url, token })` for Upstash REST (fetch based, works on Workers)
+- `bunRedisCacheStore(new Bun.RedisClient(url))` for Redis on Bun
+- memcached: wrap your client in `CacheStore` (`get`, `set` with TTL, `delete`)
+
+```bash
+# Bun + Redis, no dependency needed
+SESSION_DRIVER=cache SESSION_REDIS_URL=redis://localhost:6379 bun run dev
+```
+
+A custom backend only needs the three `SessionStore` methods (`read`, `write`, `delete`) and
+is injected as `container.sessionStore`.
+
+Cookie flags: `HttpOnly`, `SameSite=Lax`, `Secure` in production. The id rotates on login and
+logout invalidates it. The middleware writes only when something changed, so a request like
+`/api/health` never touches the store.
+
+## Uploads
+
+```bash
+curl -X POST localhost:3000/api/uploads \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@foto.png"
+```
+
+- The type comes from magic bytes (PNG, JPEG, GIF, WebP, PDF), never from the client header
+  or the extension. SVG and HTML are rejected on purpose because they can execute in a browser.
+- Limits: `UPLOAD_MAX_BYTES` (5 MB default) and `UPLOAD_ALLOWED=image,pdf`. Oversize returns
+  413, a disallowed kind returns 415, and an unrecognised file returns 422.
+- Stored names are random with a `YYYY/MM` prefix; the original name is metadata only.
+  Downloads send `x-content-type-options: nosniff` and a `content-disposition` filename.
+- Rows are scoped to the owner (admins may read any file) and land in the `uploads` table.
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `LocalStorageDriver` | Bun | `UPLOAD_DIR` (default `storage/app`) |
+| `R2StorageDriver` | Workers | R2 binding `UPLOADS` |
+| `MemoryStorageDriver` | both | tests, and the worker fallback when the binding is missing |
+
+A custom backend implements `StorageDriver` (`put`, `get`, `delete`, `exists`) and is passed
+as `container.storage`.
 
 ## Models
 
@@ -750,8 +875,9 @@ curl -H "Authorization: Bearer dev-secret-token" localhost:3000/api/jobs
 
 ## Testing
 
-Tests use in-memory SQLite and an in-memory queue, with no server needed
-(through `app.request()`). They are fast and never touch the filesystem.
+Tests use in-memory SQLite, an in-memory queue, and memory storage, with no server needed
+(through `app.request()`). They are fast and never touch the filesystem; session tests also
+cover the database, file, and cache drivers explicitly.
 
 ```ts
 import { beforeAll, expect, test } from "bun:test";
@@ -798,10 +924,14 @@ bunx wrangler d1 create horrra
 # 3. create the queue
 bunx wrangler queues create horrra-default
 
-# 4. production secret (never ship the default from wrangler.toml)
-bunx wrangler secret put APP_API_TOKEN
+# 4. create the R2 bucket used by the upload driver
+bunx wrangler r2 bucket create horrra-uploads
 
-# 5. deploy
+# 5. production secrets (never ship the defaults from wrangler.toml)
+bunx wrangler secret put APP_API_TOKEN
+bunx wrangler secret put APP_JWT_SECRET   # production refuses to boot without a real value
+
+# 6. deploy
 bun run deploy
 ```
 
@@ -810,7 +940,9 @@ Notes:
 - `APP_AUTO_MIGRATE=1` applies migrations when the first isolate boots. It is safe to
   repeat (duplicate migration inserts are ignored). For stricter production setups, set
   `APP_AUTO_MIGRATE=0` and run migrations once from CI or a deploy step.
-- `bun run preview` (`wrangler dev --local`) simulates D1 and Queues locally.
+- `bun run preview` (`wrangler dev --local`) simulates D1, Queues, and R2 locally.
+- Sessions use D1 by default. Add a KV binding named `SESSIONS` and set
+  `SESSION_DRIVER=cache` to keep session reads off D1.
 - Self-hosting on a VPS? Use `bun run start`.
 
 ## Configuration
@@ -825,6 +957,17 @@ Notes:
 | `APP_QUEUE_NAME` | `horrra-default` | Queue name (informational) |
 | `PORT` | `3000` | Bun server port |
 | `DB_FILE` | `storage/database.sqlite` | Local SQLite file |
+| `APP_JWT_SECRET` | dev default | HMAC secret for JWT; production refuses the default |
+| `APP_JWT_ISSUER` | `horrra` | `iss` claim written and verified |
+| `APP_JWT_TTL` | `3600` | Token lifetime in seconds |
+| `SESSION_DRIVER` | `database` | `database` / `memory` / `file` / `cache` |
+| `SESSION_COOKIE` | `horrra_session` | Cookie name |
+| `SESSION_TTL` | `7200` | Session lifetime in seconds |
+| `SESSION_FILES` | `storage/framework/sessions` | Directory for the `file` driver |
+| `SESSION_REDIS_URL` | unset | Redis URL when `SESSION_DRIVER=cache` on Bun |
+| `UPLOAD_DIR` | `storage/app` | Root directory of the local storage driver |
+| `UPLOAD_MAX_BYTES` | `5242880` | Maximum upload size (5 MB) |
+| `UPLOAD_ALLOWED` | `image,pdf` | Accepted upload kinds |
 
 Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 `wrangler secret` for sensitive values.
@@ -845,7 +988,9 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] Project creation through `bun create` (offline `bun run scaffold` helper)
 - [ ] `create-horrra` package on npm (`bun create horrra my-app`), needs npm publish
 - [ ] Publish the core package to npm
-- [ ] Session/JWT auth and rate limiting
+- [x] JWT auth, PBKDF2 password hashing, and cookie sessions
+- [x] File uploads (image + PDF) with local and R2 drivers
+- [ ] Rate limiting
 - [ ] Portable `Database.transaction()` (D1 `batch`)
 - [ ] Cron Trigger (`scheduled()`) for scheduled jobs
 
