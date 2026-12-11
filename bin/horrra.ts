@@ -94,6 +94,11 @@ const COMMANDS: Command[] = [
   { names: ["db:fresh"], script: "db:fresh", description: "Alias of migrate:refresh" },
   { names: ["seed"], script: "seed", description: "Run DatabaseSeeder (--class=Name for one)" },
   {
+    names: ["route:list", "routes"],
+    script: "routes",
+    description: "List registered routes and their names",
+  },
+  {
     names: ["schedule"],
     script: "schedule",
     description: "Run scheduled tasks now (--cron=\"0 * * * *\" for one trigger)",

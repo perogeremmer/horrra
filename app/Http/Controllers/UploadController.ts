@@ -3,11 +3,12 @@ import { Database } from "../../Database/Database";
 import { HttpError } from "../../Support/HttpError";
 import { UploadedFile } from "../../Support/UploadedFile";
 import { Upload, type UploadRow } from "../../Models/Upload";
+import { route } from "../Router";
 import { Uploader, sanitizeFileName } from "../../Storage/Uploader";
 import type { AuthUser, AppContext } from "../context";
 
 function toPublic(row: UploadRow) {
-  return { ...row, url: `/api/uploads/${row.id}` };
+  return { ...row, url: route("api.uploads.show", { id: row.id }) };
 }
 
 /**

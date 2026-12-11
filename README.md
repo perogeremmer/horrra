@@ -251,6 +251,7 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run seed` | Run `DatabaseSeeder` |
 | `bun run seed --class=UserSeeder` | Run a specific seeder |
 | `bun run schedule` | Run every scheduled task once (`--cron="0 * * * *"` for one) |
+| `bun run routes` | List registered routes and their names |
 | `bun test` | Run all tests |
 | `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
@@ -461,6 +462,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `session()->put(...)` | `c.get("session").set(...)` |
 | `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
 | `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
+| `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
 | `$schedule->command(...)` | `Scheduler.register({ name, cron, run })` |
@@ -482,8 +484,8 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | --- | --- | --- |
 | Routing (all verbs), parameters | yes | `routes/web.ts`, `routes/api.ts` |
 | Route groups, prefixes | partial | prefix middleware is registered by hand |
-| Named routes, `route()` | no | backlog item 2 |
-| `route:list` | no | backlog item 2 |
+| Named routes, `route()` | yes | `createRouter()` plus `route()` |
+| `route:list` | yes | `bun run routes` |
 | Middleware (global and per route) | yes | requestId, logger, cors, session, JWT, rate limit |
 | Middleware groups and aliases | no | every middleware is registered explicitly |
 | Resource routes and controllers | no | routes are written out |
@@ -600,19 +602,51 @@ export function registerWebRoutes(app: AppHono, container: AppContainer): void {
 
 ```ts
 // routes/api.ts
-app.get("/api/health", health.index);                     // public
+const router = createRouter(app);
 
-app.use("/api/users/*", authenticate(container.config));  // token-protected
-app.get("/api/users", users.apiIndex);
-app.post("/api/users", users.store);
+router.get("api.health", "/api/health", health.index);      // public
 
-const jwt = authenticateJwt(container.config);            // JWT-protected
-app.get("/api/auth/me", jwt, auth.me);
-app.post("/api/uploads", jwt, uploads.store);
+app.use("/api/users/*", authenticate(container.config));    // token-protected
+router.get("api.users.index", "/api/users", users.apiIndex);
+router.post("api.users.store", "/api/users", users.store);
+
+const jwt = authenticateJwt(container.config);              // JWT-protected
+router.get("api.auth.me", "/api/auth/me", jwt, auth.me);
+router.post("api.uploads.store", "/api/uploads", jwt, uploads.store);
 ```
 
 Protected prefixes live in `PROTECTED_PREFIXES` (`routes/api.ts`).
 Unknown `/api/*` routes still return a **404 JSON** response, not 401.
+
+### Named routes
+
+Every route is registered with a name, and the name builds the URL:
+
+```ts
+import { route } from "../app/Http/Router";
+
+route("api.users.show", { id: 5 });   // "/api/users/5"
+route("home");                         // "/"
+```
+
+`bun run routes` (or `horrra route:list`) prints what is registered:
+
+```
+METHOD  PATH                NAME
+------  ------------------  ------------------
+GET     /                   home
+GET     /api/users          api.users.index
+GET     /api/users/:id      api.users.show
+```
+
+- Parameters are validated: a missing `:id` or an unknown name throws with the list of
+  available names, instead of returning a broken URL.
+- Duplicate names are rejected unless the method and path are identical, which keeps a second
+  app instance in the same process (tests) working.
+- The command exits non-zero if a name points at a path that is no longer registered, so a
+  refactor cannot silently break `route()`.
+- Names are stable API for your own code: rename a path in `routes/*.ts` and every
+  `route(...)` call follows.
 
 ## Middleware
 
@@ -1280,7 +1314,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 Ordered by impact on real projects. Each line is a separate pull request.
 
 - [x] 1. Authorization: gates and policies, `authorize()` in controllers
-- [ ] 2. Named routes, `route()` helper, `route:list`
+- [x] 2. Named routes, `route()` helper, `route:list`
 - [ ] 3. Validation layer: form requests with one error shape
 - [ ] 4. Model relationships (`hasMany`, `belongsTo`)
 - [ ] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
