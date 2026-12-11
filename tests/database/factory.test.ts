@@ -67,7 +67,7 @@ describe("Factory basics", () => {
   test("withPassword stores a PBKDF2 hash", async () => {
     const user = await users().withPassword("secret-secret").createOne();
 
-    const row = await User.find<UserRow>(user.id);
+    const row = await User.find(user.id);
     expect(row?.password_hash).toStartWith("pbkdf2$");
     expect(await verifyPassword("secret-secret", row?.password_hash ?? null)).toBe(true);
     expect(await verifyPassword("wrong", row?.password_hash ?? null)).toBe(false);

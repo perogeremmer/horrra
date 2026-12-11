@@ -109,7 +109,7 @@ describe("Schema builder", () => {
 
     await new Migrator(db).migrate(migrations);
 
-    const user = await User.create<UserRow>({
+    const user = await User.create({
       name: "Budi",
       email: "budi@example.com",
     });

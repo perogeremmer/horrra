@@ -23,14 +23,14 @@ const createUserRequest = formRequest(
 export class UserController extends Controller {
   /** GET /users: HTML page. */
   webIndex = async (c: AppContext) => {
-    const users = await User.all<UserRow>();
+    const users = await User.all();
     return c.html(this.render("users/index.eta", { title: "Users", users }));
   };
 
   /** GET /api/users: JSON. */
   apiIndex = async (c: AppContext) => {
     const { page, per_page: perPage } = await paginationRequest.validateQuery(c);
-    const result = await User.paginate<UserRow>(page, perPage);
+    const result = await User.paginate(page, perPage);
     return c.json({
       data: result.data.map(publicUser),
       meta: { ...result, data: undefined },
@@ -40,7 +40,7 @@ export class UserController extends Controller {
   /** GET /api/users/:id */
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
-    const user = await User.find<UserRow>(id);
+    const user = await User.find(id);
     if (!user) throw HttpError.notFound(`User with id ${id} not found`);
     return c.json({ data: publicUser(user) });
   };
@@ -53,7 +53,7 @@ export class UserController extends Controller {
       throw new HttpError(409, `Email ${email} is already registered`);
     }
 
-    const user = await User.create<UserRow>({
+    const user = await User.create({
       name,
       email,
       role: role ?? "user",
@@ -107,7 +107,7 @@ export class UserController extends Controller {
   /** GET /api/users/:id/posts */
   posts = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
-    const user = await User.find<UserRow>(id);
+    const user = await User.find(id);
     if (!user) throw HttpError.notFound(`User with id ${id} not found`);
     return c.json({ data: await Post.byUser(id) });
   };

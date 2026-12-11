@@ -1,24 +1,15 @@
 import { BaseModel } from "./BaseModel";
-import type { Row } from "../Database/types";
 import { keyOf } from "./relations";
-import type { UserRow } from "./User";
+import type { PostRow, UserRow } from "../../database/schema";
 
-export interface PostRow extends Row {
-  id: number;
-  user_id: number;
-  title: string;
-  body: string;
-  published: number;
-  created_at: string;
-  updated_at: string;
-}
+export type { PostRow } from "../../database/schema";
 
-export class PostModel extends BaseModel {
+export class PostModel extends BaseModel<PostRow> {
   readonly table = "posts";
-  readonly fillable = ["user_id", "title", "body", "published"];
+  readonly fillable: readonly (keyof PostRow & string)[] = ["user_id", "title", "body", "published"];
 
   byUser(userId: number | string) {
-    return this.where<PostRow>("user_id", userId);
+    return this.where("user_id", Number(userId));
   }
 
   /** belongsTo relation: `await Post.author(post.user_id).get()`. */

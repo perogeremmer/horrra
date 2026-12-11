@@ -39,7 +39,7 @@ export class UploadController extends Controller {
     const stored = await this.#uploader().store(file);
 
     try {
-      const row = await Upload.create<UploadRow>({
+      const row = await Upload.create({
         user_id: Number(user.id),
         path: stored.path,
         original_name: stored.originalName,
@@ -111,7 +111,7 @@ export class UploadController extends Controller {
   async #load(c: AppContext): Promise<UploadRow> {
     const id = this.numericParam(c, "id");
 
-    const row = await Upload.find<UploadRow>(id);
+    const row = await Upload.find(id);
     if (!row) throw HttpError.notFound(`Upload with id ${id} not found`);
 
     return row;

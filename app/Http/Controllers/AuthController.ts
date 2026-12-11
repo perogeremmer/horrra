@@ -76,7 +76,7 @@ export class AuthController extends Controller {
       throw new HttpError(409, `Email ${email} is already registered`);
     }
 
-    const user = await User.create<UserRow>({
+    const user = await User.create({
       name,
       email,
       role: "user",
@@ -102,7 +102,7 @@ export class AuthController extends Controller {
     if (!user || !valid) throw HttpError.unauthorized("Incorrect email or password");
 
     if (needsRehash(user.password_hash)) {
-      await User.update<UserRow>(user.id, { password_hash: await hashPassword(password) });
+      await User.update(user.id, { password_hash: await hashPassword(password) });
     }
 
     // New session id after login (prevents session fixation).
@@ -122,7 +122,7 @@ export class AuthController extends Controller {
       throw unauthorizedRefresh(error);
     }
 
-    const user = await User.find<UserRow>(rotated.user_id);
+    const user = await User.find(rotated.user_id);
     if (!user) throw HttpError.unauthorized("The user of this token no longer exists");
 
     this.attachSession(c.get("session"), user);
@@ -137,7 +137,7 @@ export class AuthController extends Controller {
     const auth = c.get("user");
     if (!auth) throw HttpError.unauthorized("Not logged in");
 
-    const user = await User.find<UserRow>(auth.id);
+    const user = await User.find(auth.id);
     if (!user) throw HttpError.notFound("The user of this token no longer exists");
 
     return c.json({

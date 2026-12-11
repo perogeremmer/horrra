@@ -111,6 +111,11 @@ const COMMANDS: Command[] = [
   },
   { names: ["queue:forget"], script: "queue:forget", description: "Delete one failed job (--id=N)" },
   { names: ["queue:flush"], script: "queue:flush", description: "Delete all failed jobs" },
+  {
+    names: ["schema:check"],
+    script: "schema:check",
+    description: "Verify database/schema.ts matches the migrations",
+  },
   { names: ["test"], script: "test", description: "Run the test suite" },
   { names: ["typecheck"], script: "typecheck", description: "Type-check with tsc" },
   { names: ["deploy"], script: "deploy", description: "Build and deploy to Cloudflare Workers" },

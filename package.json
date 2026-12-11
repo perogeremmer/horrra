@@ -62,7 +62,8 @@
     "queue:retry": "bun run scripts/queue.ts --retry",
     "queue:forget": "bun run scripts/queue.ts --forget",
     "queue:flush": "bun run scripts/queue.ts --flush",
-    "create-horrra": "bun packages/create-horrra/index.ts"
+    "create-horrra": "bun packages/create-horrra/index.ts",
+    "schema:check": "bun run scripts/schema.ts"
   },
   "dependencies": {
     "eta": "^3.5.0",

@@ -21,14 +21,14 @@ export class PostController extends Controller {
   /** GET /api/posts */
   index = async (c: AppContext) => {
     const { page, per_page: perPage } = await paginationRequest.validateQuery(c);
-    const result = await Post.paginate<PostRow>(page, perPage);
+    const result = await Post.paginate(page, perPage);
     return c.json({ data: result.data, meta: { ...result, data: undefined } });
   };
 
   /** GET /api/posts/:id */
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
-    const post = await Post.find<PostRow>(id);
+    const post = await Post.find(id);
     if (!post) throw HttpError.notFound(`Post with id ${id} not found`);
 
     const author = await Post.author(post).get();
@@ -42,7 +42,7 @@ export class PostController extends Controller {
     const author = await User.find(data.user_id);
     if (!author) throw HttpError.unprocessable("user_id not found");
 
-    const post = await Post.create<PostRow>({
+    const post = await Post.create({
       user_id: data.user_id,
       title: data.title,
       body: data.body ?? "",

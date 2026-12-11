@@ -21,7 +21,7 @@ export class UserSeeder extends Seeder {
         console.log(`· skip ${seed.email} (exists)`);
         continue;
       }
-      const created = await User.create<UserRow>({
+      const created = await User.create({
         ...seed,
         password_hash: await hashPassword(DEMO_PASSWORD),
       });
