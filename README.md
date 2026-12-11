@@ -24,6 +24,7 @@ one codebase, two runtimes.
 - [Running the app](#running-the-app)
 - [Available commands](#available-commands)
 - [CLI](#cli)
+- [Scaffolding](#scaffolding)
 - [Generators](#generators)
 - [Directory structure](#directory-structure)
 - [Laravel → Horrra mapping](#laravel--horrra-mapping)
@@ -85,6 +86,22 @@ MemoryQueueDriver                        CloudflareQueueDriver
 `wrangler` ships in `devDependencies`; no global install needed.
 
 ## Installation
+
+### Scaffold a new project
+
+From a Horrra checkout with the CLI linked (`bun link`, see [CLI](#cli)):
+
+```bash
+horrra new my-app            # creates ./my-app, runs bun install
+cd my-app
+bun run dev
+```
+
+`horrra new` copies the starter, drops `.git`, `node_modules` and local databases,
+rewrites `package.json` for your app name, and writes `.env` from `.env.example`.
+Options: `--dir=<path>`, `--template=<dir|git-url>`, `--no-install`, `--force`.
+
+### Or clone the starter manually
 
 ```bash
 # 1. clone the starter
@@ -175,6 +192,7 @@ below is also available as `horrra <command>` once you run `bun link` — see [C
 | `bun run make:controller Post` | Generate `app/Http/Controllers/PostController.ts` |
 | `bun run make:migration create_posts` | Generate a migration and refresh the registry |
 | `bun run make:seeder Post` | Generate `database/seeders/PostSeeder.ts` and register it |
+| `bun run new my-app` | Scaffold a new project (also `--dir=`, `--template=`, `--no-install`) |
 | `bun run migrate` | Run pending migrations as a new batch |
 | `bun run migrate:status` | Show applied batches and pending migrations |
 | `bun run migrate:rollback` | Roll back the last batch |
@@ -204,6 +222,7 @@ horrra --help
 The CLI is a thin wrapper around package.json scripts — no magic, no hidden build steps:
 
 ```bash
+horrra new my-app                 # scaffold a project (works outside a project)
 horrra run                        # bun run dev
 horrra serve                      # bun run start
 horrra migrate                    # apply pending migrations
@@ -225,6 +244,37 @@ directly too (`horrra test:watch`, `horrra cf-typegen`, `horrra deploy`).
 Why keep both? Linking is opt-in and machine-specific, while `bun run` works in any
 checkout and in CI without a global install. `horrra <command>` simply spawns
 `bun run <script>` in the current project directory and forwards stdio and the exit code.
+
+## Scaffolding
+
+`horrra new` creates a fresh project from this starter. It is the only command that
+works outside a Horrra project directory:
+
+```bash
+horrra new my-app                      # ./my-app + bun install
+horrra new api --dir=~/code            # ~/code/api
+horrra new shop --no-install           # skip bun install
+horrra new demo --template=/path/to/horrra
+```
+
+| Flag | Effect |
+| --- | --- |
+| `--dir=<path>` | Where to create the project (default: current directory) |
+| `--template=<dir\|git-url>` | Source template (default: this checkout, else the GitHub repo) |
+| `--no-install` | Skip `bun install` |
+| `--force` | Continue when the target directory is not empty |
+
+What it does:
+
+1. Resolves the template — a local Horrra checkout or `git clone --depth 1` of the repo.
+2. Copies it, skipping `node_modules`, `.git`, `.wrangler`, `dist`, `storage/*.sqlite`,
+   `.dev.vars`, and the template's own `.env`.
+3. Rewrites `package.json` (`name`, `version`, `description`) and drops the starter's
+   `homepage`, `repository`, `bugs`, and `keywords`.
+4. Writes `.env` from `.env.example`, then runs `bun install` unless `--no-install`.
+
+Nothing else is left to configure — `bun run dev` boots the app, applies migrations, and
+serves on <http://localhost:3000>.
 
 ## Generators
 
@@ -301,7 +351,7 @@ database/seeders/index.ts       # auto-generated registry (do not edit)
 resources/views/                # layouts, partials, home, users, errors
 routes/web.ts · routes/api.ts
 bin/horrra.ts                   # CLI: horrra run, horrra migrate, ...
-scripts/                        # build-views, build-migrations, build-seeders, make, migrate, seed
+scripts/                        # build-views, build-migrations, build-seeders, make, new, migrate, seed
 src/server.ts                   # Bun entry point
 src/worker.ts                   # Cloudflare Workers entry point
 tests/                          # HTTP e2e, models, migrations, queue, views
@@ -767,7 +817,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] HTTP/model/migration/seeder/queue/view tests
 - [x] `horrra` CLI runners (`horrra run`, `horrra migrate`, `horrra seed`, ...)
 - [x] `horrra make:*` generators (model, controller, migration, seeder)
-- [ ] Project scaffolder (`horrra new`)
+- [x] Project scaffolder (`horrra new`)
 - [ ] Publish the core package to npm
 - [ ] Session/JWT auth and rate limiting
 - [ ] Portable `Database.transaction()` (D1 `batch`)
