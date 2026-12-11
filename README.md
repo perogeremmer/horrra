@@ -22,6 +22,7 @@ One codebase, two runtimes.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Running the app](#running-the-app)
+- [Package](#package)
 - [Available commands](#available-commands)
 - [CLI](#cli)
 - [Scaffolding](#scaffolding)
@@ -190,6 +191,35 @@ curl -X POST http://localhost:3000/api/users \
   -H "Authorization: Bearer dev-secret-token" \
   -d '{"name":"Budi","email":"budi@example.com","password":"rahasia123"}'
 ```
+
+## Package
+
+The starter is published as **`horrra`** on npm, which serves two purposes: the CLI
+(`bunx horrra --help`) and the template source used by `create-horrra` for
+`bun create horrra my-app`.
+
+Apps are still created with `bun create` (see [Scaffolding](#scaffolding)); installing the
+package as a dependency is not part of the normal flow.
+
+Releasing is tag based:
+
+```bash
+# 1. bump the version in package.json and commit
+# 2. tag and push
+git tag v0.4.0
+git push origin v0.4.0
+```
+
+The [Release workflow](.github/workflows/release.yml) checks that the tag matches
+`package.json`, then runs build, typecheck, tests, and `npm publish --provenance`. It needs
+an npm token stored as the repository secret `NPM_TOKEN`:
+
+```bash
+gh secret set NPM_TOKEN          # paste the token when prompted
+```
+
+For a manual publish from your machine, log in first (`npm login`, or add the token to
+`~/.npmrc`) and run `npm publish --access public`. Never commit a token.
 
 ## Available commands
 

@@ -1,7 +1,6 @@
 {
   "name": "horrra",
-  "version": "0.3.0",
-  "private": true,
+  "version": "0.4.0",
   "description": "Hono starter berkonsep Laravel untuk Bun dan Cloudflare Workers: routing, middleware, model, migration, queue, dan template Eta.",
   "license": "MIT",
   "author": "perogeremmer",
@@ -56,7 +55,8 @@
     "test:watch": "bun test --watch",
     "typecheck": "tsc --noEmit",
     "cf-typegen": "wrangler types",
-    "link": "bun link"
+    "link": "bun link",
+    "prepublishOnly": "bun run build && bun run typecheck && bun test"
   },
   "dependencies": {
     "eta": "^3.5.0",
@@ -71,5 +71,23 @@
   },
   "bin": {
     "horrra": "./bin/horrra.ts"
+  },
+  "files": [
+    "app",
+    "bin",
+    "database",
+    "resources",
+    "routes",
+    "scripts",
+    "src",
+    "tests",
+    ".env.example",
+    "wrangler.toml",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
