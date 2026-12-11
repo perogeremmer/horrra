@@ -103,7 +103,7 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     sessionTtlSeconds: asInt(get("SESSION_TTL"), 7200),
     sessionDriver: asSessionDriver(get("SESSION_DRIVER"), "database"),
     sessionFilesDir: get("SESSION_FILES", "storage/framework/sessions"),
-    uploadDir: get("UPLOAD_DIR", "storage/app/uploads"),
+    uploadDir: get("UPLOAD_DIR", "storage/app"),
     uploadMaxBytes: asInt(get("UPLOAD_MAX_BYTES"), 5 * 1024 * 1024),
     uploadAllowed: asUploadKinds(get("UPLOAD_ALLOWED"), ["image", "pdf"]),
   };

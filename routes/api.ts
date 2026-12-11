@@ -1,6 +1,7 @@
 import type { AppContainer } from "../app/Container";
 import type { AppHono } from "../app/Http/context";
 import { AuthController } from "../app/Http/Controllers/AuthController";
+import { UploadController } from "../app/Http/Controllers/UploadController";
 import { HealthController } from "../app/Http/Controllers/HealthController";
 import { JobController } from "../app/Http/Controllers/JobController";
 import { PostController } from "../app/Http/Controllers/PostController";
@@ -30,6 +31,7 @@ const PROTECTED_PREFIXES = [
 export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const health = new HealthController(container);
   const authController = new AuthController(container);
+  const uploads = new UploadController(container);
   const users = new UserController(container);
   const posts = new PostController(container);
   const jobs = new JobController(container);
@@ -48,6 +50,12 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
 
   // Auth berbasis session (cookie), untuk halaman web yang tidak membawa token.
   app.get("/api/auth/session", authenticateSession(container), authController.me);
+
+  // Upload file (image + PDF), JWT.
+  app.post("/api/uploads", jwt, uploads.store);
+  app.get("/api/uploads", jwt, uploads.index);
+  app.get("/api/uploads/:id", jwt, uploads.show);
+  app.delete("/api/uploads/:id", jwt, uploads.destroy);
 
   // Terlindungi
   const auth = authenticate(container.config);

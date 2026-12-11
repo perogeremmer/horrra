@@ -21,14 +21,18 @@ export interface StoredObject {
 }
 
 export interface StorageObject {
-  bytes: Uint8Array;
+  bytes: Uint8Array<ArrayBuffer>;
   size: number;
   contentType?: string;
 }
 
 export interface StorageDriver {
   readonly name: string;
-  put(path: string, bytes: Uint8Array, options?: StorageOptions): Promise<StoredObject>;
+  put(
+    path: string,
+    bytes: Uint8Array<ArrayBuffer>,
+    options?: StorageOptions,
+  ): Promise<StoredObject>;
   get(path: string): Promise<StorageObject | null>;
   delete(path: string): Promise<void>;
   exists(path: string): Promise<boolean>;
