@@ -1,7 +1,7 @@
 {
   "name": "horrra",
   "version": "0.4.0",
-  "description": "Hono starter berkonsep Laravel untuk Bun dan Cloudflare Workers: routing, middleware, model, migration, queue, dan template Eta.",
+  "description": "A Laravel-flavored Hono starter for Bun and Cloudflare Workers: routing, middleware, models, migrations, queues, and Eta templates.",
   "license": "MIT",
   "author": "perogeremmer",
   "homepage": "https://github.com/perogeremmer/horrra",
