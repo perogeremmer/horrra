@@ -51,6 +51,7 @@
     "db:fresh": "bun run scripts/migrate.ts --fresh",
     "seed": "bun run scripts/seed.ts",
     "schedule": "bun run scripts/schedule.ts",
+    "routes": "bun run scripts/routes.ts",
     "test": "bun run build && bun test",
     "test:watch": "bun test --watch",
     "typecheck": "tsc --noEmit",

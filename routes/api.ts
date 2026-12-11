@@ -1,5 +1,6 @@
 import type { AppContainer } from "../app/Container";
 import type { AppHono } from "../app/Http/context";
+import { createRouter } from "../app/Http/Router";
 import { AuthController } from "../app/Http/Controllers/AuthController";
 import { UploadController } from "../app/Http/Controllers/UploadController";
 import { HealthController } from "../app/Http/Controllers/HealthController";
@@ -31,6 +32,7 @@ const PROTECTED_PREFIXES = [
 
 export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const health = new HealthController(container);
+  const router = createRouter(app);
   const authController = new AuthController(container);
   const uploads = new UploadController(container);
   const users = new UserController(container);
@@ -38,27 +40,27 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const jobs = new JobController(container);
 
   // Publik
-  app.get("/api", (c) => c.json({ name: container.config.name, status: "ok" }));
-  app.get("/api/health", health.index);
+  router.get("api.index", "/api", (c) => c.json({ name: container.config.name, status: "ok" }));
+  router.get("api.health", "/api/health", health.index);
 
   // Auth JWT (publik untuk register/login), dibatasi per IP.
   const authLimit = rateLimit(container, { scope: "auth" });
-  app.post("/api/auth/register", authLimit, authController.register);
-  app.post("/api/auth/login", authLimit, authController.login);
+  router.post("api.auth.register", "/api/auth/register", authLimit, authController.register);
+  router.post("api.auth.login", "/api/auth/login", authLimit, authController.login);
 
   const jwt = authenticateJwt(container.config);
-  app.get("/api/auth/me", jwt, authController.me);
-  app.post("/api/auth/logout", jwt, authController.logout);
+  router.get("api.auth.me", "/api/auth/me", jwt, authController.me);
+  router.post("api.auth.logout", "/api/auth/logout", jwt, authController.logout);
 
   // Auth berbasis session (cookie), untuk halaman web yang tidak membawa token.
-  app.get("/api/auth/session", authenticateSession(container), authController.me);
+  router.get("api.auth.session", "/api/auth/session", authenticateSession(container), authController.me);
 
   // Upload file (image + PDF), JWT, dibatasi per user.
   const uploadLimit = rateLimit(container, { scope: "uploads", key: userOrIpKey });
-  app.post("/api/uploads", jwt, uploadLimit, uploads.store);
-  app.get("/api/uploads", jwt, uploads.index);
-  app.get("/api/uploads/:id", jwt, uploads.show);
-  app.delete("/api/uploads/:id", jwt, uploads.destroy);
+  router.post("api.uploads.store", "/api/uploads", jwt, uploadLimit, uploads.store);
+  router.get("api.uploads.index", "/api/uploads", jwt, uploads.index);
+  router.get("api.uploads.show", "/api/uploads/:id", jwt, uploads.show);
+  router.delete("api.uploads.destroy", "/api/uploads/:id", jwt, uploads.destroy);
 
   // Terlindungi
   const auth = authenticate(container.config);
@@ -66,17 +68,17 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
     app.use(prefix, auth);
   }
 
-  app.get("/api/users", users.apiIndex);
-  app.get("/api/users/:id", users.show);
-  app.get("/api/users/:id/posts", users.posts);
-  app.post("/api/users", users.store);
-  app.delete("/api/users/:id", users.destroy);
-  app.get("/api/raw/users", users.raw);
+  router.get("api.users.index", "/api/users", users.apiIndex);
+  router.get("api.users.show", "/api/users/:id", users.show);
+  router.get("api.users.posts", "/api/users/:id/posts", users.posts);
+  router.post("api.users.store", "/api/users", users.store);
+  router.delete("api.users.destroy", "/api/users/:id", users.destroy);
+  router.get("api.users.raw", "/api/raw/users", users.raw);
 
-  app.get("/api/posts", posts.index);
-  app.get("/api/posts/:id", posts.show);
-  app.post("/api/posts", posts.store);
+  router.get("api.posts.index", "/api/posts", posts.index);
+  router.get("api.posts.show", "/api/posts/:id", posts.show);
+  router.post("api.posts.store", "/api/posts", posts.store);
 
-  app.get("/api/jobs", jobs.index);
-  app.post("/api/jobs/welcome-email", jobs.dispatchWelcomeEmail);
+  router.get("api.jobs.index", "/api/jobs", jobs.index);
+  router.post("api.jobs.welcomeEmail", "/api/jobs/welcome-email", jobs.dispatchWelcomeEmail);
 }
