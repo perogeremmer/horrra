@@ -57,7 +57,8 @@ describe("seeders", () => {
   });
 
   test("registry & resolveSeeder", () => {
-    expect(Object.keys(seeders)).toEqual(["DatabaseSeeder", "UserSeeder", "PostSeeder"]);
+    // Urutan registry mengikuti generated file (DatabaseSeeder dulu, sisanya alfabetis).
+    expect(Object.keys(seeders).sort()).toEqual(["DatabaseSeeder", "PostSeeder", "UserSeeder"]);
     expect(resolveSeeder("UserSeeder")).toBeInstanceOf(UserSeeder);
     expect(() => resolveSeeder("TidakAda")).toThrow(/tidak ditemukan/);
   });

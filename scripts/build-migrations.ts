@@ -9,7 +9,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 
-const MIGRATIONS_DIR = join(import.meta.dir, "..", "database", "migrations");
+const ROOT = process.env.HORRRA_ROOT ?? join(import.meta.dir, "..");
+const MIGRATIONS_DIR = join(ROOT, "database", "migrations");
 const OUT_FILE = join(MIGRATIONS_DIR, "index.ts");
 
 async function collectMigrationFiles(dir: string): Promise<string[]> {

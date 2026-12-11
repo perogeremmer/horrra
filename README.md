@@ -24,6 +24,7 @@ one codebase, two runtimes.
 - [Running the app](#running-the-app)
 - [Available commands](#available-commands)
 - [CLI](#cli)
+- [Generators](#generators)
 - [Directory structure](#directory-structure)
 - [Laravel → Horrra mapping](#laravel--horrra-mapping)
 - [Routing](#routing)
@@ -166,9 +167,14 @@ below is also available as `horrra <command>` once you run `bun link` — see [C
 | --- | --- |
 | `bun run dev` | Dev server with watch |
 | `bun run start` | Server without watch |
-| `bun run build` | Precompile views + regenerate migration registry |
+| `bun run build` | Precompile views + regenerate migration/seeder registries |
 | `bun run build:views` | Precompile `resources/views/**/*.eta` |
 | `bun run build:migrations` | Regenerate `database/migrations/index.ts` |
+| `bun run build:seeders` | Regenerate `database/seeders/index.ts` |
+| `bun run make:model Post` | Generate `app/Models/Post.ts` |
+| `bun run make:controller Post` | Generate `app/Http/Controllers/PostController.ts` |
+| `bun run make:migration create_posts` | Generate a migration and refresh the registry |
+| `bun run make:seeder Post` | Generate `database/seeders/PostSeeder.ts` and register it |
 | `bun run migrate` | Run pending migrations as a new batch |
 | `bun run migrate:status` | Show applied batches and pending migrations |
 | `bun run migrate:rollback` | Roll back the last batch |
@@ -205,6 +211,10 @@ horrra migrate:status
 horrra migrate:rollback --step=2
 horrra migrate:refresh
 horrra seed --class=UserSeeder
+horrra make:model Post
+horrra make:controller Post
+horrra make:migration create_posts
+horrra make:seeder Post
 horrra test
 horrra typecheck
 ```
@@ -215,6 +225,47 @@ directly too (`horrra test:watch`, `horrra cf-typegen`, `horrra deploy`).
 Why keep both? Linking is opt-in and machine-specific, while `bun run` works in any
 checkout and in CI without a global install. `horrra <command>` simply spawns
 `bun run <script>` in the current project directory and forwards stdio and the exit code.
+
+## Generators
+
+`make:*` writes files that follow the same conventions as the rest of the project.
+Nothing else needs to be registered by hand: migrations and seeders update their
+`index.ts` registry automatically.
+
+```bash
+bun run make:model Post                # app/Models/Post.ts        (table: posts)
+bun run make:controller Post           # app/Http/Controllers/PostController.ts
+bun run make:migration create_posts    # database/migrations/0004_create_posts.ts
+bun run make:seeder Post               # database/seeders/PostSeeder.ts
+```
+
+Flags:
+
+| Flag | Effect |
+| --- | --- |
+| `--force` | Overwrite an existing file (refused otherwise) |
+| `--table=posts` | Force the table name (model) or target table (migration) |
+| `--plain` | Controller stub without the CRUD methods |
+
+Details:
+
+- **Names.** `Post`, `post`, and `blog-post` are equivalent; `post_model` → `PostModel`
+  instance named `Post`. Table names come from a small pluralizer
+  (`Post` → `posts`, `Category` → `categories`, `Person` → `people`).
+- **Controllers** import the model. If that model does not exist yet, the generator
+  prints the `make:model` command to run next.
+- **Migrations** get the next free `<number>_` prefix, and the file name shapes the
+  generated body:
+
+| Name | Generated |
+| --- | --- |
+| `create_posts` | `schema.create("posts", ...)` |
+| `add_status_to_posts` | `schema.table("posts", ...)` + `dropColumn` rollback |
+| `drop_posts` | `schema.drop("posts")` |
+| anything else | a `schema.create` skeleton using the pluralized name |
+
+- **Seeders** are written idempotent by default (they bail out when data exists) and
+  land in the registry, so `bun run seed --class=PostSeeder` works immediately.
 
 ## Directory structure
 
@@ -246,10 +297,11 @@ app/
 database/migrations/            # 0001_create_users, 0002_create_posts, ...
 database/migrations/index.ts    # auto-generated registry (do not edit)
 database/seeders/               # DatabaseSeeder, UserSeeder, PostSeeder
+database/seeders/index.ts       # auto-generated registry (do not edit)
 resources/views/                # layouts, partials, home, users, errors
 routes/web.ts · routes/api.ts
 bin/horrra.ts                   # CLI: horrra run, horrra migrate, ...
-scripts/                        # build-views, build-migrations, migrate, seed
+scripts/                        # build-views, build-migrations, build-seeders, make, migrate, seed
 src/server.ts                   # Bun entry point
 src/worker.ts                   # Cloudflare Workers entry point
 tests/                          # HTTP e2e, models, migrations, queue, views
@@ -714,7 +766,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] Eta templates with layouts and partials
 - [x] HTTP/model/migration/seeder/queue/view tests
 - [x] `horrra` CLI runners (`horrra run`, `horrra migrate`, `horrra seed`, ...)
-- [ ] `horrra make:*` generators (model, controller, migration, seeder)
+- [x] `horrra make:*` generators (model, controller, migration, seeder)
 - [ ] Project scaffolder (`horrra new`)
 - [ ] Publish the core package to npm
 - [ ] Session/JWT auth and rate limiting

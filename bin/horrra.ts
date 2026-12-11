@@ -27,12 +27,33 @@ interface Command {
 const COMMANDS: Command[] = [
   { names: ["run", "dev"], script: "dev", description: "Start the dev server with hot reload" },
   { names: ["serve", "start"], script: "start", description: "Start the server without watch" },
-  { names: ["build"], script: "build", description: "Rebuild views and the migration registry" },
+  { names: ["build"], script: "build", description: "Rebuild views and the migration/seeder registries" },
   { names: ["build:views"], script: "build:views", description: "Precompile Eta templates" },
   {
     names: ["build:migrations"],
     script: "build:migrations",
     description: "Regenerate database/migrations/index.ts",
+  },
+  {
+    names: ["build:seeders"],
+    script: "build:seeders",
+    description: "Regenerate database/seeders/index.ts",
+  },
+  { names: ["make:model"], script: "make:model", description: "Create app/Models/<Name>.ts" },
+  {
+    names: ["make:controller"],
+    script: "make:controller",
+    description: "Create app/Http/Controllers/<Name>Controller.ts",
+  },
+  {
+    names: ["make:migration"],
+    script: "make:migration",
+    description: "Create a migration and refresh the registry",
+  },
+  {
+    names: ["make:seeder"],
+    script: "make:seeder",
+    description: "Create a seeder and register it",
   },
   { names: ["migrate"], script: "migrate", description: "Apply pending migrations (new batch)" },
   {
@@ -116,6 +137,7 @@ Examples:
   ${BIN} run                       # bun run dev
   ${BIN} migrate:rollback --step=2 # roll back two migrations
   ${BIN} seed --class=UserSeeder
+  ${BIN} make:model Post             # generator, also make:controller, make:migration, make:seeder
   ${BIN} test
 
 Any package.json script also works as \`${BIN} <script>\`.
