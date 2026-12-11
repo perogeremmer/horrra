@@ -160,7 +160,9 @@ Endpoints you can try immediately:
 | --- | --- | --- | --- |
 | `GET` | `/` | - | Home page (Eta) with database stats |
 | `GET` | `/users` | - | Server-rendered users table |
-| `GET` | `/api/health` | - | App status, DB driver, migration count |
+| `GET` | `/api/health` | - | Checks for database, queue, session, storage, and mail (503 when the database fails) |
+| `GET` | `/api/health/live` | - | Liveness probe, never touches dependencies |
+| `GET` | `/api/health/ready` | - | Readiness probe, runs `SELECT 1` |
 | `GET` | `/api/users` | Bearer | Paginated user list |
 | `POST` | `/api/users` | Bearer | Create user (Zod validation) + dispatch job |
 | `GET` | `/api/users/:id` | Bearer | User detail |
@@ -194,6 +196,23 @@ curl -X POST http://localhost:3000/api/users \
   -H "Authorization: Bearer dev-secret-token" \
   -d '{"name":"Budi","email":"budi@example.com","password":"rahasia123"}'
 ```
+
+## Health checks
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Full summary: database (with migration counts), queue, session, storage, and mail |
+| `GET /api/health/live` | Liveness only, safe for orchestrators, no dependency calls |
+| `GET /api/health/ready` | Readiness: runs `SELECT 1` against the database |
+
+`/api/health` answers `503` with `status: "degraded"` when the database probe fails, and it
+only probes the database because that is the dependency that can fail synchronously. Drivers
+for the other checks come from the container, so the payload reflects what the app actually
+uses.
+
+In production without `APP_DEBUG`, the payload is reduced to `status`, `time`, and
+`requestId`, so a public endpoint does not advertise drivers or migration counts. Set
+`APP_DEBUG=1` on an internal deployment when you want the full detail.
 
 ## Available commands
 
