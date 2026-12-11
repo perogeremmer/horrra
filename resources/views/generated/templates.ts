@@ -17,6 +17,34 @@ function layout(path, data) {
   __eta.layoutData = data;
 }
 
+__eta.res+='<!DOCTYPE html>\n<html lang="id">\n  <body>\n    <h1>Halo '
+__eta.res+=__eta.e(it.name ?? "there")
+__eta.res+='!</h1>\n    <p>Terima kasih sudah mendaftar di <strong>'
+__eta.res+=__eta.e(it.appName ?? "Horrra")
+__eta.res+='</strong>.</p>\n    <p>Akun dengan email <code>'
+__eta.res+=__eta.e(it.email ?? "-")
+__eta.res+='</code> sudah aktif.</p>\n    <p>Kalau ada pertanyaan, cukup balas email ini.</p>\n  </body>\n</html>\n'
+
+if (__eta.layout) {
+  __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});
+}
+
+return __eta.res;
+
+};
+
+const template1 = function (it, options) {
+
+let include = (template, data) => this.render(template, data, options);
+let includeAsync = (template, data) => this.renderAsync(template, data, options);
+
+let __eta = {res: "", e: this.config.escapeFunction, f: this.config.filterFunction};
+
+function layout(path, data) {
+  __eta.layout = path;
+  __eta.layoutData = data;
+}
+
 layout("layouts/app.eta", { title: "404 - Not Found" })
 __eta.res+='<section>\n  <h1>404</h1>\n  <p>'
 __eta.res+=__eta.e(it.message ?? "Halaman yang kamu cari tidak ada.")
@@ -32,7 +60,7 @@ return __eta.res;
 
 };
 
-const template1 = function (it, options) {
+const template2 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -59,7 +87,7 @@ return __eta.res;
 
 };
 
-const template2 = function (it, options) {
+const template3 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -100,7 +128,7 @@ return __eta.res;
 
 };
 
-const template3 = function (it, options) {
+const template4 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -132,7 +160,7 @@ return __eta.res;
 
 };
 
-const template4 = function (it, options) {
+const template5 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -156,7 +184,7 @@ return __eta.res;
 
 };
 
-const template5 = function (it, options) {
+const template6 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -180,7 +208,7 @@ return __eta.res;
 
 };
 
-const template6 = function (it, options) {
+const template7 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -226,11 +254,12 @@ return __eta.res;
 };
 
 export const templates = {
-  "errors/404.eta": template0,
-  "errors/500.eta": template1,
-  "home.eta": template2,
-  "layouts/app.eta": template3,
-  "partials/footer.eta": template4,
-  "partials/nav.eta": template5,
-  "users/index.eta": template6,
+  "emails/welcome.eta": template0,
+  "errors/404.eta": template1,
+  "errors/500.eta": template2,
+  "home.eta": template3,
+  "layouts/app.eta": template4,
+  "partials/footer.eta": template5,
+  "partials/nav.eta": template6,
+  "users/index.eta": template7,
 };

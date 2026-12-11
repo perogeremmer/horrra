@@ -14,6 +14,7 @@ import { DatabaseSessionStore } from "../app/Session/drivers/DatabaseSessionStor
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
+import { MemoryMailDriver } from "../app/Mail/drivers/MemoryMailDriver";
 import { loadConfig } from "../app/Support/config";
 import { namedRoutes } from "../app/Http/Router";
 
@@ -28,6 +29,7 @@ const app = createApp({
   storage: new MemoryStorageDriver(),
   rateLimitStore: new DatabaseRateLimitStore(),
   cache: new MemoryCacheStore(),
+  mail: new MemoryMailDriver(),
 });
 
 const names = new Map(namedRoutes.all().map((item) => [`${item.method} ${item.path}`, item.name]));

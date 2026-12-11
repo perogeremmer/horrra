@@ -3,6 +3,7 @@ import type { AppContainer } from "./Container";
 import type { AppEnv, AppHono } from "./Http/context";
 import { Database } from "./Database/Database";
 import { Cache } from "./Cache/Cache";
+import { Mail } from "./Mail/Mail";
 import { Queue } from "./Queue/Queue";
 import { registerMiddleware } from "./Http/Middleware";
 import { registerWebRoutes } from "../routes/web";
@@ -18,6 +19,7 @@ export function createApp(container: AppContainer): AppHono {
   Database.use(container.db);
   Queue.use(container.queue);
   Cache.use(container.cache);
+  Mail.use(container.mail);
 
   const app = new Hono<AppEnv>();
 

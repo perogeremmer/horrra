@@ -14,6 +14,7 @@ import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
 import { bunRedisCacheStore } from "../app/Cache/adapters";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import type { CacheStore } from "../app/Cache/types";
+import { createMailDriver } from "../app/Mail/factory";
 import type { SessionStore } from "../app/Session/types";
 import { LocalStorageDriver } from "../app/Storage/drivers/LocalStorageDriver";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
@@ -82,10 +83,20 @@ function createCache(): CacheStore {
 }
 
 const cache = createCache();
+const mail = createMailDriver(config);
 const storage = new LocalStorageDriver(config.uploadDir);
 const rateLimitStore = new DatabaseRateLimitStore();
 
-const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore, cache });
+const app = createApp({
+  config,
+  db,
+  queue,
+  sessionStore,
+  storage,
+  rateLimitStore,
+  cache,
+  mail,
+});
 const port = Number(process.env.PORT ?? 3000);
 
 const server = Bun.serve({
@@ -102,6 +113,7 @@ console.log(`
   ➜ Session      : ${sessionStore.name}
   ➜ Storage      : ${storage.name} (${config.uploadDir})
   ➜ Cache        : ${cache.name}
+  ➜ Mail         : ${mail.name}
   ➜ Rate limit   : ${rateLimitStore.name} (${config.rateLimitMax}/${config.rateLimitWindow}s)
   ➜ Environment  : ${config.env} (debug=${config.debug})
 

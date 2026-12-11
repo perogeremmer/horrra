@@ -1,0 +1,237 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import { createTestContext, type TestContext } from "../helpers";
+import { Mail } from "../../app/Mail/Mail";
+import { LogMailDriver } from "../../app/Mail/drivers/LogMailDriver";
+import { MemoryMailDriver } from "../../app/Mail/drivers/MemoryMailDriver";
+import { ResendMailDriver } from "../../app/Mail/drivers/ResendMailDriver";
+import { notifier } from "../../app/Notifications/Notifier";
+import { WelcomeNotification } from "../../app/Notifications/WelcomeNotification";
+import { Database } from "../../app/Database/Database";
+import { Queue } from "../../app/Queue/Queue";
+import { users } from "../../database/factories";
+import { viewNames } from "../../app/Views/view";
+
+let ctx: TestContext;
+
+beforeEach(async () => {
+  ctx = await createTestContext();
+});
+
+describe("Mail facade", () => {
+  test("mengirim pesan lewat driver aktif", async () => {
+    await Mail.send({ to: "budi@example.com", subject: "Halo", text: "Isi" });
+
+    expect(Mail.driver.name).toBe("memory");
+    expect(ctx.mail.last()).toMatchObject({ to: "budi@example.com", subject: "Halo" });
+  });
+
+  test("sendTemplate merender Eta menjadi HTML", async () => {
+    expect(viewNames()).toContain("emails/welcome.eta");
+
+    await Mail.sendTemplate("emails/welcome.eta", {
+      to: "budi@example.com",
+      subject: "Selamat datang",
+      data: { name: "Budi", email: "budi@example.com", appName: "Horrra" },
+    });
+
+    const message = ctx.mail.last();
+    expect(message?.html).toContain("Halo Budi!");
+    expect(message?.html).toContain("budi@example.com");
+    expect(message?.subject).toBe("Selamat datang");
+  });
+
+  test("validasi alamat, subject, dan isi", async () => {
+    await expect(Mail.send({ to: "bukan-email", subject: "x", text: "y" })).rejects.toThrow(
+      /Alamat email/,
+    );
+    await expect(Mail.send({ to: "a@b.c", subject: " ", text: "y" })).rejects.toThrow(
+      /Subject/,
+    );
+    await expect(Mail.send({ to: "a@b.c", subject: "x" })).rejects.toThrow(/html atau text/);
+  });
+
+  test("LogMailDriver tidak melempar dan tidak mengirim", async () => {
+    const driver = new LogMailDriver();
+
+    await expect(
+      driver.send({ to: "a@b.c", subject: "x", text: "y" }),
+    ).resolves.toBeUndefined();
+    expect(driver.name).toBe("log");
+  });
+
+  test("MemoryMailDriver menyimpan riwayat", async () => {
+    const driver = new MemoryMailDriver();
+
+    await driver.send({ to: "a@b.c", subject: "satu", text: "1" });
+    await driver.send({ to: "a@b.c", subject: "dua", text: "2" });
+
+    expect(driver.sent).toHaveLength(2);
+    expect(driver.last()?.subject).toBe("dua");
+
+    driver.clear();
+    expect(driver.sent).toHaveLength(0);
+  });
+});
+
+describe("ResendMailDriver", () => {
+  function fakeFetch(response: { ok: boolean; status?: number; body?: unknown }) {
+    const calls: { url: string; init: RequestInit }[] = [];
+
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify(response.body ?? { id: "msg_1" }), {
+        status: response.status ?? (response.ok ? 200 : 400),
+      });
+    }) as unknown as typeof fetch;
+
+    return { fetchImpl, calls };
+  }
+
+  test("mengirim payload yang benar ke Resend", async () => {
+    const { fetchImpl, calls } = fakeFetch({ ok: true });
+    const driver = new ResendMailDriver({
+      apiKey: "rahasia",
+      from: "no-reply@horrra.dev",
+      fetchImpl,
+    });
+
+    await driver.send({
+      to: "budi@example.com",
+      subject: "Halo",
+      html: "<p>Hai</p>",
+      replyTo: "support@horrra.dev",
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe("https://api.resend.com/emails");
+    expect((calls[0]?.init.headers as Record<string, string>).authorization).toBe("Bearer rahasia");
+
+    const payload = JSON.parse(String(calls[0]?.init.body)) as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      from: "no-reply@horrra.dev",
+      to: ["budi@example.com"],
+      subject: "Halo",
+      html: "<p>Hai</p>",
+      reply_to: "support@horrra.dev",
+    });
+  });
+
+  test("melempar error saat Resend menolak", async () => {
+    const { fetchImpl } = fakeFetch({ ok: false, status: 422, body: { message: "domain belum diverifikasi" } });
+    const driver = new ResendMailDriver({ apiKey: "x", from: "a@b.c", fetchImpl });
+
+    await expect(driver.send({ to: "a@b.c", subject: "s", text: "t" })).rejects.toThrow(
+      /domain belum diverifikasi/,
+    );
+  });
+
+  test("api key wajib", () => {
+    expect(() => new ResendMailDriver({ apiKey: "", from: "a@b.c" })).toThrow(/API_KEY/);
+  });
+});
+
+describe("notifikasi", () => {
+  test("mengirim email dan menyimpan baris database", async () => {
+    const user = await users().createOne({ name: "Budi", email: "budi@example.com" });
+
+    const result = await notifier.send(user, new WelcomeNotification());
+
+    expect(result.channels).toEqual(["mail", "database"]);
+    expect(ctx.mail.last()).toMatchObject({ to: "budi@example.com" });
+
+    const rows = await Database.query<{ type: string; data: string; read_at: string | null }>(
+      "SELECT type, data, read_at FROM notifications",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.type).toBe("WelcomeNotification");
+    expect(rows[0]?.data).toContain("Selamat datang");
+    expect(rows[0]?.read_at).toBeNull();
+  });
+
+  test("endpoint notifikasi: list, unread, tandai dibaca", async () => {
+    const user = await users().withPassword().createOne({ email: "rina@example.com" });
+    await notifier.send(user, new WelcomeNotification());
+
+    const login = await ctx.app.request("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "rina@example.com", password: "password" }),
+    });
+    const token = ((await login.json()) as { data: { token: string } }).data.token;
+    const auth = { authorization: `Bearer ${token}` };
+
+    const list = await ctx.app.request("/api/notifications", { headers: auth });
+    expect(list.status).toBe(200);
+    const body = (await list.json()) as {
+      data: { id: number; type: string; read: boolean; data: { message: string } }[];
+      unread: number;
+    };
+    expect(body.data).toHaveLength(1);
+    expect(body.data[0]).toMatchObject({ type: "WelcomeNotification", read: false });
+    expect(body.data[0]?.data.message).toContain("Selamat datang");
+    expect(body.unread).toBe(1);
+
+    const unreadOnly = await ctx.app.request("/api/notifications?unread=1", { headers: auth });
+    expect(((await unreadOnly.json()) as { data: unknown[] }).data).toHaveLength(1);
+
+    const read = await ctx.app.request(`/api/notifications/${body.data[0]!.id}/read`, {
+      method: "POST",
+      headers: auth,
+    });
+    expect(read.status).toBe(200);
+
+    const after = await ctx.app.request("/api/notifications", { headers: auth });
+    const afterBody = (await after.json()) as { data: { read: boolean }[]; unread: number };
+    expect(afterBody.data[0]?.read).toBe(true);
+    expect(afterBody.unread).toBe(0);
+
+    const noneLeft = await ctx.app.request("/api/notifications?unread=1", { headers: auth });
+    expect(((await noneLeft.json()) as { data: unknown[] }).data).toHaveLength(0);
+  });
+
+  test("tidak bisa membaca notifikasi user lain", async () => {
+    const owner = await users().withPassword().createOne({ email: "owner@example.com" });
+    await users().withPassword().createOne({ email: "other@example.com" });
+    await notifier.send(owner, new WelcomeNotification());
+
+    const otherLogin = await ctx.app.request("/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "other@example.com", password: "password" }),
+    });
+    const otherToken = ((await otherLogin.json()) as { data: { token: string } }).data.token;
+
+    const list = await ctx.app.request("/api/notifications", {
+      headers: { authorization: `Bearer ${otherToken}` },
+    });
+    expect(((await list.json()) as { data: unknown[] }).data).toHaveLength(0);
+
+    const rows = await Database.query<{ id: number }>("SELECT id FROM notifications");
+    const res = await ctx.app.request(`/api/notifications/${rows[0]!.id}/read`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${otherToken}` },
+    });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("job welcome email", () => {
+  test("queue mengirim email lewat Mail", async () => {
+    await Queue.dispatch("send-welcome-email", {
+      email: "budi@example.com",
+      name: "Budi",
+      userId: 1,
+    });
+    await ctx.queue.drain();
+
+    const message = ctx.mail.last();
+    expect(message?.to).toBe("budi@example.com");
+    expect(message?.html).toContain("Halo Budi!");
+
+    const log = await Database.first<{ event: string }>(
+      "SELECT event FROM activity_logs WHERE event = ? LIMIT 1",
+      ["send-welcome-email"],
+    );
+    expect(log?.event).toBe("send-welcome-email");
+  });
+});

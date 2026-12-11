@@ -18,6 +18,7 @@ import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
 import { kvCacheStore, type KvNamespaceLike } from "../app/Cache/adapters";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import type { CacheStore } from "../app/Cache/types";
+import { createMailDriver } from "../app/Mail/factory";
 import type { SessionStore } from "../app/Session/types";
 import { R2StorageDriver, type R2BucketLike } from "../app/Storage/drivers/R2StorageDriver";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";
@@ -113,7 +114,17 @@ async function createInstance(env: WorkerEnv): Promise<Instance> {
   const storage = createStorage(env);
   const rateLimitStore = new DatabaseRateLimitStore();
   const cache = createCache(env, config);
-  const app = createApp({ config, db, queue, sessionStore, storage, rateLimitStore, cache });
+  const mail = createMailDriver(config);
+  const app = createApp({
+    config,
+    db,
+    queue,
+    sessionStore,
+    storage,
+    rateLimitStore,
+    cache,
+    mail,
+  });
   return { app, db };
 }
 

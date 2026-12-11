@@ -1,4 +1,5 @@
 import { Database } from "../../Database/Database";
+import { Mail } from "../../Mail/Mail";
 
 export type JobHandler = (payload: Record<string, unknown>) => Promise<void> | void;
 
@@ -13,14 +14,18 @@ export interface JobDefinition {
  */
 export const jobs: Record<string, JobHandler> = {
   /**
-   * Contoh job: kirim welcome email (di sini hanya log + simpan activity log).
-   * Ganti bagian console.log dengan Resend/MailChannels/whatever.
+   * Contoh job: kirim welcome email lewat Mail facade (driver log di
+   * development, Resend di production) + simpan activity log.
    */
   "send-welcome-email": async (payload) => {
     const email = typeof payload.email === "string" ? payload.email : "unknown@example.com";
     const name = typeof payload.name === "string" ? payload.name : "there";
 
-    console.log(`[job:send-welcome-email] Halo ${name}, email welcome dikirim ke ${email}`);
+    await Mail.sendTemplate("emails/welcome.eta", {
+      to: email,
+      subject: "Selamat datang di Horrra",
+      data: { name, email },
+    });
 
     await Database.execute(
       `INSERT INTO activity_logs (event, payload, created_at) VALUES (?, ?, ?)`,

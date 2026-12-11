@@ -215,6 +215,7 @@ describe("middleware rateLimit", () => {
         storage: ctx.storage,
         rateLimitStore: broken,
         cache: ctx.cacheStore,
+        mail: ctx.mail,
       }),
     );
     app.get("/apa-saja", (c) => c.json({ ok: true }));

@@ -5,6 +5,7 @@ import type { SessionStore } from "./Session/types";
 import type { StorageDriver } from "./Storage/types";
 import type { RateLimitStore } from "./RateLimit/types";
 import type { CacheStore } from "./Cache/types";
+import type { MailDriver } from "./Mail/types";
 
 /**
  * Dependency container yang disuntikkan ke app.
@@ -19,4 +20,5 @@ export interface AppContainer {
   storage: StorageDriver;
   rateLimitStore: RateLimitStore;
   cache: CacheStore;
+  mail: MailDriver;
 }

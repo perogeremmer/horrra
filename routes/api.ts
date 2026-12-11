@@ -2,6 +2,7 @@ import type { AppContainer } from "../app/Container";
 import type { AppHono } from "../app/Http/context";
 import { createRouter } from "../app/Http/Router";
 import { AuthController } from "../app/Http/Controllers/AuthController";
+import { NotificationController } from "../app/Http/Controllers/NotificationController";
 import { UploadController } from "../app/Http/Controllers/UploadController";
 import { HealthController } from "../app/Http/Controllers/HealthController";
 import { JobController } from "../app/Http/Controllers/JobController";
@@ -35,6 +36,7 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const router = createRouter(app);
   const authController = new AuthController(container);
   const uploads = new UploadController(container);
+  const notifications = new NotificationController(container);
   const users = new UserController(container);
   const posts = new PostController(container);
   const jobs = new JobController(container);
@@ -61,6 +63,15 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   router.get("api.uploads.index", "/api/uploads", jwt, uploads.index);
   router.get("api.uploads.show", "/api/uploads/:id", jwt, uploads.show);
   router.delete("api.uploads.destroy", "/api/uploads/:id", jwt, uploads.destroy);
+
+  // Notifikasi (channel database) milik user yang login.
+  router.get("api.notifications.index", "/api/notifications", jwt, notifications.index);
+  router.post(
+    "api.notifications.read",
+    "/api/notifications/:id/read",
+    jwt,
+    notifications.markAsRead,
+  );
 
   // Terlindungi
   const auth = authenticate(container.config);

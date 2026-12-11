@@ -47,6 +47,7 @@ One codebase, two runtimes.
 - [Views (Blade-like)](#views-blade-like)
 - [Queues & jobs](#queues--jobs)
 - [Scheduled tasks](#scheduled-tasks)
+- [Mail and notifications](#mail-and-notifications)
 - [Testing](#testing)
 - [Deploying to Cloudflare](#deploying-to-cloudflare)
 - [Configuration](#configuration)
@@ -417,6 +418,8 @@ app/
     cookies.ts · redirect.ts    # cookie and redirect helpers
     Controllers/                # Home, User, Post, Job, Health + base Controller
     Middleware/                 # auth, logger, requestId, error & 404 handler
+  Mail/                         # Mail facade with log, Resend, memory drivers
+  Notifications/                # Notification base, Notifier, mail + database channels
   Models/
     BaseModel.ts                # lightweight ActiveRecord
     User.ts, Post.ts            # example models
@@ -478,6 +481,8 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `redirect()->route('users.index')` | `redirectRoute(c, "users.index")` |
 | `back()->with('status', '...')` | `redirectWith(c, "/", { status: "..." })` |
 | `User::factory()->create()` | `await users().createOne()` |
+| `Mail::to($user)->send(new Welcome())` | `Mail.send(...)` or `notifier.send(user, notification)` |
+| `$user->notify(new Welcome())` | `notifier.send(user, new WelcomeNotification())` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -579,8 +584,8 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Failed jobs table | no | backlog item 9 |
 | Job chaining, batching, delays | no | |
 | Scheduler and cron triggers | yes | task registry plus `scheduled()` |
-| Mail (`Mail::send`, drivers) | no | the welcome email job only logs |
-| Notifications | no | |
+| Mail (`Mail::send`, drivers) | yes | `app/Mail`, log, Resend, and memory drivers |
+| Notifications | yes | `app/Notifications`, mail and database channels |
 | Events and listeners | no | |
 | Broadcasting and websockets | no | |
 | HTTP client | partial | native `fetch`, no retry or timeout wrapper |
@@ -1319,6 +1324,55 @@ crons = ["0 * * * *", "*/15 * * * *"]
   `bun run schedule --cron="0 * * * *"`. `wrangler dev` does not fire cron triggers, so use this locally.
 - Add your own task by registering it in `app/Scheduler/tasks.ts`; the only contract is `{ name, cron, run() }`.
 
+## Mail and notifications
+
+`Mail` hides the transport behind a driver, and templates are plain Eta:
+
+```ts
+import { Mail } from "../app/Mail/Mail";
+
+await Mail.send({ to: "budi@example.com", subject: "Halo", text: "Isi" });
+
+await Mail.sendTemplate("emails/welcome.eta", {
+  to: "budi@example.com",
+  subject: "Selamat datang",
+  data: { name: "Budi", email: "budi@example.com" },
+});
+```
+
+| Driver | Runtime | Notes |
+| --- | --- | --- |
+| `log` (default) | both | prints the message, sends nothing; safe for development |
+| `resend` | both | HTTP API over fetch, enabled by `MAIL_DRIVER=resend` plus `RESEND_API_KEY` |
+| `memory` | tests | keeps the messages so assertions can inspect them |
+
+`MAIL_FROM` sets the sender. `sendTemplate` renders `resources/views/emails/*.eta`, and memory
+limits on Workers mean templates are precompiled like every other view.
+
+Notifications pick their own channels and reuse the same mailer:
+
+```ts
+import { WelcomeNotification } from "../app/Notifications/WelcomeNotification";
+import { notifier } from "../app/Notifications/Notifier";
+
+await notifier.send(user, new WelcomeNotification());
+```
+
+```ts
+export class WelcomeNotification extends Notification {
+  via() { return ["mail", "database"] as const; }
+  toMail(notifiable: Notifiable): MailMessage { /* ... */ }
+  toDatabase(): Record<string, unknown> { return { message: "Selamat datang" }; }
+}
+```
+
+- `mail` sends through `Mail`, `database` writes a row to the `notifications` table.
+- `GET /api/notifications` returns the caller's notifications (`?unread=1` filters), and
+  `POST /api/notifications/:id/read` marks one as read. Rows belong to the user, so another
+  account gets a 404.
+- The seeded queue job `send-welcome-email` now renders `emails/welcome.eta` and sends it
+  through `Mail` instead of logging.
+
 ## Testing
 
 Tests use in-memory SQLite, an in-memory queue, and memory storage, with no server needed
@@ -1396,6 +1450,7 @@ bunx wrangler r2 bucket create horrra-uploads
 # 5. production secrets (never ship the defaults from wrangler.toml)
 bunx wrangler secret put APP_API_TOKEN
 bunx wrangler secret put APP_JWT_SECRET   # production refuses to boot without a real value
+bunx wrangler secret put RESEND_API_KEY   # only when MAIL_DRIVER=resend
 
 # 6. deploy
 bun run deploy
@@ -1438,6 +1493,9 @@ Notes:
 | `UPLOAD_ALLOWED` | `image,pdf` | Accepted upload kinds |
 | `CACHE_PREFIX` | `horrra:cache:` | Key prefix for Redis, KV, and Upstash |
 | `CACHE_REDIS_URL` | unset | Enables the Redis cache driver on Bun |
+| `MAIL_DRIVER` | `log` | `log` or `resend` |
+| `MAIL_FROM` | `no-reply@horrra.local` | Sender address |
+| `RESEND_API_KEY` | unset | Required when `MAIL_DRIVER=resend` |
 | `RATE_LIMIT_MAX` | `60` | Requests allowed per window |
 | `RATE_LIMIT_WINDOW` | `60` | Window length in seconds |
 
@@ -1477,7 +1535,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
 - [x] 6. CSRF tokens plus cookie and redirect helpers
 - [x] 7. Model factories for tests
-- [ ] 8. Mail and notification drivers with templates
+- [x] 8. Mail and notification drivers with templates
 - [ ] 9. Failed jobs, retry, and backoff
 - [ ] 10. Encryption (`Crypt`), localization, log channels
 

@@ -32,6 +32,9 @@ export interface AppConfig {
   rateLimitMax: number;
   rateLimitWindow: number;
   cachePrefix: string;
+  mailDriver: "log" | "resend";
+  mailFrom: string;
+  resendApiKey: string;
 }
 
 /** Dipakai untuk mendeteksi secret default yang tidak aman di production. */
@@ -112,5 +115,8 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     rateLimitMax: asInt(get("RATE_LIMIT_MAX"), 60),
     rateLimitWindow: asInt(get("RATE_LIMIT_WINDOW"), 60),
     cachePrefix: get("CACHE_PREFIX", "horrra:cache:"),
+    mailDriver: get("MAIL_DRIVER", "log") === "resend" ? "resend" : "log",
+    mailFrom: get("MAIL_FROM", "no-reply@horrra.local"),
+    resendApiKey: get("RESEND_API_KEY", ""),
   };
 }
