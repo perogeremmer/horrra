@@ -1,6 +1,6 @@
 {
   "name": "horrra",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "A Laravel-flavored Hono starter for Bun and Cloudflare Workers: routing, middleware, models, migrations, queues, and Eta templates.",
   "license": "MIT",
   "author": "perogeremmer",
@@ -86,12 +86,13 @@
     "routes",
     "scripts",
     "src",
-    "tests",
     ".env.example",
     "wrangler.toml",
     "tsconfig.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "tests/example.test.ts",
+    "tests/helpers.ts"
   ],
   "publishConfig": {
     "access": "public"

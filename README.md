@@ -1305,8 +1305,13 @@ failures, and the log mail driver all report through this facade.
 ## Testing
 
 Tests use in-memory SQLite, an in-memory queue, and memory storage, with no server needed
-(through `app.request()`). They are fast and never touch the filesystem; session tests also
-cover the database, file, and cache drivers explicitly.
+(through `app.request()`). They are fast and never touch the filesystem.
+
+A fresh project ships the same starting point Laravel gives you: `tests/example.test.ts`
+(one unit check plus two feature checks) and `tests/helpers.ts` (the equivalent of
+`TestCase`, which boots the app for you). Delete the example once your own tests exist.
+The framework suite in this repository covers everything the starter ships; it is not copied
+into new apps, so `bun test` in your project only runs your tests.
 
 Factories keep tests short. Each helper returns a fresh instance, so `state()` and `count()`
 never leak between tests:
@@ -1349,8 +1354,8 @@ test("creates a user", async () => {
 ```
 
 ```bash
-bun test               # everything (347 tests)
-bun test tests/http    # HTTP e2e only
+bun test                      # your tests (an example or two in a new project)
+bun test tests/http           # a folder (works in this repository)
 bun run test:watch
 ```
 
