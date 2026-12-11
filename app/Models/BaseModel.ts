@@ -1,14 +1,8 @@
 import { Database } from "../Database/Database";
 import type { Row } from "../Database/types";
+import { assertIdentifier, BelongsTo, HasMany, type RelationOptions } from "./relations";
 
-const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/;
-
-function assertIdentifier(value: string): string {
-  if (!IDENTIFIER.test(value)) {
-    throw new Error(`Identifier tidak valid: "${value}"`);
-  }
-  return value;
-}
+export { assertIdentifier } from "./relations";
 
 export interface Paginated<T> {
   data: T[];
@@ -39,6 +33,30 @@ export abstract class BaseModel {
 
   protected primaryKeyName(): string {
     return assertIdentifier(this.primaryKey);
+  }
+
+  /**
+   * Relasi satu ke banyak tanpa join manual.
+   *
+   *   posts(userId) { return this.hasMany<PostRow>("posts", "user_id", userId); }
+   *   await User.posts(user.id).get();
+   */
+  protected hasMany<T extends Row = Row>(
+    table: string,
+    foreignKey: string,
+    value: number | string,
+    options: RelationOptions = {},
+  ): HasMany<T> {
+    return new HasMany<T>(table, foreignKey, value, options);
+  }
+
+  /** Relasi banyak ke satu. */
+  protected belongsTo<T extends Row = Row>(
+    table: string,
+    ownerKey: string,
+    value: number | string,
+  ): BelongsTo<T> {
+    return new BelongsTo<T>(table, ownerKey, value);
   }
 
   protected fill(data: Record<string, unknown>, isUpdate = false): Record<string, unknown> {

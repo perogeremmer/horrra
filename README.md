@@ -464,6 +464,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
 | `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
 | `route('users.show', ['id' => 1])` | `route("api.users.show", { id: 1 })` |
+| `$user->posts` | `User.posts(user.id).get()` |
 | `Gate::define('admin', fn)` | `gate.define("admin", fn)` |
 | `$request->validated()` | `await formRequest(schema).validate(c)` |
 | `$this->authorize('update', $post)` | `await this.authorize(c, "upload.delete", row)` |
@@ -527,7 +528,7 @@ Legend: **yes** means usable and comparable, **partial** means present but minim
 | Model factories | no | backlog item 7 |
 | Query builder chaining (`DB::table()->where()`) | no | raw SQL plus model helpers |
 | ActiveRecord CRUD | yes | |
-| Relationships (`hasMany`, `belongsTo`) | no | backlog item 4 |
+| Relationships (`hasMany`, `belongsTo`) | yes | `app/Models/relations.ts` |
 | Soft deletes | no | |
 | Transactions | yes | portable batch for D1 |
 | Pagination | partial | `paginate()` with manual meta, no links |
@@ -1360,7 +1361,7 @@ Ordered by impact on real projects. Each line is a separate pull request.
 - [x] 1. Authorization: gates and policies, `authorize()` in controllers
 - [x] 2. Named routes, `route()` helper, `route:list`
 - [x] 3. Validation layer: form requests with one error shape
-- [ ] 4. Model relationships (`hasMany`, `belongsTo`)
+- [x] 4. Model relationships (`hasMany`, `belongsTo`)
 - [ ] 5. Cache facade (`get`, `put`, `remember`) on the existing `CacheStore`
 - [ ] 6. CSRF tokens plus cookie and redirect helpers
 - [ ] 7. Model factories for tests

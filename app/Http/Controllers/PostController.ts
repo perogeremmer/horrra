@@ -30,7 +30,8 @@ export class PostController extends Controller {
     const id = this.numericParam(c, "id");
     const post = await Post.find<PostRow>(id);
     if (!post) throw HttpError.notFound(`Post dengan id ${id} tidak ditemukan`);
-    const author = await Post.author(id);
+
+    const author = await Post.author(post).get();
     return c.json({ data: { ...post, author } });
   };
 

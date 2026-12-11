@@ -1,5 +1,7 @@
 import { BaseModel } from "./BaseModel";
 import type { Row } from "../Database/types";
+import { keyOf } from "./relations";
+import type { PostRow } from "./Post";
 
 export interface UserRow extends Row {
   id: number;
@@ -21,6 +23,16 @@ export class UserModel extends BaseModel {
 
   async exists(email: string): Promise<boolean> {
     return (await this.findByEmail(email)) !== null;
+  }
+
+  /** Relasi hasMany: `await User.posts(user.id).get()`. */
+  posts(user: UserRow | number | string) {
+    return this.hasMany<PostRow>("posts", "user_id", keyOf(user), { orderBy: "id" });
+  }
+
+  /** Relasi hasMany ke tabel uploads. */
+  uploads(user: UserRow | number | string) {
+    return this.hasMany("uploads", "user_id", keyOf(user), { orderBy: "id", direction: "DESC" });
   }
 
   /** Contoh join raw query (posts → users). */

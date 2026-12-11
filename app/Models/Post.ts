@@ -1,6 +1,7 @@
 import { BaseModel } from "./BaseModel";
 import type { Row } from "../Database/types";
-import { Database } from "../Database/Database";
+import { keyOf } from "./relations";
+import type { UserRow } from "./User";
 
 export interface PostRow extends Row {
   id: number;
@@ -16,19 +17,13 @@ export class PostModel extends BaseModel {
   readonly table = "posts";
   readonly fillable = ["user_id", "title", "body", "published"];
 
-  byUser(userId: number) {
+  byUser(userId: number | string) {
     return this.where<PostRow>("user_id", userId);
   }
 
-  /** Relasi sederhana tanpa ORM berat. */
-  author(postId: number) {
-    return Database.first<{ id: number; name: string; email: string }>(
-      `SELECT u.id, u.name, u.email
-       FROM posts p
-       JOIN users u ON u.id = p.user_id
-       WHERE p.id = ? LIMIT 1`,
-      [postId],
-    );
+  /** Relasi belongsTo: `await Post.author(post.user_id).get()`. */
+  author(post: PostRow | number | string) {
+    return this.belongsTo<UserRow>("users", "id", keyOf(post, "user_id"));
   }
 }
 
