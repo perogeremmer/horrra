@@ -8,19 +8,48 @@ beforeAll(async () => {
 });
 
 describe("GET /api/health", () => {
-  test("is public and returns the db + queue status", async () => {
+  test("is public and reports every check", async () => {
     const res = await ctx.app.request("/api/health");
 
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       status: string;
-      database: { driver: string };
-      queue: string;
+      app: string;
+      uptimeSeconds: number;
+      checks: Record<string, { ok: boolean; driver: string; detail?: Record<string, number> }>;
     };
+
     expect(body.status).toBe("ok");
-    expect(body.database.driver).toBe("bun-sqlite");
-    expect(body.queue).toBe("memory");
+    expect(body.app).toBe("Horrra");
+    expect(body.uptimeSeconds).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(body.checks).sort()).toEqual([
+      "database",
+      "mail",
+      "queue",
+      "session",
+      "storage",
+    ]);
+
+    expect(body.checks.database).toMatchObject({ ok: true, driver: "bun-sqlite" });
+    expect(body.checks.database?.detail?.migrationsPending).toBe(0);
+    expect(body.checks.queue).toMatchObject({ ok: true, driver: "memory" });
+    expect(body.checks.mail).toMatchObject({ ok: true, driver: "memory" });
   });
+
+  test("liveness does not touch dependencies", async () => {
+    const res = await ctx.app.request("/api/health/live");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "ok" });
+  });
+
+  test("readiness checks the database", async () => {
+    const res = await ctx.app.request("/api/health/ready");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "ok", database: "bun-sqlite" });
+  });
+
 });
 
 describe("middleware auth", () => {

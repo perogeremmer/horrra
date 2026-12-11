@@ -44,6 +44,8 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   // Public
   router.get("api.index", "/api", (c) => c.json({ name: container.config.name, status: "ok" }));
   router.get("api.health", "/api/health", health.index);
+  router.get("api.health.live", "/api/health/live", health.live);
+  router.get("api.health.ready", "/api/health/ready", health.ready);
 
   // JWT auth (public for register/login), limited per IP.
   const authLimit = rateLimit(container, { scope: "auth" });
