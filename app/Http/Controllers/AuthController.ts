@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
+import { formRequest } from "../FormRequest";
 import { HttpError } from "../../Support/HttpError";
 import { hashPassword, needsRehash, verifyPassword } from "../../Support/hash";
 import { signJwt } from "../../Support/jwt";
@@ -22,6 +23,9 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password wajib diisi").max(200),
 });
 
+const registerRequest = formRequest(registerSchema, "Data registrasi tidak valid");
+const loginRequest = formRequest(loginSchema, "Data login tidak valid");
+
 export interface IssuedToken {
   token: string;
   token_type: "Bearer";
@@ -38,14 +42,7 @@ export interface IssuedToken {
 export class AuthController extends Controller {
   /** POST /api/auth/register */
   register = async (c: AppContext) => {
-    const payload = await c.req.json().catch(() => null);
-    const parsed = registerSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      throw HttpError.unprocessable("Data registrasi tidak valid", parsed.error.flatten());
-    }
-
-    const { name, email, password } = parsed.data;
+    const { name, email, password } = await registerRequest.validate(c);
     if (await User.exists(email)) {
       throw new HttpError(409, `Email ${email} sudah terdaftar`);
     }
@@ -64,23 +61,16 @@ export class AuthController extends Controller {
 
   /** POST /api/auth/login */
   login = async (c: AppContext) => {
-    const payload = await c.req.json().catch(() => null);
-    const parsed = loginSchema.safeParse(payload);
+    const { email, password } = await loginRequest.validate(c);
 
-    if (!parsed.success) {
-      throw HttpError.unprocessable("Data login tidak valid", parsed.error.flatten());
-    }
-
-    const user = await User.findByEmail(parsed.data.email);
-    const valid = user ? await verifyPassword(parsed.data.password, user.password_hash) : false;
+    const user = await User.findByEmail(email);
+    const valid = user ? await verifyPassword(password, user.password_hash) : false;
 
     // Pesan disamakan supaya tidak membocorkan email mana yang terdaftar.
     if (!user || !valid) throw HttpError.unauthorized("Email atau password salah");
 
     if (needsRehash(user.password_hash)) {
-      await User.update<UserRow>(user.id, {
-        password_hash: await hashPassword(parsed.data.password),
-      });
+      await User.update<UserRow>(user.id, { password_hash: await hashPassword(password) });
     }
 
     // Id session baru setelah login (mencegah session fixation).
