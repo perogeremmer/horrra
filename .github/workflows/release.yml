@@ -1,6 +1,6 @@
 name: Release
 
-# Rilis lewat tag: git tag v0.4.0 && git push origin v0.4.0
+# Release through a tag: git tag v0.4.0 && git push origin v0.4.0
 on:
   push:
     tags: ["v*"]
@@ -45,7 +45,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           if [ "v$VERSION" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} tidak cocok dengan versi package.json (v$VERSION)" >&2
+            echo "Tag ${GITHUB_REF_NAME} does not match the package.json version (v$VERSION)" >&2
             exit 1
           fi
 
