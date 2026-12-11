@@ -13,7 +13,8 @@ import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
 import { Database } from "../app/Database/Database";
 import { Migrator } from "../app/Database/Migrator";
 import { migrations } from "../database/migrations";
-import { createScheduler } from "../app/Scheduler/tasks";
+import { createScheduler, defaultTasks } from "../app/Scheduler/tasks";
+import { loadConfig } from "../app/Support/config";
 
 const dbFile = process.env.DB_FILE ?? "storage/database.sqlite";
 if (dbFile !== ":memory:") {
@@ -30,7 +31,9 @@ const args = process.argv.slice(2);
 const cronArg = args.find((arg) => arg.startsWith("--cron="));
 const cron = cronArg ? cronArg.slice("--cron=".length) : "*";
 
-const scheduler = createScheduler();
+const scheduler = createScheduler(defaultTasks(), {
+  lockTtlSeconds: loadConfig().schedulerLockTtlSeconds,
+});
 const planned = scheduler.forCron(cron);
 
 console.log(`DB: ${dbFile} (${db.name})`);

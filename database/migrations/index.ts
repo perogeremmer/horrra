@@ -11,6 +11,7 @@ import { migration as migration_0007CreateRateLimits_5 } from "./0007_create_rat
 import { migration as migration_0008CreateNotifications_6 } from "./0008_create_notifications";
 import { migration as migration_0009CreateFailedJobs_7 } from "./0009_create_failed_jobs";
 import { migration as migration_0010CreateRefreshTokens_8 } from "./0010_create_refresh_tokens";
+import { migration as migration_0011CreateSchedulerLocks_9 } from "./0011_create_scheduler_locks";
 
 export const migrations: Migration[] = [
   migration_0001CreateUsers_0,
@@ -22,4 +23,5 @@ export const migrations: Migration[] = [
   migration_0008CreateNotifications_6,
   migration_0009CreateFailedJobs_7,
   migration_0010CreateRefreshTokens_8,
+  migration_0011CreateSchedulerLocks_9,
 ];

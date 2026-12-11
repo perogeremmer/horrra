@@ -55,6 +55,7 @@ export interface AppConfig {
   cors: CorsConfig;
   securityHeaders: boolean;
   maxBodyBytes: number;
+  schedulerLockTtlSeconds: number;
 }
 
 /** Used to detect insecure default secrets in production. */
@@ -187,5 +188,6 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     },
     securityHeaders: asBool(get("SECURITY_HEADERS"), true),
     maxBodyBytes: asInt(get("MAX_BODY_BYTES"), 1024 * 1024),
+    schedulerLockTtlSeconds: asInt(get("SCHEDULER_LOCK_TTL"), 300),
   };
 }
