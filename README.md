@@ -40,6 +40,7 @@ One codebase, two runtimes.
 - [Seeders](#seeders)
 - [Views (Blade-like)](#views-blade-like)
 - [Queues & jobs](#queues--jobs)
+- [Scheduled tasks](#scheduled-tasks)
 - [Testing](#testing)
 - [Deploying to Cloudflare](#deploying-to-cloudflare)
 - [Configuration](#configuration)
@@ -217,6 +218,7 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run db:fresh` | Alias of `migrate:refresh` |
 | `bun run seed` | Run `DatabaseSeeder` |
 | `bun run seed --class=UserSeeder` | Run a specific seeder |
+| `bun run schedule` | Run every scheduled task once (`--cron="0 * * * *"` for one) |
 | `bun test` | Run all tests |
 | `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
@@ -384,6 +386,7 @@ app/
     Jobs/index.ts               # job registry
     drivers/                    # MemoryQueueDriver, CloudflareQueueDriver
   RateLimit/                    # RateLimiter + stores (database, memory)
+  Scheduler/                    # Scheduled tasks + cron registry
   Session/                      # Session + stores (database, memory, file, cache)
   Storage/                      # StorageDriver (local, R2, memory) + Uploader
   Support/                      # config, HttpError, jwt, hashing, encoding, fileType
@@ -395,7 +398,7 @@ database/seeders/index.ts       # auto-generated registry (do not edit)
 resources/views/                # layouts, partials, home, users, errors
 routes/web.ts · routes/api.ts
 bin/horrra.ts                   # CLI: horrra run, horrra migrate, ...
-scripts/                        # build-views, build-migrations, build-seeders, make, new, migrate, seed
+scripts/                        # build-*, make, new, migrate, seed, schedule
 src/server.ts                   # Bun entry point
 src/worker.ts                   # Cloudflare Workers entry point
 tests/                          # HTTP e2e, models, migrations, queue, views
@@ -426,6 +429,7 @@ tests/                          # HTTP e2e, models, migrations, queue, views
 | `session()->put(...)` | `c.get("session").set(...)` |
 | `Storage::put(...)` | `storage.put(...)` via `StorageDriver` |
 | `RateLimiter::for(...)` | `rateLimit(container, { scope, max })` |
+| `$schedule->command(...)` | `Scheduler.register({ name, cron, run })` |
 | `php artisan serve` | `horrra serve` |
 | `php artisan test` | `horrra test` |
 
@@ -938,6 +942,33 @@ curl -X POST localhost:3000/api/jobs/welcome-email \
 curl -H "Authorization: Bearer dev-secret-token" localhost:3000/api/jobs
 ```
 
+## Scheduled tasks
+
+Cron runs on Cloudflare Triggers, and the same registry can be executed from the CLI.
+
+```ts
+// app/Scheduler/tasks.ts
+export function defaultTasks(): ScheduledTask[] {
+  return [
+    { name: "sessions.prune", cron: "0 * * * *", run: async () => { /* ... */ } },
+    { name: "rate_limits.prune", cron: "*/15 * * * *", run: async () => { /* ... */ } },
+  ];
+}
+```
+
+```toml
+# wrangler.toml: must match the cron strings above
+[triggers]
+crons = ["0 * * * *", "*/15 * * * *"]
+```
+
+- `src/worker.ts` exports `scheduled(controller, env, ctx)`. Cloudflare passes the configured expression in `controller.cron`, and only the tasks registered for that expression run.
+- Horrra does not parse cron itself: the runtime already decided when to fire, so the task list only has to reuse the same strings.
+- Failures are isolated and reported: one failing task does not stop the rest, and the result lists `ok`, `durationMs`, and `error` per task.
+- `bun run schedule` (or `horrra schedule`) runs the registry now, all tasks by default:
+  `bun run schedule --cron="0 * * * *"`. `wrangler dev` does not fire cron triggers, so use this locally.
+- Add your own task by registering it in `app/Scheduler/tasks.ts`; the only contract is `{ name, cron, run() }`.
+
 ## Testing
 
 Tests use in-memory SQLite, an in-memory queue, and memory storage, with no server needed
@@ -1005,7 +1036,9 @@ Notes:
 - `APP_AUTO_MIGRATE=1` applies migrations when the first isolate boots. It is safe to
   repeat (duplicate migration inserts are ignored). For stricter production setups, set
   `APP_AUTO_MIGRATE=0` and run migrations once from CI or a deploy step.
-- `bun run preview` (`wrangler dev --local`) simulates D1, Queues, and R2 locally.
+- `bun run preview` (`wrangler dev --local`) simulates D1, Queues, and R2 locally, but it does
+  not fire cron triggers; use `bun run schedule` to exercise them.
+- Cron triggers deploy with the worker (`[triggers] crons` in `wrangler.toml`).
 - Sessions use D1 by default. Add a KV binding named `SESSIONS` and set
   `SESSION_DRIVER=cache` to keep session reads off D1.
 - Self-hosting on a VPS? Use `bun run start`.
@@ -1059,7 +1092,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 - [x] File uploads (image + PDF) with local and R2 drivers
 - [x] Rate limiting (fixed window, database and memory stores)
 - [x] Portable `Database.transaction()` (D1 `batch`)
-- [ ] Cron Trigger (`scheduled()`) for scheduled jobs
+- [x] Cron Trigger (`scheduled()`) for scheduled jobs
 
 ## Contributing
 

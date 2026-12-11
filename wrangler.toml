@@ -8,6 +8,11 @@ workers_dev = true
 [observability]
 enabled = true
 
+# Cron Trigger: Cloudflare memanggil handler `scheduled()` sesuai ekspresi ini.
+# Ekspresi harus sama dengan `cron` di app/Scheduler/tasks.ts.
+[triggers]
+crons = ["0 * * * *", "*/15 * * * *"]
+
 [vars]
 APP_NAME = "Horrra"
 APP_ENV = "production"
