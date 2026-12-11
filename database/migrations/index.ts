@@ -9,6 +9,7 @@ import { migration as migration_0005CreateSessions_3 } from "./0005_create_sessi
 import { migration as migration_0006CreateUploads_4 } from "./0006_create_uploads";
 import { migration as migration_0007CreateRateLimits_5 } from "./0007_create_rate_limits";
 import { migration as migration_0008CreateNotifications_6 } from "./0008_create_notifications";
+import { migration as migration_0009CreateFailedJobs_7 } from "./0009_create_failed_jobs";
 
 export const migrations: Migration[] = [
   migration_0001CreateUsers_0,
@@ -18,4 +19,5 @@ export const migrations: Migration[] = [
   migration_0006CreateUploads_4,
   migration_0007CreateRateLimits_5,
   migration_0008CreateNotifications_6,
+  migration_0009CreateFailedJobs_7,
 ];

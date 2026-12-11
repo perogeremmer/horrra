@@ -57,7 +57,11 @@
     "typecheck": "tsc --noEmit",
     "cf-typegen": "wrangler types",
     "link": "bun link",
-    "prepublishOnly": "bun run build && bun run typecheck && bun test"
+    "prepublishOnly": "bun run build && bun run typecheck && bun test",
+    "queue:failed": "bun run scripts/queue.ts --failed",
+    "queue:retry": "bun run scripts/queue.ts --retry",
+    "queue:forget": "bun run scripts/queue.ts --forget",
+    "queue:flush": "bun run scripts/queue.ts --flush"
   },
   "dependencies": {
     "eta": "^3.5.0",

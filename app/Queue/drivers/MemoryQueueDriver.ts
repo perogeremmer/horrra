@@ -1,14 +1,34 @@
 import type { QueueDriver } from "../types";
 import { runJob } from "../Jobs";
+import { failedJobs } from "../FailedJobs";
+
+export interface MemoryQueueOptions {
+  /** Total percobaan sebelum job dianggap gagal (default 1). */
+  maxAttempts?: number;
+  /** Jeda dasar antar percobaan, dikali nomor percobaan (default 5 detik). */
+  backoffSeconds?: number;
+  /** Untuk test. */
+  now?: () => number;
+}
 
 /**
  * Queue in-memory untuk Bun dev & unit test.
  * `bun run dev` menjalankan `start()` untuk memproses job secara periodik.
  * Di test, panggil `queue.drain()` agar deterministic.
  */
+interface MemoryItem {
+  name: string;
+  payload: Record<string, unknown>;
+  attempts: number;
+  availableAt: number;
+}
+
 export class MemoryQueueDriver implements QueueDriver {
   readonly name = "memory";
-  private items: { name: string; payload: Record<string, unknown> }[] = [];
+  private items: MemoryItem[] = [];
+  private readonly maxAttempts: number;
+  private readonly backoffSeconds: number;
+  private readonly now: () => number;
   private timer: ReturnType<typeof setInterval> | undefined;
   private draining = false;
 
@@ -17,10 +37,18 @@ export class MemoryQueueDriver implements QueueDriver {
   /** Job yang gagal (tidak menghentikan queue). */
   readonly failures: { name: string; error: string }[] = [];
 
+  constructor(options: MemoryQueueOptions = {}) {
+    this.maxAttempts = Math.max(1, options.maxAttempts ?? 1);
+    this.backoffSeconds = Math.max(0, options.backoffSeconds ?? 5);
+    this.now = options.now ?? Date.now;
+  }
+
   async push(job: string, payload: unknown = {}): Promise<void> {
     this.items.push({
       name: job,
       payload: (payload ?? {}) as Record<string, unknown>,
+      attempts: 0,
+      availableAt: this.now(),
     });
   }
 
@@ -32,18 +60,34 @@ export class MemoryQueueDriver implements QueueDriver {
   async drain(): Promise<number> {
     let processed = 0;
 
-    while (this.items.length > 0) {
-      const item = this.items.shift();
+    for (;;) {
+      const index = this.items.findIndex((item) => item.availableAt <= this.now());
+      if (index < 0) break;
+
+      const [item] = this.items.splice(index, 1);
       if (!item) break;
+
+      item.attempts += 1;
 
       try {
         await runJob(item.name, item.payload);
         this.processed.push(item.name);
       } catch (error) {
-        this.failures.push({
-          name: item.name,
-          error: error instanceof Error ? error.message : String(error),
-        });
+        const message = error instanceof Error ? error.message : String(error);
+
+        if (item.attempts < this.maxAttempts) {
+          // Masih ada jatah percobaan: antre ulang dengan jeda backoff.
+          item.availableAt = this.now() + this.backoffSeconds * 1000 * item.attempts;
+          this.items.push(item);
+        } else {
+          this.failures.push({ name: item.name, error: message });
+          await failedJobs.record({
+            job: item.name,
+            payload: item.payload,
+            error: message,
+            attempts: item.attempts,
+          });
+        }
       }
       processed += 1;
     }
