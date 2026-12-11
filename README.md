@@ -1,129 +1,131 @@
 # Horrra
 
-**Hono starter berkonsep Laravel untuk Bun dan Cloudflare Workers.**
-Routing, middleware, controller, model, migration, queue, dan template Blade-like —
-satu basis kode, jalan di dua runtime.
+**A Laravel-flavored Hono starter for Bun and Cloudflare Workers.**
+Routing, middleware, controllers, models, migrations, queues, and Blade-like templates —
+one codebase, two runtimes.
 
 [![CI](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/perogeremmer/horrra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.1-black?logo=bun&logoColor=white)](https://bun.sh)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#kontribusi)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
-> **Status: 0.x (eksperimental).** API dan struktur masih bisa berubah sebelum 1.0.
-> Horrra saat ini adalah *starter kernel* di atas [Hono](https://hono.dev) — bukan framework
-> terpisah dari nol. Lihat [Roadmap](#roadmap).
+> **Status: 0.x (experimental).** APIs and structure may change before 1.0.
+> Horrra is currently a *starter kernel* on top of [Hono](https://hono.dev) rather than a
+> standalone framework. See the [roadmap](#roadmap).
 
 ---
 
-## Daftar isi
+## Table of contents
 
-- [Kenapa Horrra](#kenapa-horrra)
-- [Kebutuhan](#kebutuhan)
-- [Instalasi](#instalasi)
-- [Menjalankan](#menjalankan)
-- [Perintah](#perintah)
-- [Struktur direktori](#struktur-direktori)
-- [Peta Laravel → Horrra](#peta-laravel--horrra)
+- [Why Horrra](#why-horrra)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Running the app](#running-the-app)
+- [Available commands](#available-commands)
+- [Directory structure](#directory-structure)
+- [Laravel → Horrra mapping](#laravel--horrra-mapping)
 - [Routing](#routing)
 - [Middleware](#middleware)
-- [Controller](#controller)
-- [Model](#model)
-- [Database & migration](#database--migration)
-- [View (Blade-like)](#view-blade-like)
-- [Queue & job](#queue--job)
+- [Controllers](#controllers)
+- [Models](#models)
+- [Database & migrations](#database--migrations)
+- [Views (Blade-like)](#views-blade-like)
+- [Queues & jobs](#queues--jobs)
 - [Testing](#testing)
-- [Deploy ke Cloudflare](#deploy-ke-cloudflare)
-- [Konfigurasi](#konfigurasi)
+- [Deploying to Cloudflare](#deploying-to-cloudflare)
+- [Configuration](#configuration)
 - [Roadmap](#roadmap)
-- [Kontribusi](#kontribusi)
-- [Lisensi](#lisensi)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
-## Kenapa Horrra
+## Why Horrra
 
-- **Familiar.** Folder `app/`, `routes/`, `database/migrations/`, `resources/views/`
-  dan alur *route → middleware → controller → model → view* seperti Laravel.
-- **Satu kode, dua runtime.** Develop pakai `bun:sqlite` + queue in-memory, deploy ke
-  Cloudflare Workers dengan **D1** + **Cloudflare Queues** tanpa mengubah controller/model.
-- **Tanpa ORM berat.** Model ActiveRecord ringan; butuh query rumit? Pakai raw SQL.
-- **Template tanpa build tool aneh.** Eta (mirip Blade) dengan layout & partials,
-  di-precompile agar aman di Workers.
-- **Dependency minimal.** Hono, Eta, Zod. Sisanya Web Platform API.
+- **Familiar layout.** `app/`, `routes/`, `database/migrations/`, and `resources/views/`
+  follow the Laravel flow: *route → middleware → controller → model → view*.
+- **One codebase, two runtimes.** Develop with `bun:sqlite` and an in-memory queue; deploy to
+  Cloudflare Workers with **D1** and **Cloudflare Queues** — controllers and models stay
+  untouched.
+- **No heavyweight ORM.** A small ActiveRecord-style model layer, with raw SQL as a
+  first-class escape hatch.
+- **Templates that just work.** [Eta](https://eta.js.org) (Blade-like) with layouts and
+  partials, precompiled so they run inside Workers.
+- **Few dependencies.** Hono, Eta, and Zod. Everything else is Web Platform API.
 
 ```
 Bun (development)                        Cloudflare Workers (production)
 ─────────────────                        ──────────────────────────────
 src/server.ts                            src/worker.ts
 Bun.serve(app.fetch)                     fetch handler + queue consumer
-BunSqliteDriver  (storage/*.sqlite)      D1Driver (SQLite serverless)
+BunSqliteDriver  (storage/*.sqlite)      D1Driver (serverless SQLite)
 MemoryQueueDriver                        CloudflareQueueDriver
         └──────────────┬─────────────────────────┘
                        ▼
                 app/Kernel.ts
-        middleware → routes → controller → model → database
+        middleware → routes → controllers → models → database
         views: resources/views/**/*.eta (precompiled)
 ```
 
-## Kebutuhan
+## Requirements
 
-| Tool | Versi | Catatan |
+| Tool | Version | Notes |
 | --- | --- | --- |
-| [Bun](https://bun.sh) | ≥ 1.1 | runtime dev, test, dan CLI |
-| Akun Cloudflare | — | hanya untuk deploy (opsional saat development) |
+| [Bun](https://bun.sh) | ≥ 1.1 | dev runtime, tests, and CLI |
+| Cloudflare account | — | deploy only (optional for development) |
 
-`wrangler` sudah ada di `devDependencies`, tidak perlu install global.
+`wrangler` ships in `devDependencies`; no global install needed.
 
-## Instalasi
+## Installation
 
 ```bash
-# 1. clone starter
+# 1. clone the starter
 git clone https://github.com/perogeremmer/horrra.git my-app
 cd my-app
 
-# 2. install dependency
+# 2. install dependencies
 bun install
 
-# 3. siapkan environment (opsional — default sudah jalan)
+# 3. set up environment (optional — sensible defaults are built in)
 cp .env.example .env
 
-# 4. jalankan
+# 4. start the app
 bun run dev
 ```
 
-Buka <http://localhost:3000>.
+Open <http://localhost:3000>.
 
-Saat pertama kali dijalankan, Horrra otomatis membuat file SQLite di
-`storage/database.sqlite` dan menjalankan semua migration (`APP_AUTO_MIGRATE=1`).
+On first boot Horrra creates `storage/database.sqlite` and applies every pending migration
+(`APP_AUTO_MIGRATE=1` by default outside production).
 
-## Menjalankan
+## Running the app
 
 ```bash
-bun run dev      # dev server + watch, http://localhost:3000
-bun run start    # tanpa watch
-bun run seed     # isi data contoh (3 user, 3 post)
+bun run dev      # dev server with watch, http://localhost:3000
+bun run start    # no watch
+bun run seed     # sample data (3 users, 3 posts)
 ```
 
-Endpoint yang bisa langsung dicoba:
+Endpoints you can try immediately:
 
-| Method | Path | Auth | Keterangan |
+| Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/` | – | Home page (Eta) + statistik DB |
-| `GET` | `/users` | – | Tabel user server-rendered |
-| `GET` | `/api/health` | – | Status app, driver DB, jumlah migration |
-| `GET` | `/api/users` | Bearer | List user + pagination |
-| `POST` | `/api/users` | Bearer | Buat user (validasi Zod) + dispatch job |
-| `GET` | `/api/users/:id` | Bearer | Detail user |
-| `DELETE` | `/api/users/:id` | Bearer | Hapus user |
-| `GET` | `/api/users/:id/posts` | Bearer | Post milik user |
-| `GET` | `/api/posts` | Bearer | List post |
-| `POST` | `/api/posts` | Bearer | Buat post |
-| `GET` | `/api/raw/users` | Bearer | Contoh raw query JOIN + agregasi |
-| `GET` | `/api/jobs` | Bearer | Job terdaftar + activity log |
-| `POST` | `/api/jobs/welcome-email` | Bearer | Dispatch job ke queue |
+| `GET` | `/` | – | Home page (Eta) with database stats |
+| `GET` | `/users` | – | Server-rendered users table |
+| `GET` | `/api/health` | – | App status, DB driver, migration count |
+| `GET` | `/api/users` | Bearer | Paginated user list |
+| `POST` | `/api/users` | Bearer | Create user (Zod validation) + dispatch job |
+| `GET` | `/api/users/:id` | Bearer | User detail |
+| `DELETE` | `/api/users/:id` | Bearer | Delete user |
+| `GET` | `/api/users/:id/posts` | Bearer | Posts by user |
+| `GET` | `/api/posts` | Bearer | Post list |
+| `POST` | `/api/posts` | Bearer | Create post |
+| `GET` | `/api/raw/users` | Bearer | Raw SQL example: JOIN + aggregate |
+| `GET` | `/api/jobs` | Bearer | Registered jobs + recent activity |
+| `POST` | `/api/jobs/welcome-email` | Bearer | Dispatch a job onto the queue |
 
-Token default development: `dev-secret-token` (`APP_API_TOKEN`).
+Default development token: `dev-secret-token` (`APP_API_TOKEN`).
 
 ```bash
 curl http://localhost:3000/api/health
@@ -136,60 +138,60 @@ curl -X POST http://localhost:3000/api/users \
   -d '{"name":"Budi","email":"budi@example.com","password":"rahasia123"}'
 ```
 
-## Perintah
+## Available commands
 
-| Perintah | Fungsi |
+| Command | Purpose |
 | --- | --- |
-| `bun run dev` | Dev server + watch |
-| `bun run start` | Server tanpa watch |
+| `bun run dev` | Dev server with watch |
+| `bun run start` | Server without watch |
 | `bun run build:views` | Precompile `resources/views/**/*.eta` |
-| `bun run migrate` | Jalankan migration yang pending |
-| `bun run migrate:status` | Lihat migration applied/pending |
-| `bun run migrate:rollback` | Rollback 1 migration terakhir |
-| `bun run db:fresh` | Rollback semua + migrate ulang |
-| `bun run seed` | Isi data contoh |
-| `bun test` | Semua test |
-| `bun run test:watch` | Test mode watch |
+| `bun run migrate` | Run pending migrations |
+| `bun run migrate:status` | Show applied and pending migrations |
+| `bun run migrate:rollback` | Roll back the last migration |
+| `bun run db:fresh` | Roll everything back, then migrate |
+| `bun run seed` | Insert sample data |
+| `bun test` | Run all tests |
+| `bun run test:watch` | Tests in watch mode |
 | `bun run typecheck` | `tsc --noEmit` |
 | `bun run deploy` | `build:views` + `wrangler deploy` |
-| `bun run preview` | Simulasi Workers + D1 + Queues lokal |
+| `bun run preview` | Local Workers simulation with D1 and Queues |
 
-## Struktur direktori
+## Directory structure
 
 ```
 app/
-  Container.ts                  # container dependency (config, db, queue)
+  Container.ts                  # dependency container (config, db, queue)
   Kernel.ts                     # createApp(): middleware → routes
   Database/
     Database.ts                 # facade: Database.raw / execute / first
     Migrator.ts                 # migrate, status, rollback, fresh
-    types.ts                    # kontrak driver database
-    drivers/BunSqliteDriver.ts  # bun:sqlite (dev, CLI, test)
+    types.ts                    # database driver contract
+    drivers/BunSqliteDriver.ts  # bun:sqlite (dev, CLI, tests)
     drivers/D1Driver.ts         # Cloudflare D1
   Http/
-    context.ts                  # tipe env Hono
+    context.ts                  # Hono env types
     Controllers/                # Home, User, Post, Job, Health + base Controller
     Middleware/                 # auth, logger, requestId, error & 404 handler
   Models/
-    BaseModel.ts                # ActiveRecord ringan
-    User.ts, Post.ts            # contoh model
+    BaseModel.ts                # lightweight ActiveRecord
+    User.ts, Post.ts            # example models
   Queue/
     Queue.ts                    # facade: Queue.dispatch()
-    Consumer.ts                 # handler batch Cloudflare Queues
-    Jobs/index.ts               # registry job
+    Consumer.ts                 # Cloudflare Queues batch handler
+    Jobs/index.ts               # job registry
     drivers/                    # MemoryQueueDriver, CloudflareQueueDriver
-  Support/                      # config, HttpError, hash
-  Views/                        # engine Eta + opsi precompile
+  Support/                      # config, HttpError, hashing
+  Views/                        # Eta engine and precompile options
 database/migrations/            # 0001_create_users, 0002_create_posts, ...
-resources/views/                # layout, partials, home, users, errors
+resources/views/                # layouts, partials, home, users, errors
 routes/web.ts · routes/api.ts
 scripts/                        # build-views, migrate, seed
-src/server.ts                   # entry Bun
-src/worker.ts                   # entry Cloudflare Workers
-tests/                          # HTTP e2e, model, migration, queue, view
+src/server.ts                   # Bun entry point
+src/worker.ts                   # Cloudflare Workers entry point
+tests/                          # HTTP e2e, models, migrations, queue, views
 ```
 
-## Peta Laravel → Horrra
+## Laravel → Horrra mapping
 
 | Laravel | Horrra |
 | --- | --- |
@@ -208,7 +210,7 @@ tests/                          # HTTP e2e, model, migration, queue, view
 
 ## Routing
 
-Route dipisah menjadi web (HTML) dan API (JSON) — sama seperti Laravel.
+Routes are split into web (HTML) and API (JSON), the same way Laravel does it.
 
 ```ts
 // routes/web.ts
@@ -223,29 +225,29 @@ export function registerWebRoutes(app: AppHono, container: AppContainer): void {
 
 ```ts
 // routes/api.ts
-app.get("/api/health", health.index);          // publik
+app.get("/api/health", health.index);                     // public
 
-app.use("/api/users/*", authenticate(container.config)); // dilindungi token
+app.use("/api/users/*", authenticate(container.config));  // token-protected
 app.get("/api/users", users.apiIndex);
 app.post("/api/users", users.store);
 ```
 
-Prefix yang dilindungi didaftarkan di `PROTECTED_PREFIXES` (`routes/api.ts`).
-Route `/api/*` yang tidak dikenal tetap menghasilkan **404 JSON**, bukan 401.
+Protected prefixes live in `PROTECTED_PREFIXES` (`routes/api.ts`).
+Unknown `/api/*` routes still return a **404 JSON** response, not 401.
 
 ## Middleware
 
-Middleware global ada di `app/Http/Middleware/index.ts`:
+Global middleware is registered in `app/Http/Middleware/index.ts`:
 
-| Middleware | Fungsi |
+| Middleware | Purpose |
 | --- | --- |
-| `requestId()` | `x-request-id` atau UUID per request, tersedia via `c.get("requestId")` |
-| `requestLogger()` | Log method, path, status, durasi (dimatikan saat test) |
-| `cors()` | CORS untuk semua route API |
-| `onError` | `HttpError` → JSON/HTML dengan status tepat; stack trace saat debug |
-| `notFound` | 404 HTML untuk web, JSON untuk `/api` |
+| `requestId()` | Uses `x-request-id` or a UUID per request, available via `c.get("requestId")` |
+| `requestLogger()` | Logs method, path, status, and duration (disabled in tests) |
+| `cors()` | CORS for all API routes |
+| `onError` | `HttpError` → JSON/HTML with the right status; stack traces in debug |
+| `notFound` | 404 HTML for web, JSON for `/api` |
 
-Auth token:
+Token authentication:
 
 ```ts
 import { authenticate } from "../app/Http/Middleware/auth";
@@ -257,9 +259,9 @@ app.use("/api/users/*", authenticate(container.config));
 curl -H "Authorization: Bearer dev-secret-token" localhost:3000/api/users
 ```
 
-## Controller
+## Controllers
 
-Controller menerima container (config, db, queue) dan punya helper `render()`.
+Controllers receive the container (config, db, queue) and expose a `render()` helper.
 
 ```ts
 import { Controller } from "./Controller";
@@ -271,23 +273,23 @@ export class UserController extends Controller {
   show = async (c: AppContext) => {
     const id = this.numericParam(c, "id");
     const user = await User.find<UserRow>(id);
-    if (!user) throw HttpError.notFound(`User ${id} tidak ditemukan`);
+    if (!user) throw HttpError.notFound(`User ${id} not found`);
     return c.json({ data: user });
   };
 }
 ```
 
-`HttpError` menjaga response konsisten:
+`HttpError` keeps error responses consistent:
 
 ```ts
-throw HttpError.notFound("Tidak ada");
+throw HttpError.notFound("Not found");
 throw HttpError.unauthorized();
-throw HttpError.unprocessable("Payload tidak valid", parsed.error.flatten());
+throw HttpError.unprocessable("Invalid payload", parsed.error.flatten());
 ```
 
-## Model
+## Models
 
-Model adalah instance dari `BaseModel` (pola ActiveRecord ringan):
+A model is an instance of `BaseModel` (a small ActiveRecord implementation):
 
 ```ts
 import { User, type UserRow } from "../app/Models/User";
@@ -302,36 +304,37 @@ await User.update(user.id, { role: "admin" });
 await User.delete(user.id);
 ```
 
-Membuat model baru:
+Adding a model:
 
 ```ts
 import { BaseModel } from "./BaseModel";
 
 export class CommentModel extends BaseModel {
   readonly table = "comments";
-  readonly fillable = ["post_id", "body"]; // kolom yang boleh diisi massal
+  readonly fillable = ["post_id", "body"]; // columns allowed for mass assignment
 }
 
 export const Comment = new CommentModel();
 ```
 
-Yang sudah ditangani `BaseModel`:
+What `BaseModel` handles:
 
-- `fillable` → mencegah mass assignment (`is_admin` diabaikan, `id` tidak bisa ditimpa).
-- `created_at` / `updated_at` otomatis (ISO string).
-- Validasi nama kolom → aman dari injeksi identifier.
-- `paginate()` mengembalikan `{ data, total, page, perPage, lastPage }`.
+- `fillable` prevents mass assignment (`is_admin` is ignored, `id` cannot be overwritten).
+- `created_at` / `updated_at` are managed automatically (ISO strings).
+- Column names are validated, preventing identifier injection.
+- `paginate()` returns `{ data, total, page, perPage, lastPage }`.
 
-## Database & migration
+## Database & migrations
 
-Aplikasi hanya bergantung pada `DatabaseDriver` (`app/Database/types.ts`):
+The application only depends on the `DatabaseDriver` contract
+(`app/Database/types.ts`):
 
 | Runtime | Driver |
 | --- | --- |
-| Bun dev / CLI / test | `BunSqliteDriver` — `bun:sqlite` |
+| Bun dev / CLI / tests | `BunSqliteDriver` — `bun:sqlite` |
 | Cloudflare Workers | `D1Driver` — Cloudflare D1 (SQLite) |
 
-### Raw query
+### Raw queries
 
 ```ts
 import { Database } from "../app/Database/Database";
@@ -349,16 +352,16 @@ const { lastInsertId, changes } = await Database.execute(
 const user = await Database.first("SELECT * FROM users WHERE email = ?", ["a@b.c"]);
 ```
 
-Lewat model:
+Through a model:
 
 ```ts
 const rows = await User.raw("SELECT COUNT(*) AS total FROM users");
 const users = await User.withPostCounts(); // JOIN users → posts
 ```
 
-### Migration
+### Migrations
 
-Migration berupa modul TypeScript agar portable ke Workers (tanpa filesystem):
+Migrations are TypeScript modules so they stay portable to Workers (no filesystem access):
 
 ```ts
 // database/migrations/0004_create_comments.ts
@@ -378,25 +381,25 @@ export const migration: Migration = {
 };
 ```
 
-Daftarkan di `database/migrations/index.ts`, lalu:
+Register it in `database/migrations/index.ts`, then:
 
 ```bash
-bun run migrate            # apply pending
+bun run migrate            # apply pending migrations
 bun run migrate:status     # applied vs pending
-bun run migrate:rollback   # rollback 1 terakhir (menjalankan `down`)
-bun run db:fresh           # rollback semua + migrate ulang
+bun run migrate:rollback   # roll back the last one (runs `down`)
+bun run db:fresh           # roll everything back, then migrate
 ```
 
-## View (Blade-like)
+## Views (Blade-like)
 
-Template memakai [Eta](https://eta.js.org). Sintaksnya mirip Blade:
+Templates use [Eta](https://eta.js.org) with Blade-like syntax:
 
 ```eta
 <% layout("layouts/app.eta", { title: "Users" }) %>
 
 <h1>Users</h1>
 <% if (it.users.length === 0) { %>
-  <p>Belum ada user.</p>
+  <p>No users yet.</p>
 <% } else { %>
   <ul>
     <% it.users.forEach((user) => { %>
@@ -406,30 +409,30 @@ Template memakai [Eta](https://eta.js.org). Sintaksnya mirip Blade:
 <% } %>
 ```
 
-| Eta | Blade | Keterangan |
+| Eta | Blade | Notes |
 | --- | --- | --- |
-| `<%= nilai %>` | `{{ $nilai }}` | escape HTML (anti XSS) |
-| `<%~ nilai %>` | `{!! $nilai !!}` | raw output |
-| `<% kode %>` | `@php ... @endphp` | eksekusi JS |
+| `<%= value %>` | `{{ $value }}` | HTML-escaped (XSS-safe) |
+| `<%~ value %>` | `{!! $value !!}` | raw output |
+| `<% code %>` | `@php ... @endphp` | execute JavaScript |
 | `layout("layouts/app.eta")` | `@extends` | layout |
 | `include("partials/nav.eta", it)` | `@include` | partial |
 
-Render dari controller:
+Render from a controller:
 
 ```ts
 return c.html(this.render("users/index.eta", { title: "Users", users }));
 ```
 
-> **Kenapa precompile?** Eta default meng-compile template saat runtime dengan
-> `new Function()`, dan Cloudflare Workers melarang dynamic code generation
+> **Why precompile?** By default Eta compiles templates at runtime with
+> `new Function()`, and Cloudflare Workers forbids dynamic code generation
 > (`EvalError: Code generation from strings disallowed`). `bun run build:views`
-> mengubah semua `.eta` menjadi fungsi JS murni di
-> `resources/views/generated/templates.ts` (di-commit agar IDE/`tsc` langsung jalan).
-> Jalankan ulang perintah itu setiap kali menambah/mengubah view.
+> turns every `.eta` file into a plain JavaScript function in
+> `resources/views/generated/templates.ts` (committed so IDEs and `tsc` work out of
+> the box). Re-run it whenever you add or change a view.
 
-## Queue & job
+## Queues & jobs
 
-Dispatch job dari mana saja:
+Dispatch jobs from anywhere:
 
 ```ts
 import { Queue } from "../app/Queue/Queue";
@@ -437,25 +440,25 @@ import { Queue } from "../app/Queue/Queue";
 await Queue.dispatch("send-welcome-email", { email, name, userId });
 ```
 
-Menambah job — satu entry di `app/Queue/Jobs/index.ts`:
+Add a job with a single entry in `app/Queue/Jobs/index.ts`:
 
 ```ts
 export const jobs: Record<string, JobHandler> = {
-  "nama-job": async (payload) => {
-    // pekerjaan asynchronous di sini
+  "my-job": async (payload) => {
+    // asynchronous work goes here
   },
 };
 ```
 
-Driver:
+Drivers:
 
-| Runtime | Driver | Perilaku |
+| Runtime | Driver | Behavior |
 | --- | --- | --- |
-| Bun dev / test | `MemoryQueueDriver` | diproses tiap 100ms; `drain()` untuk test |
+| Bun dev / tests | `MemoryQueueDriver` | processed every 100ms; `drain()` for deterministic tests |
 | Cloudflare | `CloudflareQueueDriver` | producer `send()`, consumer `queue()` |
 
-Consumer (`app/Queue/Consumer.ts`) otomatis `ack()` jika job sukses dan `retry()`
-jika melempar error.
+The consumer (`app/Queue/Consumer.ts`) calls `ack()` on success and `retry()` when a
+job throws.
 
 ```bash
 curl -X POST localhost:3000/api/jobs/welcome-email \
@@ -468,8 +471,8 @@ curl -H "Authorization: Bearer dev-secret-token" localhost:3000/api/jobs
 
 ## Testing
 
-Test memakai SQLite in-memory + queue in-memory, tanpa menyalakan server
-(via `app.request()`). Cepat dan tidak menyentuh file.
+Tests use in-memory SQLite and an in-memory queue, with no server needed
+(through `app.request()`). They are fast and never touch the filesystem.
 
 ```ts
 import { beforeAll, expect, test } from "bun:test";
@@ -480,99 +483,99 @@ beforeAll(async () => {
   ctx = await createTestContext();
 });
 
-test("membuat user", async () => {
+test("creates a user", async () => {
   const res = await ctx.app.request("/api/users", {
     method: "POST",
     ...jsonRequest({ name: "Budi", email: "budi@example.com" }, ctx.authHeaders),
   });
 
   expect(res.status).toBe(201);
-  expect(ctx.queue.size).toBe(1); // job welcome email masuk antrean
+  expect(ctx.queue.size).toBe(1); // welcome email job was queued
 });
 ```
 
 ```bash
-bun test               # semua (44 test)
-bun test tests/http    # hanya HTTP e2e
+bun test               # everything (44 tests)
+bun test tests/http    # HTTP e2e only
 bun run test:watch
 ```
 
-Cakupan saat ini: route web/HTML, 404 HTML & JSON, auth 401, validasi 422,
-CRUD user, post + relasi author, raw query JOIN, model (CRUD/paginate/fillable),
-migrator (idempotent/status/rollback/fresh), queue (dispatch/drain/failure/
-ack-retry), dan view engine.
+Current coverage: web/HTML routes, 404 HTML and JSON, 401 auth, 422 validation,
+user CRUD, posts with author relation, raw JOIN queries, models
+(CRUD/pagination/fillable), migrator (idempotency/status/rollback/fresh), queue
+(dispatch/drain/failure/ack-retry), and the view engine.
 
-## Deploy ke Cloudflare
+## Deploying to Cloudflare
 
 ```bash
-# 1. login
+# 1. log in
 bunx wrangler login
 
-# 2. buat database D1, lalu salin database_id ke wrangler.toml
+# 2. create the D1 database, then copy database_id into wrangler.toml
 bunx wrangler d1 create horrra
 
-# 3. buat queue
+# 3. create the queue
 bunx wrangler queues create horrra-default
 
-# 4. secret production (jangan pakai nilai default di wrangler.toml)
+# 4. production secret (never ship the default from wrangler.toml)
 bunx wrangler secret put APP_API_TOKEN
 
 # 5. deploy
 bun run deploy
 ```
 
-Catatan:
+Notes:
 
-- `APP_AUTO_MIGRATE=1` menjalankan migrasi saat isolate pertama boot. Aman diulang
-  (insert migration duplikat diabaikan). Untuk produksi serius, set
-  `APP_AUTO_MIGRATE=0` dan jalankan migrasi sekali lewat CI/deploy step.
-- `bun run preview` (`wrangler dev --local`) menyimulasikan D1 dan Queues secara lokal.
-- Self-hosted di VPS? `bun run start`.
+- `APP_AUTO_MIGRATE=1` applies migrations when the first isolate boots. It is safe to
+  repeat (duplicate migration inserts are ignored). For stricter production setups, set
+  `APP_AUTO_MIGRATE=0` and run migrations once from CI or a deploy step.
+- `bun run preview` (`wrangler dev --local`) simulates D1 and Queues locally.
+- Self-hosting on a VPS? Use `bun run start`.
 
-## Konfigurasi
+## Configuration
 
-| Variable | Default | Keterangan |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `APP_NAME` | `Horrra` | Nama aplikasi di template |
+| `APP_NAME` | `Horrra` | App name used in templates |
 | `APP_ENV` | `development` | `development` / `production` / `test` |
-| `APP_DEBUG` | `true` di dev | Kirim stack trace error ke response |
-| `APP_API_TOKEN` | `dev-secret-token` | Token middleware auth (`Bearer`) |
-| `APP_AUTO_MIGRATE` | `true` di non-prod | Migrasi otomatis saat boot |
-| `APP_QUEUE_NAME` | `horrra-default` | Nama queue (informatif) |
-| `PORT` | `3000` | Port Bun server |
-| `DB_FILE` | `storage/database.sqlite` | Lokasi SQLite lokal |
+| `APP_DEBUG` | `true` in dev | Include stack traces in error responses |
+| `APP_API_TOKEN` | `dev-secret-token` | Bearer token for the auth middleware |
+| `APP_AUTO_MIGRATE` | `true` outside prod | Apply migrations automatically on boot |
+| `APP_QUEUE_NAME` | `horrra-default` | Queue name (informational) |
+| `PORT` | `3000` | Bun server port |
+| `DB_FILE` | `storage/database.sqlite` | Local SQLite file |
 
-Bun otomatis membaca `.env`. Di Workers gunakan `[vars]` (`wrangler.toml`) atau
-`wrangler secret` untuk nilai sensitif.
+Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
+`wrangler secret` for sensitive values.
 
 ## Roadmap
 
-- [x] Routing web/API, middleware, auth token
-- [x] Model ActiveRecord + raw query
-- [x] Migration (migrate/status/rollback/fresh) untuk SQLite & D1
-- [x] Queue (in-memory & Cloudflare Queues)
-- [x] Template Eta dengan layout & partials
-- [x] Test HTTP/model/migration/queue/view
-- [ ] CLI `horrra` (`horrra new`, `horrra make:model`, `horrra make:controller`)
-- [ ] Publish paket inti ke npm
-- [ ] Session/JWT auth, rate limiting
-- [ ] `Database.transaction()` portable (D1 `batch`)
-- [ ] Cron Trigger (`scheduled()`) untuk job terjadwal
+- [x] Web/API routing, middleware, token auth
+- [x] ActiveRecord-style models + raw queries
+- [x] Migrations (migrate/status/rollback/fresh) for SQLite and D1
+- [x] Queues (in-memory and Cloudflare Queues)
+- [x] Eta templates with layouts and partials
+- [x] HTTP/model/migration/queue/view tests
+- [ ] `horrra` CLI (`horrra new`, `horrra make:model`, `horrra make:controller`)
+- [ ] Publish the core package to npm
+- [ ] Session/JWT auth and rate limiting
+- [ ] Portable `Database.transaction()` (D1 `batch`)
+- [ ] Cron Trigger (`scheduled()`) for scheduled jobs
 
-## Kontribusi
+## Contributing
 
-Pull request dan issue terbuka untuk siapa saja.
+Pull requests and issues are welcome from anyone.
 
-1. Fork lalu buat branch: `git checkout -b feat/nama-fitur`
-2. Pastikan `bun run typecheck` dan `bun test` hijau.
-3. Commit dengan pesan yang jelas, buka PR ke `main`.
+1. Fork the repo and create a branch: `git checkout -b feat/my-feature`
+2. Make sure `bun run typecheck` and `bun test` pass.
+3. Commit with a clear message and open a PR against `main`.
 
-Untuk perubahan besar, buka issue dulu agar arahnya bisa didiskusikan.
+For larger changes, please open an issue first so the direction can be discussed.
 
-## Lisensi
+## License
 
-Horrra dirilis di bawah [MIT License](LICENSE).
+Horrra is released under the [MIT License](LICENSE).
 
-Dibangun di atas [Hono](https://hono.dev), [Eta](https://eta.js.org), dan
-[Cloudflare Workers](https://workers.cloudflare.com). Terinspirasi oleh
-[Laravel](https://laravel.com) — tanpa afiliasi dengan Laravel atau Hono.
+Built on top of [Hono](https://hono.dev), [Eta](https://eta.js.org), and
+[Cloudflare Workers](https://workers.cloudflare.com). Inspired by
+[Laravel](https://laravel.com) — not affiliated with Laravel or Hono.
