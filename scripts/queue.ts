@@ -13,9 +13,9 @@ import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
 import { Database } from "@horrra/core/Database/Database";
 import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../database/migrations";
-import { failedJobs } from "../app/Queue/FailedJobs";
-import { createMailDriver } from "../app/Mail/factory";
-import { Mail } from "../app/Mail/Mail";
+import { failedJobs } from "@horrra/core/Queue/FailedJobs";
+import { createMailDriver } from "@horrra/core/Mail/factory";
+import { Mail } from "@horrra/core/Mail/Mail";
 import { loadConfig } from "@horrra/core/Support/config";
 
 const dbFile = process.env.DB_FILE ?? "storage/database.sqlite";

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { createTestContext, type TestContext } from "../helpers";
-import { failedJobs } from "../../app/Queue/FailedJobs";
-import { MemoryQueueDriver } from "../../app/Queue/drivers/MemoryQueueDriver";
-import { consumeQueueBatch } from "../../app/Queue/Consumer";
-import type { MessageBatchLike } from "../../app/Queue/types";
+import { failedJobs } from "@horrra/core/Queue/FailedJobs";
+import { MemoryQueueDriver } from "@horrra/core/Queue/drivers/MemoryQueueDriver";
+import { consumeQueueBatch } from "@horrra/core/Queue/Consumer";
+import type { MessageBatchLike } from "@horrra/core/Queue/types";
 
 const ROOT = join(import.meta.dir, "..", "..");
 

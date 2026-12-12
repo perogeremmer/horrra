@@ -2,8 +2,8 @@ import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest } from "../FormRequest";
 import { Database } from "@horrra/core/Database/Database";
-import { Queue } from "../../Queue/Queue";
-import { jobNames } from "../../Queue/Jobs";
+import { Queue } from "@horrra/core/Queue/Queue";
+import { jobNames } from "@horrra/core/Queue/Jobs";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import type { AppContext } from "../context";
 

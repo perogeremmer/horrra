@@ -3,7 +3,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { AppContainer } from "../../Container";
 import type { AppHono } from "../context";
 import { HttpError } from "@horrra/core/Support/HttpError";
-import { view } from "../../Views/view";
+import { view } from "@horrra/core/Views/view";
 import { requestId } from "./requestId";
 import { session } from "./session";
 import { restoreRememberedLogin } from "./rememberMe";

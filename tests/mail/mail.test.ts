@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { Mail } from "../../app/Mail/Mail";
-import { LogMailDriver } from "../../app/Mail/drivers/LogMailDriver";
-import { MemoryMailDriver } from "../../app/Mail/drivers/MemoryMailDriver";
-import { ResendMailDriver } from "../../app/Mail/drivers/ResendMailDriver";
-import { notifier } from "../../app/Notifications/Notifier";
+import { Mail } from "@horrra/core/Mail/Mail";
+import { LogMailDriver } from "@horrra/core/Mail/drivers/LogMailDriver";
+import { MemoryMailDriver } from "@horrra/core/Mail/drivers/MemoryMailDriver";
+import { ResendMailDriver } from "@horrra/core/Mail/drivers/ResendMailDriver";
+import { notifier } from "@horrra/core/Notifications/Notifier";
 import { WelcomeNotification } from "../../app/Notifications/WelcomeNotification";
 import { Database } from "@horrra/core/Database/Database";
-import { Queue } from "../../app/Queue/Queue";
+import { Queue } from "@horrra/core/Queue/Queue";
 import { users } from "../../database/factories";
-import { viewNames } from "../../app/Views/view";
+import { viewNames } from "@horrra/core/Views/view";
 
 let ctx: TestContext;
 

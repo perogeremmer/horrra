@@ -5,7 +5,7 @@ import { limitRequest, paginationRequest } from "../requests";
 import { Database } from "@horrra/core/Database/Database";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import { hashPassword } from "@horrra/core/Support/hash";
-import { Queue } from "../../Queue/Queue";
+import { Queue } from "@horrra/core/Queue/Queue";
 import { User, publicUser, type UserRow } from "../../Models/User";
 import { Post } from "../../Models/Post";
 import type { AppContext } from "../context";

@@ -7,6 +7,7 @@
   "exports": {
     "./package.json": "./package.json",
     "./Database/Schema": "./app/Database/Schema/index.ts",
+    "./Queue/Jobs": "./app/Queue/Jobs/index.ts",
     "./*": "./app/*.ts"
   },
   "files": [

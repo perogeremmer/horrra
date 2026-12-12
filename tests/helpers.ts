@@ -1,11 +1,11 @@
 import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
 import { Migrator } from "@horrra/core/Database/Migrator";
-import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
+import { MemoryQueueDriver } from "@horrra/core/Queue/drivers/MemoryQueueDriver";
 import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
 import { MemoryStorageDriver } from "@horrra/core/Storage/drivers/MemoryStorageDriver";
 import { MemoryRateLimitStore } from "@horrra/core/RateLimit/drivers/MemoryRateLimitStore";
 import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
-import { MemoryMailDriver } from "../app/Mail/drivers/MemoryMailDriver";
+import { MemoryMailDriver } from "@horrra/core/Mail/drivers/MemoryMailDriver";
 import { MemoryLogChannel } from "@horrra/core/Support/logger";
 import { createApp } from "../app/Kernel";
 import type { AppContainer } from "../app/Container";

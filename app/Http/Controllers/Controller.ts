@@ -2,7 +2,7 @@ import { gate } from "../../Auth/abilities";
 import type { AppContainer } from "../../Container";
 import type { AppContext } from "../context";
 import { HttpError } from "@horrra/core/Support/HttpError";
-import { view, type ViewData } from "../../Views/view";
+import { view, type ViewData } from "@horrra/core/Views/view";
 import { t } from "@horrra/core/Support/lang";
 
 /**
