@@ -1,6 +1,6 @@
 import { gate } from "../../Auth/abilities";
-import type { AppContainer } from "../../Container";
-import type { AppContext } from "../context";
+import type { AppContainer } from "@horrra/core/Container";
+import type { AppContext } from "@horrra/core/Http/context";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import { view, type ViewData } from "@horrra/core/Views/view";
 import { t } from "@horrra/core/Support/lang";

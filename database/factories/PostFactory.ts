@@ -1,5 +1,5 @@
 import { fakeSentence } from "@horrra/core/Support/fake";
-import { keyOf } from "../../app/Models/relations";
+import { keyOf } from "@horrra/core/Models/relations";
 import { Post, type PostRow } from "../../app/Models/Post";
 import type { UserRow } from "../../app/Models/User";
 import { Factory, type Attributes } from "./Factory";

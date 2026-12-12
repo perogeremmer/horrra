@@ -135,7 +135,7 @@ async function nextMigrationPrefix(): Promise<string> {
 /* ------------------------------------------------------------------- stubs */
 
 function modelStub(className: string, table: string): string {
-  return `import { BaseModel } from "./BaseModel";
+  return `import { BaseModel } from "@horrra/core/Models/BaseModel";
 import type { Row } from "@horrra/core/Database/types";
 
 // TODO: declare \`${className}Row\` and its columns in database/schema.ts, then

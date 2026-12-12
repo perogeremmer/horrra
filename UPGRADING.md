@@ -35,7 +35,7 @@ Horrra upgrade 0.6.0 -> 0.7.0 (dry run)
 
 updated (2):
   .env.example
-  app/Support/encoding.ts
+  app/Scheduler/tasks.ts
 
 added (1):
   app/Upgrade/plan.ts
@@ -148,6 +148,30 @@ Set `HORRRA_REGISTRY` to use a private registry or a mirror.
 `.env.example`), `bun.lock`, local databases, logs, and the starter's own release workflows.
 Your own files that the template never shipped are also invisible to the diff, so they are
 never modified or removed.
+
+## Framework updates vs app updates
+
+The framework lives in `@horrra/core`, so there are two separate paths:
+
+| What changed | How it reaches you |
+| --- | --- |
+| Framework code (middleware, drivers, router, session, mail, queue, and so on) | `bun update @horrra/core` |
+| Template files you own (`app/Http/Controllers`, `app/Models`, `routes`, `database`, `resources/views`, config files) | `horrra upgrade` |
+| Database tables the framework needs | new migration files, then `bun run migrate` |
+
+`horrra upgrade` deliberately ignores `node_modules`, so it never touches the framework
+copy. After a framework update, run `bun run typecheck` and `bun test`: a major version of
+`@horrra/core` may change a contract, and the release notes say so.
+
+Three contracts are yours to wire, and they are the only places where the framework calls
+into the app:
+
+- `app/Lang/index.ts` teaches the framework your translation catalogs,
+- `app/Models/User.ts` is registered with `useAuthModel(User)` so middleware can resolve
+  users,
+- `resources/views/generated/templates.ts` is registered with `registerTemplates(...)`.
+
+All three happen in `app/Kernel.ts`.
 
 ## Rules of thumb
 

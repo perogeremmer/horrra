@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
 import { rememberTokens } from "../../Auth/RememberTokens";
-import { User } from "../../Models/User";
+import { authModel } from "../../Auth/model";
 import { clientIp } from "./rateLimit";
 import { forgetCookie, writeCookie } from "../cookies";
 import { Log } from "@horrra/core/Support/logger";
@@ -40,7 +40,7 @@ export const restoreRememberedLogin = (container: AppContainer) =>
         return;
       }
 
-      const user = await User.find(restored.userId);
+      const user = await authModel().find(restored.userId);
       if (!user) {
         forgetCookie(c, config, config.rememberCookie);
         await next();

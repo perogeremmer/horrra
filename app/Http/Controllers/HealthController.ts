@@ -2,7 +2,7 @@ import { Controller } from "./Controller";
 import { Database } from "@horrra/core/Database/Database";
 import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../../../database/migrations";
-import type { AppContext } from "../context";
+import type { AppContext } from "@horrra/core/Http/context";
 
 interface Check {
   ok: boolean;

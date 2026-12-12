@@ -4,10 +4,10 @@ import {
   AuthorizationError,
   Gate,
   UnknownAbilityError,
-} from "../../app/Auth/Gate";
+} from "@horrra/core/Auth/Gate";
 import { gate as appGate } from "../../app/Auth/abilities";
 import { Database } from "@horrra/core/Database/Database";
-import type { AuthUser } from "../../app/Http/context";
+import type { AuthUser } from "@horrra/core/Http/context";
 
 const admin: AuthUser = { id: 1, role: "admin" };
 const user: AuthUser = { id: 2, role: "user" };

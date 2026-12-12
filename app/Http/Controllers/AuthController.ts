@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
-import { formRequest } from "../FormRequest";
+import { formRequest } from "@horrra/core/Http/FormRequest";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import { randomToken } from "@horrra/core/Support/encoding";
 import { hashPassword, needsRehash, verifyPassword } from "@horrra/core/Support/hash";
@@ -9,13 +9,13 @@ import {
   refreshTokens,
   RefreshTokenError,
   type IssuedRefreshToken,
-} from "../../Auth/RefreshTokens";
-import { clientIp } from "../Middleware/rateLimit";
+} from "@horrra/core/Auth/RefreshTokens";
+import { clientIp } from "@horrra/core/Http/Middleware/rateLimit";
 import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
-import { rememberTokens } from "../../Auth/RememberTokens";
+import { rememberTokens } from "@horrra/core/Auth/RememberTokens";
 import { User, publicUser, type UserRow } from "../../Models/User";
 import type { Session } from "@horrra/core/Session/Session";
-import type { AppContext, AuthUser } from "../context";
+import type { AppContext, AuthUser } from "@horrra/core/Http/context";
 
 /**
  * Public registration does not accept `role`: a role can only be granted

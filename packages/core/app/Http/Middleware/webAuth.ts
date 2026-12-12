@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
-import { User } from "../../Models/User";
+import { authModel } from "../../Auth/model";
 import { route } from "../Router";
 import { redirectTo } from "../redirect";
 import type { AppEnv } from "../context";
@@ -23,7 +23,7 @@ export const authenticateWeb = (container: AppContainer) =>
 
     if (userId === undefined || userId === null || userId === "") return loginUrl();
 
-    const user = await User.find(userId);
+    const user = await authModel().find(userId);
     if (!user) {
       session.invalidate();
       return loginUrl();
