@@ -766,6 +766,20 @@ router.get("dashboard", "/dashboard", authenticateWeb(container), auth.dashboard
 - Sliding expiration applies here too, so a 2 day `SESSION_TTL` means 2 days idle, not 2 days
   from the last write.
 
+### Remember me
+
+The login form has a "keep me signed in" checkbox. It issues a separate, longer lived cookie
+instead of extending the session:
+
+- Cookie value is `selector:validator`. Only the selector is stored in clear; the validator is
+  stored as a sha256, so a database leak cannot be replayed as a cookie.
+- Every use rotates the token and drops the old row, so replaying a stolen cookie fails.
+- A mismatched validator deletes the row, treating it as a stolen cookie.
+- When the session is gone but the remember cookie is valid, the middleware recreates the
+  session and rotates the cookie, so the user stays signed in.
+- `REMEMBER_TTL` (30 days) and `REMEMBER_COOKIE` configure the cookie, and logout revokes the
+  row and clears it. `remember_tokens.prune` runs hourly.
+
 ### Refresh tokens
 
 Login and registration return two tokens: a short lived JWT (`expires_in`, 15 minutes by
@@ -1291,6 +1305,7 @@ export function defaultTasks(): ScheduledTask[] {
   return [
     { name: "sessions.prune", cron: "0 * * * *", run: async () => { /* ... */ } },
     { name: "refresh_tokens.prune", cron: "0 * * * *", run: async () => { /* ... */ } },
+    { name: "remember_tokens.prune", cron: "0 * * * *", run: async () => { /* ... */ } },
     { name: "rate_limits.prune", cron: "*/15 * * * *", run: async () => { /* ... */ } },
   ];
 }
@@ -1533,6 +1548,8 @@ Notes:
 | `SESSION_COOKIE` | `horrra_session` | Cookie name |
 | `SESSION_TTL` | `172800` | Session lifetime in seconds (2 days) |
 | `SESSION_SLIDING` | `true` | Renew the expiry and cookie on each request |
+| `REMEMBER_COOKIE` | `horrra_remember` | Remember me cookie name |
+| `REMEMBER_TTL` | `2592000` | Remember me lifetime in seconds (30 days) |
 | `SESSION_FILES` | `storage/framework/sessions` | Directory for the `file` driver |
 | `SESSION_REDIS_URL` | unset | Redis URL when `SESSION_DRIVER=cache` on Bun |
 | `UPLOAD_DIR` | `storage/app` | Root directory of the local storage driver |

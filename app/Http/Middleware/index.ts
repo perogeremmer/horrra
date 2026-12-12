@@ -6,6 +6,7 @@ import { HttpError } from "../../Support/HttpError";
 import { view } from "../../Views/view";
 import { requestId } from "./requestId";
 import { session } from "./session";
+import { restoreRememberedLogin } from "./rememberMe";
 import { csrfProtection } from "../Csrf";
 import { requestLogger } from "./logger";
 import { securityHeaders } from "./securityHeaders";
@@ -42,6 +43,7 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
   app.use(bodyLimit({ maxBytes: config.maxBodyBytes }));
   if (config.securityHeaders) app.use(securityHeaders(config));
   app.use(session(container));
+  app.use(restoreRememberedLogin(container));
   // The API uses JWT/tokens, so CSRF only applies to cookie based routes.
   app.use(csrfProtection({ exempt: (c) => c.req.path.startsWith("/api") }));
 

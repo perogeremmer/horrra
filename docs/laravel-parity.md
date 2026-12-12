@@ -38,7 +38,7 @@ missing fundamentals. Each gap worth a pull request lives in the
 | Session auth | yes | web guard with redirect and intended path, plus database, file, memory, and cache stores |
 | JWT | yes | HS256/384/512 with rotating refresh tokens |
 | Guards and providers | no | two fixed middlewares instead |
-| Remember me | no | |
+| Remember me | yes | selector/validator cookie with rotation |
 | CSRF tokens | yes | session token, header or `_token`, `/api/*` exempt |
 | Security headers | yes | CSP, HSTS, nosniff, frame deny, body limits (not a Laravel default) |
 | Authorization (Gate, Policy) | yes | `app/Auth`, `authorize()` in controllers |
@@ -113,6 +113,6 @@ missing fundamentals. Each gap worth a pull request lives in the
 | Config caching | no | |
 | Log channels | yes | `console`, `json`, and `memory` through the `Log` facade |
 | Debug tooling (Telescope-like) | no | stack traces in debug mode only |
-| HTTP tests | yes | 418 tests in the repository, through `app.request()` |
+| HTTP tests | yes | 426 tests in the repository, through `app.request()` |
 | Factories in tests | yes | `database/factories` |
 | Typecheck, CI, npm publishing | yes | 0.4.0 published, provenance enabled |

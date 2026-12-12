@@ -88,9 +88,15 @@ describe("default tasks", () => {
     expect(tasks.map((item) => item.name)).toEqual([
       "sessions.prune",
       "refresh_tokens.prune",
+      "remember_tokens.prune",
       "rate_limits.prune",
     ]);
-    expect(tasks.map((item) => item.cron)).toEqual(["0 * * * *", "0 * * * *", "*/15 * * * *"]);
+    expect(tasks.map((item) => item.cron)).toEqual([
+      "0 * * * *",
+      "0 * * * *",
+      "0 * * * *",
+      "*/15 * * * *",
+    ]);
   });
 
   test("sessions.prune deletes expired sessions", async () => {

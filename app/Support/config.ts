@@ -35,6 +35,8 @@ export interface AppConfig {
   sessionCookie: string;
   sessionTtlSeconds: number;
   sessionSliding: boolean;
+  rememberCookie: string;
+  rememberTtlSeconds: number;
   sessionDriver: SessionDriverName;
   sessionFilesDir: string;
   uploadDir: string;
@@ -165,6 +167,8 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     sessionCookie: get("SESSION_COOKIE", "horrra_session"),
     sessionTtlSeconds: asInt(get("SESSION_TTL"), 7200),
     sessionSliding: asBool(get("SESSION_SLIDING"), true),
+    rememberCookie: get("REMEMBER_COOKIE", "horrra_remember"),
+    rememberTtlSeconds: asInt(get("REMEMBER_TTL"), 60 * 60 * 24 * 30),
     sessionDriver: asSessionDriver(get("SESSION_DRIVER"), "database"),
     sessionFilesDir: get("SESSION_FILES", "storage/framework/sessions"),
     uploadDir: get("UPLOAD_DIR", "storage/app"),
