@@ -23,8 +23,12 @@ export const session = (container: AppContainer) =>
     });
 
     c.set("session", current);
+    const existing = current.isExisting();
 
     await next();
+
+    // Sliding expiration: an active session gets a fresh expiry and cookie.
+    if (config.sessionSliding && existing && !current.isDestroyed()) current.touch();
 
     const destroyed = current.isDestroyed();
     const shouldSetCookie = destroyed || current.isDirty() || current.wasRegenerated();
