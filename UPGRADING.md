@@ -142,10 +142,25 @@ CLI.
 
 Set `HORRRA_REGISTRY` to use a private registry or a mirror.
 
+## Minimal projects
+
+A project created with `--minimal` records `variant: "minimal"` and an `excluded` list in
+`.horrra.json`. Two things follow:
+
+- Excluded paths are never added back, even though the template still ships them.
+- Marker files (`routes/web.ts`, `database/schema.ts`, and friends) are compared against a
+  minimal view of the new template, so an upstream fix to one of them still arrives, without
+  the demo wiring.
+
+Switching a project from minimal to full is not automated. The honest options are a new
+project, or copying the demo files you want from the template tag.
+
 ## What is never tracked
 
-`node_modules/`, `.git/`, `.wrangler/`, `dist/`, `coverage/`, `storage/`, `.env*` (except
-`.env.example`), `bun.lock`, local databases, logs, and the starter's own release workflows.
+`node_modules/`, `.git/`, `.wrangler/`, `dist/`, `coverage/`, `storage/`, `packages/`,
+`resources/views/generated/`, `.env*` (except `.env.example`), `.gitignore`, `bun.lock`, local
+databases, logs, the generated registries (`database/*/index.ts`), and the starter's own
+release workflows.
 Your own files that the template never shipped are also invisible to the diff, so they are
 never modified or removed.
 

@@ -46,8 +46,17 @@ export interface PlanInput {
   targetDir: string;
   baseline: Record<string, string>;
   baselinePackage?: PackageSnapshot;
+  /** Paths the scaffold left out on purpose (a minimal project), never added. */
+  excluded?: string[];
   fromVersion: string;
   toVersion: string;
+}
+
+/** True when the path, or a directory above it, was excluded at scaffold time. */
+export function isExcluded(path: string, excluded?: string[]): boolean {
+  if (!excluded || excluded.length === 0) return false;
+
+  return excluded.some((entry) => path === entry || path.startsWith(`${entry}/`));
 }
 
 const KIND_ORDER: ActionKind[] = [
@@ -116,6 +125,10 @@ export function mergePackageJson(input: {
 
       if (current === next) continue;
 
+      // A project can link the framework from a checkout (`file:`); a template
+      // range must not replace that.
+      if (/^(file|link|workspace):/.test(current)) continue;
+
       if (before !== undefined && current === before) {
         result[key] = next;
         changes.push(`updated ${map}.${key} ${current} -> ${next}`);
@@ -173,6 +186,9 @@ export async function planUpgrade(input: PlanInput): Promise<UpgradePlan> {
     // .gitignore, which npm tarballs cannot ship). Never remove or rewrite
     // something we no longer track.
     if (!isTracked(path)) continue;
+
+    // A minimal project removed these deliberately: do not bring them back.
+    if (isExcluded(path, input.excluded)) continue;
 
     const before = input.baseline[path];
     const next = target[path];
