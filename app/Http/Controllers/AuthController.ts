@@ -11,10 +11,10 @@ import {
   type IssuedRefreshToken,
 } from "../../Auth/RefreshTokens";
 import { clientIp } from "../Middleware/rateLimit";
-import { DatabaseSessionStore } from "../../Session/drivers/DatabaseSessionStore";
+import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
 import { rememberTokens } from "../../Auth/RememberTokens";
 import { User, publicUser, type UserRow } from "../../Models/User";
-import type { Session } from "../../Session/Session";
+import type { Session } from "@horrra/core/Session/Session";
 import type { AppContext, AuthUser } from "../context";
 
 /**

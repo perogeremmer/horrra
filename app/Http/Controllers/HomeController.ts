@@ -1,5 +1,5 @@
 import { Controller } from "./Controller";
-import { Cache } from "../../Cache/Cache";
+import { Cache } from "@horrra/core/Cache/Cache";
 import { csrfToken } from "../Csrf";
 import { Database } from "@horrra/core/Database/Database";
 import { Migrator } from "@horrra/core/Database/Migrator";
