@@ -192,6 +192,17 @@ export class Session {
     return this;
   }
 
+  /**
+   * Extend the session without changing its contents.
+   *
+   * Sliding expiration uses this on every request from an existing session, so
+   * an active user is not logged out mid work.
+   */
+  touch(): this {
+    this.#dirty = true;
+    return this;
+  }
+
   /** Mark the session as removed from the store. */
   destroy(): this {
     this.#destroyed = true;

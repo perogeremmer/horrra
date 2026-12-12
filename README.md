@@ -836,8 +836,22 @@ A custom backend only needs the three `SessionStore` methods (`read`, `write`, `
 is injected as `container.sessionStore`.
 
 Cookie flags: `HttpOnly`, `SameSite=Lax`, `Secure` in production. The id rotates on login and
-logout invalidates it. The middleware writes only when something changed, so a request like
-`/api/health` never touches the store.
+logout invalidates it. A request that carries no session never touches the store.
+
+### Sliding expiration
+
+`SESSION_SLIDING=1` (default) renews an existing session on every request, so an active user
+is never logged out mid work, while `SESSION_TTL` bounds the idle time. For a two day idle
+window:
+
+```bash
+SESSION_TTL=172800     # 2 days
+SESSION_SLIDING=1      # refresh the expiry and cookie on each request
+```
+
+Laravel behaves the same way by default. Set `SESSION_SLIDING=0` when you want a fixed
+lifetime measured from the last write (useful to cap absolute session age). A session is only
+touched when the browser actually sent a session cookie, so public traffic stays read only.
 
 ## Models
 
@@ -1487,7 +1501,8 @@ Notes:
 | `REFRESH_TTL` | `2592000` | Refresh token lifetime in seconds (30 days) |
 | `SESSION_DRIVER` | `database` | `database` / `memory` / `file` / `cache` |
 | `SESSION_COOKIE` | `horrra_session` | Cookie name |
-| `SESSION_TTL` | `7200` | Session lifetime in seconds |
+| `SESSION_TTL` | `172800` | Session lifetime in seconds (2 days) |
+| `SESSION_SLIDING` | `true` | Renew the expiry and cookie on each request |
 | `SESSION_FILES` | `storage/framework/sessions` | Directory for the `file` driver |
 | `SESSION_REDIS_URL` | unset | Redis URL when `SESSION_DRIVER=cache` on Bun |
 | `UPLOAD_DIR` | `storage/app` | Root directory of the local storage driver |
