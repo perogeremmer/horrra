@@ -3,6 +3,8 @@
   <nav>
     <a href="/">Home</a>
     <a href="/users">Users</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/login">Sign in</a>
     <a href="/api/health">API Health</a>
     <a href="/missing-page">404 Demo</a>
   </nav>

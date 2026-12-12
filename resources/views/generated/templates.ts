@@ -17,6 +17,82 @@ function layout(path, data) {
   __eta.layoutData = data;
 }
 
+layout("layouts/app.eta", { title: it.title })
+__eta.res+='\n<section class="card">\n  <h1>Dashboard</h1>\n  <p>Signed in as <strong>'
+__eta.res+=__eta.e(it.user.email)
+__eta.res+='</strong> ('
+__eta.res+=__eta.e(it.user.role)
+__eta.res+=').</p>\n  <p>Session id: <code>'
+__eta.res+=__eta.e(it.sessionId)
+__eta.res+='</code></p>\n  <p>This page uses the session cookie only. No JWT is involved.</p>\n\n  <form method="post" action="/logout">\n    <input type="hidden" name="_token" value="'
+__eta.res+=__eta.e(it.csrfToken)
+__eta.res+='" />\n    <button type="submit">Sign out</button>\n  </form>\n</section>\n'
+
+if (__eta.layout) {
+  __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});
+}
+
+return __eta.res;
+
+};
+
+const template1 = function (it, options) {
+
+let include = (template, data) => this.render(template, data, options);
+let includeAsync = (template, data) => this.renderAsync(template, data, options);
+
+let __eta = {res: "", e: this.config.escapeFunction, f: this.config.filterFunction};
+
+function layout(path, data) {
+  __eta.layout = path;
+  __eta.layoutData = data;
+}
+
+layout("layouts/app.eta", { title: it.title })
+__eta.res+='\n<section class="card">\n  <h1>Sign in</h1>\n  <p>Use the session cookie flow. The API keeps using JWT at <code>POST /api/auth/login</code>.</p>\n\n  '
+if (Object.keys(it.errors ?? {}).length > 0) {
+__eta.res+='    <ul class="errors">\n      '
+Object.entries(it.errors).forEach(([field, messages]) => {
+__eta.res+='        '
+messages.forEach((message) => {
+__eta.res+='          <li><strong>'
+__eta.res+=__eta.e(field)
+__eta.res+='</strong>: '
+__eta.res+=__eta.e(message)
+__eta.res+='</li>\n        '
+});
+__eta.res+='      '
+});
+__eta.res+='    </ul>\n  '
+}
+__eta.res+='\n  <form method="post" action="/login'
+__eta.res+=__eta.e(it.next ? `?next=${encodeURIComponent(it.next)}` : "")
+__eta.res+='">\n    <input type="hidden" name="_token" value="'
+__eta.res+=__eta.e(it.csrfToken)
+__eta.res+='" />\n\n    <label for="email">Email</label>\n    <input id="email" type="email" name="email" value="'
+__eta.res+=__eta.e(it.email)
+__eta.res+='" autocomplete="email" required />\n\n    <label for="password">Password</label>\n    <input id="password" type="password" name="password" autocomplete="current-password" required />\n\n    <button type="submit">Sign in</button>\n  </form>\n</section>\n'
+
+if (__eta.layout) {
+  __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});
+}
+
+return __eta.res;
+
+};
+
+const template2 = function (it, options) {
+
+let include = (template, data) => this.render(template, data, options);
+let includeAsync = (template, data) => this.renderAsync(template, data, options);
+
+let __eta = {res: "", e: this.config.escapeFunction, f: this.config.filterFunction};
+
+function layout(path, data) {
+  __eta.layout = path;
+  __eta.layoutData = data;
+}
+
 __eta.res+='<!DOCTYPE html>\n<html lang="en">\n  <body>\n    <h1>Hello '
 __eta.res+=__eta.e(it.name ?? "there")
 __eta.res+='!</h1>\n    <p>Thanks for signing up to <strong>'
@@ -33,7 +109,7 @@ return __eta.res;
 
 };
 
-const template1 = function (it, options) {
+const template3 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -60,7 +136,7 @@ return __eta.res;
 
 };
 
-const template2 = function (it, options) {
+const template4 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -87,7 +163,7 @@ return __eta.res;
 
 };
 
-const template3 = function (it, options) {
+const template5 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -128,7 +204,7 @@ return __eta.res;
 
 };
 
-const template4 = function (it, options) {
+const template6 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -160,7 +236,7 @@ return __eta.res;
 
 };
 
-const template5 = function (it, options) {
+const template7 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -184,7 +260,7 @@ return __eta.res;
 
 };
 
-const template6 = function (it, options) {
+const template8 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -198,7 +274,7 @@ function layout(path, data) {
 
 __eta.res+='<header class="nav">\n  <a class="brand" href="/">'
 __eta.res+=__eta.e(it.appName ?? "Horrra")
-__eta.res+='</a>\n  <nav>\n    <a href="/">Home</a>\n    <a href="/users">Users</a>\n    <a href="/api/health">API Health</a>\n    <a href="/missing-page">404 Demo</a>\n  </nav>\n</header>\n'
+__eta.res+='</a>\n  <nav>\n    <a href="/">Home</a>\n    <a href="/users">Users</a>\n    <a href="/dashboard">Dashboard</a>\n    <a href="/login">Sign in</a>\n    <a href="/api/health">API Health</a>\n    <a href="/missing-page">404 Demo</a>\n  </nav>\n</header>\n'
 
 if (__eta.layout) {
   __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});
@@ -208,7 +284,7 @@ return __eta.res;
 
 };
 
-const template7 = function (it, options) {
+const template9 = function (it, options) {
 
 let include = (template, data) => this.render(template, data, options);
 let includeAsync = (template, data) => this.renderAsync(template, data, options);
@@ -254,12 +330,14 @@ return __eta.res;
 };
 
 export const templates = {
-  "emails/welcome.eta": template0,
-  "errors/404.eta": template1,
-  "errors/500.eta": template2,
-  "home.eta": template3,
-  "layouts/app.eta": template4,
-  "partials/footer.eta": template5,
-  "partials/nav.eta": template6,
-  "users/index.eta": template7,
+  "auth/dashboard.eta": template0,
+  "auth/login.eta": template1,
+  "emails/welcome.eta": template2,
+  "errors/404.eta": template3,
+  "errors/500.eta": template4,
+  "home.eta": template5,
+  "layouts/app.eta": template6,
+  "partials/footer.eta": template7,
+  "partials/nav.eta": template8,
+  "users/index.eta": template9,
 };

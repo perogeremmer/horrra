@@ -54,7 +54,7 @@ export class FormRequest<TSchema extends z.ZodTypeAny> {
 
   /** Validate a JSON body. A body that is not JSON counts as a validation failure. */
   async validate(c: AppContext): Promise<z.infer<TSchema>> {
-    const payload = await c.req.json().catch(() => null);
+    const payload = await readPayload(c);
     const parsed = this.schema.safeParse(payload);
 
     if (!parsed.success) {
@@ -69,7 +69,7 @@ export class FormRequest<TSchema extends z.ZodTypeAny> {
    * payload). An empty body returns null instead of failing.
    */
   async validateOptional(c: AppContext): Promise<z.infer<TSchema> | null> {
-    const payload = await c.req.json().catch(() => null);
+    const payload = await readPayload(c);
     if (payload === null || payload === undefined) return null;
 
     const parsed = this.schema.safeParse(payload);
@@ -91,6 +91,23 @@ export class FormRequest<TSchema extends z.ZodTypeAny> {
 
     return parsed.data;
   }
+}
+
+/** Read a JSON or form encoded body, so HTML forms and APIs share one path. */
+async function readPayload(c: AppContext): Promise<unknown> {
+  const contentType = c.req.header("content-type") ?? "";
+
+  if (contentType.includes("application/x-www-form-urlencoded") || contentType.includes("multipart/form-data")) {
+    const parsed = await c.req.parseBody().catch(() => null);
+    if (parsed === null) return null;
+
+    // Drop File values: a JSON schema does not model them.
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, value]) => typeof value === "string"),
+    );
+  }
+
+  return c.req.json().catch(() => null);
 }
 
 export function formRequest<TSchema extends z.ZodTypeAny>(

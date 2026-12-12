@@ -35,7 +35,7 @@ missing fundamentals. Each gap worth a pull request lives in the
 | --- | --- | --- |
 | Password hashing | yes | PBKDF2-SHA256, legacy sha256 still verifies |
 | Encryption (`Crypt`) | yes | AES-256-GCM over `APP_KEY`, `v1.<iv>.<ciphertext>` |
-| Session auth | yes | database, file, memory, and cache drivers |
+| Session auth | yes | web guard with redirect and intended path, plus database, file, memory, and cache stores |
 | JWT | yes | HS256/384/512 with rotating refresh tokens |
 | Guards and providers | no | two fixed middlewares instead |
 | Remember me | no | |
@@ -113,6 +113,6 @@ missing fundamentals. Each gap worth a pull request lives in the
 | Config caching | no | |
 | Log channels | yes | `console`, `json`, and `memory` through the `Log` facade |
 | Debug tooling (Telescope-like) | no | stack traces in debug mode only |
-| HTTP tests | yes | 405 tests in the repository, through `app.request()` |
+| HTTP tests | yes | 418 tests in the repository, through `app.request()` |
 | Factories in tests | yes | `database/factories` |
 | Typecheck, CI, npm publishing | yes | 0.4.0 published, provenance enabled |
