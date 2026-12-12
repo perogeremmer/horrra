@@ -11,8 +11,8 @@ storage/*.sqlite
 storage/*.sqlite-*
 storage/*.db
 
-# generated views registry (dibuat oleh `bun run build:views`)
-# file ini di-commit agar `tsc`/IDE langsung jalan, tapi boleh diabaikan jika CI selalu build.
+# generated views registry (written by `bun run build:views`)
+# it is committed so `tsc` and the IDE work immediately, but it can be ignored when CI always builds.
 # resources/views/generated/
 
 # env & secrets

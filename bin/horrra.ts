@@ -34,8 +34,17 @@ function readVersion(): string {
 
 const VERSION = readVersion();
 
+const CLI_ROOT = join(import.meta.dir, "..");
+
 /** Internal repo scripts (not project commands), not exposed through the CLI. */
 const INTERNAL_SCRIPTS = new Set(["scaffold"]);
+
+/**
+ * Commands that run from the CLI's own copy instead of the project's
+ * package.json. `upgrade` needs this: a project scaffolded at 0.6.0 has no
+ * upgrade script, but the 0.7.0 CLI can still upgrade it.
+ */
+const BUILT_INS = new Set(["upgrade"]);
 
 interface Command {
   names: string[];
@@ -44,6 +53,11 @@ interface Command {
 }
 
 const COMMANDS: Command[] = [
+  {
+    names: ["upgrade"],
+    script: "upgrade",
+    description: "Diff this project against a newer Horrra template (--to=latest, --apply)",
+  },
   { names: ["run", "dev"], script: "dev", description: "Start the dev server with hot reload" },
   { names: ["serve", "start"], script: "start", description: "Start the server without watch" },
   { names: ["build"], script: "build", description: "Rebuild views and the migration/seeder registries" },
@@ -179,6 +193,7 @@ Commands:`);
 
   console.log(`
 Examples:
+  ${BIN} upgrade                   # dry run against the latest release
   ${BIN} run                       # bun run dev
   ${BIN} migrate:rollback --step=2 # roll back two migrations
   ${BIN} seed --class=UserSeeder
@@ -193,6 +208,26 @@ Run \`${BIN} --version\` to print the CLI version.
 `);
 }
 
+async function runBuiltIn(name: string, args: string[]): Promise<number> {
+  const script = join(CLI_ROOT, "scripts", `${name}.ts`);
+  const forwarded = args.some((arg) => arg.startsWith("--project="))
+    ? args
+    : [`--project=${process.cwd()}`, ...args];
+
+  const child = Bun.spawn([process.execPath, "run", script, ...forwarded], {
+    cwd: process.cwd(),
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit",
+    env: process.env,
+  });
+
+  process.on("SIGINT", () => child.kill("SIGINT"));
+  process.on("SIGTERM", () => child.kill("SIGTERM"));
+
+  return await child.exited;
+}
+
 const [commandName, ...rest] = process.argv.slice(2);
 
 if (!commandName || ["help", "--help", "-h"].includes(commandName)) {
@@ -203,6 +238,10 @@ if (!commandName || ["help", "--help", "-h"].includes(commandName)) {
 if (["--version", "-v"].includes(commandName)) {
   console.log(`${BIN} ${VERSION}`);
   process.exit(0);
+}
+
+if (BUILT_INS.has(commandName)) {
+  process.exit(await runBuiltIn(commandName, rest));
 }
 
 const scripts = readProjectScripts();

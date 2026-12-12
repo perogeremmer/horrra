@@ -124,6 +124,29 @@ describe("create-horrra CLI", () => {
     expect(await readFile(join(target, ".gitignore"), "utf8")).toContain("node_modules/");
   });
 
+  test("records provenance in .horrra.json for horrra upgrade", async () => {
+    await runCli(["demo", `--template=${template}`, `--dir=${output}`, "--no-install", "--no-git"]);
+
+    const target = join(output, "demo");
+    const manifest = JSON.parse(await readFile(join(target, ".horrra.json"), "utf8")) as {
+      template: string;
+      version: string;
+      source: string;
+      files: Record<string, string>;
+      package: { scripts: Record<string, string> };
+    };
+
+    expect(manifest.template).toBe("horrra");
+    expect(manifest.version).toBe("0.5.0");
+    expect(manifest.source).toBe(template);
+    expect(Object.keys(manifest.files)).toContain("app/Kernel.ts");
+    expect(manifest.files["app/Kernel.ts"]).toMatch(/^[0-9a-f]{64}$/);
+    // Local state and env files are never part of the baseline.
+    expect(Object.keys(manifest.files)).not.toContain(".env");
+    expect(Object.keys(manifest.files)).not.toContain(".dev.vars");
+    expect(manifest.package.scripts.dev).toBeDefined();
+  });
+
   test("skips build output, local state, and the release workflow", async () => {
     await runCli(["demo", `--template=${template}`, `--dir=${output}`, "--no-install", "--no-git"]);
 
