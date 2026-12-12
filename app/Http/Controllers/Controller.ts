@@ -2,7 +2,9 @@ import { gate } from "../../Auth/abilities";
 import type { AppContainer } from "@horrra/core/Container";
 import type { AppContext } from "@horrra/core/Http/context";
 import { HttpError } from "@horrra/core/Support/HttpError";
+// @web:start
 import { view, type ViewData } from "@horrra/core/Views/view";
+// @web:end
 import { t } from "@horrra/core/Support/lang";
 
 /**
@@ -11,6 +13,7 @@ import { t } from "@horrra/core/Support/lang";
 export abstract class Controller {
   constructor(protected readonly container: AppContainer) {}
 
+  // @web:start
   protected render(name: string, data: ViewData = {}): string {
     return view(name, {
       appName: this.container.config.name,
@@ -19,6 +22,7 @@ export abstract class Controller {
       ...data,
     });
   }
+  // @web:end
 
   /**
    * Throw 403 when the current user is not allowed to act on the subject.

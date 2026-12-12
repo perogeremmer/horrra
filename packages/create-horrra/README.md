@@ -34,13 +34,15 @@ The template itself lives in the [horrra](https://github.com/perogeremmer/horrra
 ## Starter variants
 
 ```bash
-bun create horrra my-app              # asks: full or minimal
+bun create horrra my-app              # asks: full, minimal, or api
 bun create horrra my-app --minimal    # framework + auth only
+bun create horrra my-app --api        # JSON only: no views, no web routes
 bun create horrra my-app --full       # framework + auth + demo domain (default)
 ```
 
-`minimal` is produced from the same template: the demo files are deleted and the remaining
-files lose their `@demo:start` / `@demo:end` blocks. The removed paths are stored in
+`minimal` and `api` are produced from the same template: the extra files are deleted and the
+remaining files lose their `@demo:start` / `@demo:end` blocks (and, for `api`, the
+`@web:start` / `@web:end` HTML layer). The removed paths are stored in
 `.horrra.json` as `excluded`, which keeps `horrra upgrade` from bringing them back.
 
 ## Provenance

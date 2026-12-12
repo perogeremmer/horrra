@@ -38,11 +38,13 @@ Options:
   --no-git                skip git init
   --force                 continue when the target directory is not empty
   --minimal               framework + auth only, no demo domain
+  --api                   JSON only: no HTML layer, no demo domain
   --full                  framework + auth + the demo domain (default)
 
 Variants:
   full     (default) users, posts, uploads, notifications, jobs, plus auth
   minimal  framework + auth only; no posts, uploads, notifications, jobs, or users CRUD
+  api      JSON only: minimal plus no views, no web routes, no HTML error pages
 
   Without a flag, an interactive terminal is asked which one to use. Anything
   else (CI, pipes) defaults to full.
@@ -78,7 +80,12 @@ if (!parsed.options.name) {
  */
 async function chooseVariant(explicit: boolean): Promise<Variant> {
   const flags = process.argv.slice(2);
-  if (explicit || flags.includes("--full") || flags.includes("--minimal")) {
+  if (
+    explicit ||
+    flags.includes("--full") ||
+    flags.includes("--minimal") ||
+    flags.includes("--api")
+  ) {
     return parsed.options.variant;
   }
 
@@ -92,12 +99,15 @@ Which starter do you want?
 
   1) full     framework + auth + posts, uploads, notifications, jobs, users CRUD
   2) minimal  framework + auth only, no demo domain
+  3) api      JSON only: no views, no web routes, no demo domain
 
-Choose [1/2] (default: 1): `);
+Choose [1/2/3] (default: 1): `);
 
-    return answer.trim() === "2" || answer.trim().toLowerCase() === "minimal"
-      ? "minimal"
-      : "full";
+    const choice = answer.trim().toLowerCase();
+    if (choice === "2" || choice === "minimal") return "minimal";
+    if (choice === "3" || choice === "api") return "api";
+
+    return "full";
   } finally {
     rl.close();
   }
@@ -115,7 +125,7 @@ try {
 
   cd ${name}
 ${result.installed ? "" : "  bun install\n"}${result.gitInitialized ? "" : "  git init\n"}  bun run dev        # http://localhost:3000
-  bun run migrate    # apply database migrations${result.variant === "minimal" ? "" : "\n  bun run seed       # example data\n  bun run make:model Post"}
+  bun run migrate    # apply database migrations${result.variant === "full" ? "\n  bun run seed       # example data\n  bun run make:model Post" : "\n  bun run seed       # example users"}
 
   Full documentation is in README.md.
 `);

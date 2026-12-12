@@ -144,8 +144,9 @@ Set `HORRRA_REGISTRY` to use a private registry or a mirror.
 
 ## Minimal projects
 
-A project created with `--minimal` records `variant: "minimal"` and an `excluded` list in
-`.horrra.json`. Two things follow:
+A project created with `--minimal` or `--api` records its `variant` and an `excluded` list in
+`.horrra.json` (`api` also drops the `@web` blocks: views, web routes, and HTML error pages).
+Two things follow:
 
 - Excluded paths are never added back, even though the template still ships them.
 - Marker files (`routes/web.ts`, `database/schema.ts`, and friends) are compared against a

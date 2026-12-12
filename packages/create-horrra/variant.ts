@@ -15,9 +15,9 @@
 import { readdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export type Variant = "full" | "minimal";
+export type Variant = "full" | "minimal" | "api";
 
-export const VARIANTS: Variant[] = ["full", "minimal"];
+export const VARIANTS: Variant[] = ["full", "minimal", "api"];
 
 /** Files shipped in a scaffolded project, whatever the template contained. */
 const KEPT_TESTS = new Set(["tests/example.test.ts", "tests/helpers.ts"]);
@@ -29,6 +29,8 @@ export interface VariantManifest {
   dirs: string[];
   /** Keep only these test files (the rest of tests/ is template development). */
   trimTests?: boolean;
+  /** Marker tags stripped from the files that stay. */
+  tags: string[];
 }
 
 export const MINIMAL: VariantManifest = {
@@ -51,37 +53,74 @@ export const MINIMAL: VariantManifest = {
   ],
   dirs: ["resources/views/users"],
   trimTests: true,
+  tags: ["demo"],
+};
+
+/** API only: the minimal project minus the HTML layer. */
+export const API: VariantManifest = {
+  files: [
+    ...MINIMAL.files,
+    "app/Http/Controllers/HomeController.ts",
+    "app/Http/Controllers/WebAuthController.ts",
+    "routes/web.ts",
+  ],
+  dirs: [...MINIMAL.dirs, "resources/views"],
+  trimTests: true,
+  tags: ["demo", "web"],
 };
 
 export function manifestFor(variant: Variant): VariantManifest | null {
-  return variant === "minimal" ? MINIMAL : null;
+  if (variant === "minimal") return MINIMAL;
+  if (variant === "api") return API;
+
+  return null;
 }
 
-const MARKER = /^\s*(?:\/\/|<!--)\s*@demo:(start|end)\s*(?:-->)?\s*$/;
+/** Marker tags to strip for a variant, in the order they are applied. */
+export function tagsForVariant(variant: Variant): string[] {
+  return manifestFor(variant)?.tags ?? [];
+}
 
-/** Remove every `@demo:start` ... `@demo:end` block, including the markers. */
-export function stripDemoBlocks(content: string): string {
-  const lines = content.split("\n");
+function markerFor(tags: string[]): RegExp {
+  const names = tags.join("|");
+  return new RegExp(`^\\s*(?://|<!--)\\s*@(${names}):(start|end)\\s*(?:-->)?\\s*$`);
+}
+
+/**
+ * Remove marker blocks for the given tags, including the marker lines.
+ *
+ *   stripBlocks(source, ["demo"])        minimal
+ *   stripBlocks(source, ["demo", "web"]) api
+ */
+export function stripBlocks(content: string, tags: string[]): string {
+  if (tags.length === 0) return content;
+
+  const marker = markerFor(tags);
   const kept: string[] = [];
-  let inside = false;
+  const open = new Set<string>();
 
-  for (const line of lines) {
-    const match = MARKER.exec(line);
+  for (const line of content.split("\n")) {
+    const match = marker.exec(line);
 
-    if (match?.[1] === "start") {
-      inside = true;
+    if (match?.[2] === "start" && match[1]) {
+      open.add(match[1]);
       continue;
     }
 
-    if (match?.[1] === "end") {
-      inside = false;
+    if (match?.[2] === "end" && match[1]) {
+      open.delete(match[1]);
       continue;
     }
 
-    if (!inside) kept.push(line);
+    if (open.size === 0) kept.push(line);
   }
 
   return kept.join("\n");
+}
+
+/** Backwards compatible helper for the original demo-only marker. */
+export function stripDemoBlocks(content: string): string {
+  return stripBlocks(content, ["demo"]);
 }
 
 async function walk(root: string, prefix = ""): Promise<string[]> {
@@ -139,7 +178,7 @@ export async function applyVariant(target: string, variant: Variant): Promise<Ap
 
     const path = join(target, file);
     const content = await readFile(path, "utf8");
-    const next = stripDemoBlocks(content);
+    const next = stripBlocks(content, manifest.tags);
 
     if (next !== content) {
       await writeFile(path, next, "utf8");

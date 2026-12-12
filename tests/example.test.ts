@@ -15,6 +15,7 @@ describe("unit example", () => {
 });
 
 describe("feature example", () => {
+  // @web:start
   test("the home page responds", async () => {
     const ctx = await createTestContext();
     const res = await ctx.app.request("/");
@@ -22,6 +23,7 @@ describe("feature example", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
   });
+  // @web:end
 
   test("the health endpoint reports ok", async () => {
     const ctx = await createTestContext();
