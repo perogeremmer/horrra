@@ -92,6 +92,30 @@ afterEach(async () => {
   await rm(workdir, { recursive: true, force: true });
 });
 
+describe("published package layout", () => {
+  test("the files field ships every local import", async () => {
+    const dir = import.meta.dir;
+    const manifest = JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as {
+      files: string[];
+    };
+
+    const shipped = new Set(manifest.files);
+    const missing: string[] = [];
+
+    for (const entry of manifest.files.filter((name) => name.endsWith(".ts"))) {
+      const source = await readFile(join(dir, entry), "utf8");
+      for (const match of source.matchAll(/from "\.\/([A-Za-z0-9_.-]+)"/g)) {
+        const target = `${match[1]}.ts`;
+        if (!shipped.has(target) && !shipped.has(match[1] ?? "")) missing.push(target);
+      }
+    }
+
+    // A published package that imports a file it does not ship crashes at runtime.
+    expect(missing).toEqual([]);
+    expect(shipped.has("provenance.ts")).toBe(true);
+  });
+});
+
 describe("create-horrra CLI", () => {
   test("scaffolds a project from a local template", async () => {
     const { stdout, code } = await runCli([
