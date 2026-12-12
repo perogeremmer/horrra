@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { SchemaBuilder } from "../../app/Database/Schema";
-import { BunSqliteDriver } from "../../app/Database/drivers/BunSqliteDriver";
-import { Database } from "../../app/Database/Database";
-import { Migrator, type Migration } from "../../app/Database/Migrator";
+import { SchemaBuilder } from "@horrra/core/Database/Schema";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Database } from "@horrra/core/Database/Database";
+import { Migrator, type Migration } from "@horrra/core/Database/Migrator";
 import { User, type UserRow } from "../../app/Models/User";
 import { migrations } from "../../database/migrations";
 

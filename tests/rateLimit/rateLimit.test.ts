@@ -3,7 +3,7 @@ import { createTestContext, jsonRequest, type TestContext } from "../helpers";
 import { MemoryRateLimitStore } from "../../app/RateLimit/drivers/MemoryRateLimitStore";
 import { DatabaseRateLimitStore } from "../../app/RateLimit/drivers/DatabaseRateLimitStore";
 import { RateLimiter } from "../../app/RateLimit/RateLimiter";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import type { RateLimitStore } from "../../app/RateLimit/types";
 import { rateLimit } from "../../app/Http/Middleware/rateLimit";
 import { Hono } from "hono";

@@ -1,5 +1,4 @@
-import type { TableSchema } from "../../database/schema";
-import { schemaTables } from "../../database/schema";
+import type { TableSchema } from "./SchemaTable";
 import type { Row } from "./types";
 import type { DatabaseDriver } from "./types";
 
@@ -36,7 +35,7 @@ async function actualColumns(db: DatabaseDriver, table: string): Promise<string[
  */
 export async function checkSchema(
   db: DatabaseDriver,
-  tables: Readonly<Record<string, TableSchema>> = schemaTables,
+  tables: Readonly<Record<string, TableSchema>>,
 ): Promise<SchemaMismatch[]> {
   const mismatches: SchemaMismatch[] = [];
 

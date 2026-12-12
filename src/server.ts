@@ -5,8 +5,8 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { createApp } from "../app/Kernel";
-import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
-import { Migrator } from "../app/Database/Migrator";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { createPortableSessionStore } from "../app/Session/factory";
 import { FileSessionStore } from "../app/Session/drivers/FileSessionStore";

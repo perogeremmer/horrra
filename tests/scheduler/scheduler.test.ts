@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { createTestContext, type TestContext } from "../helpers";
 import { Scheduler, type ScheduledTask } from "../../app/Scheduler/Scheduler";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 
 const ROOT = join(import.meta.dir, "..", "..");
 

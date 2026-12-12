@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest } from "../FormRequest";
 import { limitRequest, paginationRequest } from "../requests";
-import { Database } from "../../Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import { hashPassword } from "@horrra/core/Support/hash";
 import { Queue } from "../../Queue/Queue";

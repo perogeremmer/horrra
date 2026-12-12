@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { checkSchema, formatMismatches } from "../../app/Database/SchemaCheck";
+import { checkSchema, formatMismatches } from "@horrra/core/Database/SchemaCheck";
 import { defineTable, schemaTables, users } from "../../database/schema";
 
 let ctx: TestContext;
@@ -11,7 +11,7 @@ beforeEach(async () => {
 
 describe("schema:check", () => {
   test("the declared schema matches the migrations", async () => {
-    expect(await checkSchema(ctx.db)).toEqual([]);
+    expect(await checkSchema(ctx.db, schemaTables)).toEqual([]);
   });
 
   test("detects a missing table", async () => {

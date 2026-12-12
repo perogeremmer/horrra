@@ -1,5 +1,5 @@
-import { Database } from "../Database/Database";
-import type { Row } from "../Database/types";
+import { Database } from "@horrra/core/Database/Database";
+import type { Row } from "@horrra/core/Database/types";
 import { randomToken } from "@horrra/core/Support/encoding";
 import { runJob } from "./Jobs";
 import { Log } from "@horrra/core/Support/logger";

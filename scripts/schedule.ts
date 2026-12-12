@@ -9,9 +9,9 @@
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
-import { Database } from "../app/Database/Database";
-import { Migrator } from "../app/Database/Migrator";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Database } from "@horrra/core/Database/Database";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../database/migrations";
 import { createScheduler, defaultTasks } from "../app/Scheduler/tasks";
 import { loadConfig } from "@horrra/core/Support/config";

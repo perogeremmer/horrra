@@ -3,7 +3,7 @@ import { createTestContext, type TestContext } from "../helpers";
 import { Queue } from "../../app/Queue/Queue";
 import { MemoryQueueDriver } from "../../app/Queue/drivers/MemoryQueueDriver";
 import { consumeQueueBatch } from "../../app/Queue/Consumer";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import type { QueueEnvelope } from "../../app/Queue/types";
 
 let ctx: TestContext;

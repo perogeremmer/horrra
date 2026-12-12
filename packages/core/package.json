@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./package.json": "./package.json",
+    "./Database/Schema": "./app/Database/Schema/index.ts",
     "./*": "./app/*.ts"
   },
   "files": [

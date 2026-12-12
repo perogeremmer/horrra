@@ -1,5 +1,5 @@
-import { Database } from "../Database/Database";
-import type { Row } from "../Database/types";
+import { Database } from "@horrra/core/Database/Database";
+import type { Row } from "@horrra/core/Database/types";
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 

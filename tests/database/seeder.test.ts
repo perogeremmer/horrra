@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { Post } from "../../app/Models/Post";
 import { User } from "../../app/Models/User";
 import { DatabaseSeeder } from "../../database/seeders/DatabaseSeeder";

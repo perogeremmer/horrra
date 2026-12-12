@@ -1,5 +1,5 @@
-import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
-import { Migrator } from "../app/Database/Migrator";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { DatabaseSessionStore } from "../app/Session/drivers/DatabaseSessionStore";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";

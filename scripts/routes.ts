@@ -8,7 +8,7 @@
  * project database or storage.
  */
 import { createApp } from "../app/Kernel";
-import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
 import { MemoryQueueDriver } from "../app/Queue/drivers/MemoryQueueDriver";
 import { DatabaseSessionStore } from "../app/Session/drivers/DatabaseSessionStore";
 import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver";

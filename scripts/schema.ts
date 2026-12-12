@@ -7,17 +7,18 @@
  * Exits 1 when a table or column drifts, so a migration that adds a column
  * without updating the types (or the other way around) fails in CI.
  */
-import { BunSqliteDriver } from "../app/Database/drivers/BunSqliteDriver";
-import { Migrator } from "../app/Database/Migrator";
-import { checkSchema, formatMismatches } from "../app/Database/SchemaCheck";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Migrator } from "@horrra/core/Database/Migrator";
+import { checkSchema, formatMismatches } from "@horrra/core/Database/SchemaCheck";
 import { migrations } from "../database/migrations";
+import { schemaTables } from "../database/schema";
 
 const json = process.argv.slice(2).includes("--json");
 const db = new BunSqliteDriver(":memory:");
 
 try {
   await new Migrator(db).migrate(migrations);
-  const mismatches = await checkSchema(db);
+  const mismatches = await checkSchema(db, schemaTables);
 
   if (json) {
     console.log(JSON.stringify({ ok: mismatches.length === 0, mismatches }, null, 2));

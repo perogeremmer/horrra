@@ -5,7 +5,7 @@ import {
   DatabaseSchedulerLockStore,
   MemorySchedulerLockStore,
 } from "../../app/Scheduler/Locks";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
 import { loadConfig } from "@horrra/core/Support/config";
 

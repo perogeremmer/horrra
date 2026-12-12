@@ -1,5 +1,5 @@
 import type { AppConfig } from "@horrra/core/Support/config";
-import type { DatabaseDriver } from "./Database/types";
+import type { DatabaseDriver } from "@horrra/core/Database/types";
 import type { QueueDriver } from "./Queue/types";
 import type { SessionStore } from "./Session/types";
 import type { StorageDriver } from "@horrra/core/Storage/types";

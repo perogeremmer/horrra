@@ -16,7 +16,7 @@ import {
 } from "../../app/Cache/adapters";
 import type { CacheStore } from "../../app/Cache/types";
 import { createTestContext, type TestContext } from "../helpers";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 
 const TTL = 7200;
 

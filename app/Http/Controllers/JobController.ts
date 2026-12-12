@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest } from "../FormRequest";
-import { Database } from "../../Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { Queue } from "../../Queue/Queue";
 import { jobNames } from "../../Queue/Jobs";
 import { HttpError } from "@horrra/core/Support/HttpError";
