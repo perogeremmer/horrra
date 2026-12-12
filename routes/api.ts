@@ -64,6 +64,12 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const jwt = authenticateJwt(container.config);
   router.get("api.auth.me", "/api/auth/me", jwt, authController.me);
   router.post("api.auth.logout", "/api/auth/logout", jwt, authController.logout);
+  router.post(
+    "api.auth.logoutOthers",
+    "/api/auth/sessions/logout-others",
+    jwt,
+    authController.logoutOthers,
+  );
 
   // Session based auth (cookie), for web pages that do not carry a token.
   router.get("api.auth.session", "/api/auth/session", authenticateSession(container), authController.me);

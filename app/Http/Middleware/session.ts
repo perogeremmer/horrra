@@ -2,6 +2,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
 import { Session } from "../../Session/Session";
+import type { SessionStore } from "../../Session/types";
 import { Log } from "../../Support/logger";
 import type { AppEnv } from "../context";
 
@@ -54,5 +55,24 @@ export const session = (container: AppContainer) =>
         secure,
         maxAge: config.sessionTtlSeconds,
       });
+    }
+
+    // Laravel style lottery: occasionally clean up expired sessions on the
+    // request path, so the store does not grow between scheduled prunes.
+    const [chance, total] = config.sessionLottery;
+    if (chance > 0 && total > 0 && Math.floor(Math.random() * total) < chance) {
+      const store = sessionStore as SessionStore & { prune?: () => Promise<number> };
+      if (typeof store.prune === "function") {
+        const prune = store.prune().catch((error: unknown) => {
+          Log.error("session prune failed", { error: String(error) });
+          return 0;
+        });
+
+        try {
+          c.executionCtx.waitUntil(prune);
+        } catch {
+          await prune;
+        }
+      }
     }
   });
