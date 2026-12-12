@@ -7,7 +7,9 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { createProject, parseArgs, ScaffoldError } from "./scaffold";
+import type { Variant } from "./variant";
 
 function version(): string {
   try {
@@ -35,11 +37,20 @@ Options:
   --no-install            skip bun install
   --no-git                skip git init
   --force                 continue when the target directory is not empty
+  --minimal               framework + auth only, no demo domain
+  --full                  framework + auth + the demo domain (default)
+
+Variants:
+  full     (default) users, posts, uploads, notifications, jobs, plus auth
+  minimal  framework + auth only; no posts, uploads, notifications, jobs, or users CRUD
+
+  Without a flag, an interactive terminal is asked which one to use. Anything
+  else (CI, pipes) defaults to full.
 
 Examples:
   bun create horrra my-app
-  bun create horrra api --dir=~/code --no-install
-  bunx create-horrra shop --template=./horrra
+  bun create horrra api --dir=~/code --minimal
+  bunx create-horrra shop --template=./horrra --full
 `);
 }
 
@@ -60,8 +71,43 @@ if (!parsed.options.name) {
   process.exit(1);
 }
 
+/**
+ * Ask for the variant when the user is at a terminal and did not pass a flag.
+ * Non-interactive runs (CI, pipes, `bun create` from a script) never block and
+ * get the full example, which is what earlier versions always produced.
+ */
+async function chooseVariant(explicit: boolean): Promise<Variant> {
+  const flags = process.argv.slice(2);
+  if (explicit || flags.includes("--full") || flags.includes("--minimal")) {
+    return parsed.options.variant;
+  }
+
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return "full";
+
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+
+  try {
+    const answer = await rl.question(`
+Which starter do you want?
+
+  1) full     framework + auth + posts, uploads, notifications, jobs, users CRUD
+  2) minimal  framework + auth only, no demo domain
+
+Choose [1/2] (default: 1): `);
+
+    return answer.trim() === "2" || answer.trim().toLowerCase() === "minimal"
+      ? "minimal"
+      : "full";
+  } finally {
+    rl.close();
+  }
+}
+
 try {
-  const result = await createProject(parsed.options);
+  const variant = await chooseVariant(
+    process.argv.slice(2).some((arg) => arg.startsWith("--variant=")),
+  );
+  const result = await createProject({ ...parsed.options, variant });
   const { name } = parsed.options;
 
   console.log(`
@@ -69,9 +115,7 @@ try {
 
   cd ${name}
 ${result.installed ? "" : "  bun install\n"}${result.gitInitialized ? "" : "  git init\n"}  bun run dev        # http://localhost:3000
-  bun run migrate    # apply database migrations
-  bun run seed       # example data
-  bun run make:model Post
+  bun run migrate    # apply database migrations${result.variant === "minimal" ? "" : "\n  bun run seed       # example data\n  bun run make:model Post"}
 
   Full documentation is in README.md.
 `);

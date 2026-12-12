@@ -9,6 +9,7 @@
  */
 import { cp, mkdtemp, readdir, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { writeProvenance } from "./provenance";
+import { applyVariant, type Variant } from "./variant";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
@@ -60,6 +61,7 @@ export interface CreateOptions {
   git: boolean;
   force: boolean;
   registry?: string;
+  variant: Variant;
 }
 
 export interface Template {
@@ -311,6 +313,22 @@ export async function assertTargetUsable(target: string, force: boolean): Promis
   }
 }
 
+/** Regenerate migration/seeder registries after pruning (fs only, no deps). */
+async function rebuildRegistries(target: string): Promise<void> {
+  for (const script of ["scripts/build-migrations.ts", "scripts/build-seeders.ts"]) {
+    const child = Bun.spawn([process.execPath, "run", join(target, script)], {
+      cwd: target,
+      stdout: "ignore",
+      stderr: "pipe",
+    });
+
+    if ((await child.exited) !== 0) {
+      const errors = await Bun.readableStreamToText(child.stderr as ReadableStream<Uint8Array>);
+      throw new ScaffoldError(`Could not rebuild ${script} after pruning.\n${errors}`);
+    }
+  }
+}
+
 async function run(command: string[], cwd: string): Promise<number> {
   const child = Bun.spawn(command, { cwd, stdout: "inherit", stderr: "inherit" });
   return child.exited;
@@ -320,6 +338,7 @@ export interface CreateResult {
   target: string;
   files: number;
   template: string;
+  variant: Variant;
   installed: boolean;
   gitInitialized: boolean;
 }
@@ -337,6 +356,14 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
     const files = await copyTemplate(template.dir, target);
 
     await rewriteManifest(target, options.name);
+
+    // Minimal drops the demo domain, then the generated registries are rebuilt
+    // so they do not point at files that just disappeared.
+    const applied = await applyVariant(target, options.variant);
+    if (options.variant === "minimal") {
+      await rebuildRegistries(target);
+    }
+
     const localCore = await linkLocalCore(template.dir, target);
     const envCreated = await writeEnvFile(target);
     const gitignoreCreated = await writeGitignore(target);
@@ -345,6 +372,8 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
     await writeProvenance(target, {
       version: await templateVersion(template.dir),
       source: template.label,
+      variant: applied.variant,
+      excluded: applied.excluded,
     });
 
     let gitInitialized = false;
@@ -359,14 +388,20 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
       if (!installed) console.log("! bun install failed, run it manually inside the project.");
     }
 
+    // The copied view bundle still contains the pruned templates, so rebuild it
+    // once dependencies exist. Without an install, `bun run dev` does it.
+    if (installed && options.variant === "minimal") {
+      await run([process.execPath, "run", "build"], target);
+    }
+
     console.log(
-      `✓ ${files} files from ${template.label}` +
+      `✓ ${files} files from ${template.label} (${options.variant})` +
         `${envCreated ? ", .env created" : ""}${gitignoreCreated ? ", .gitignore created" : ""}` +
         `${gitInitialized ? ", git initialized" : ""}` +
         `${localCore ? ", @horrra/core linked from the checkout" : ""}`,
     );
 
-    return { target, files, template: template.label, installed, gitInitialized };
+    return { target, files, template: template.label, variant: options.variant, installed, gitInitialized };
   } finally {
     await template.cleanup?.();
   }
@@ -376,6 +411,16 @@ export interface ParsedArgs {
   options: CreateOptions;
   help: boolean;
   version: boolean;
+}
+
+/** `--minimal`, `--full`, or `--variant=<name>`; defaults to the full example. */
+export function variantFromFlags(flags: string[]): Variant {
+  const explicit = flags.find((flag) => flag.startsWith("--variant="))?.slice("--variant=".length);
+
+  if (explicit === "minimal" || explicit === "full") return explicit;
+  if (flags.includes("--minimal")) return "minimal";
+
+  return "full";
 }
 
 export function parseArgs(argv: string[]): ParsedArgs {
@@ -394,6 +439,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
       git: !flags.includes("--no-git"),
       force: flags.includes("--force"),
       registry: process.env.HORRRA_REGISTRY,
+      variant: variantFromFlags(flags),
     },
   };
 }

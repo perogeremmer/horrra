@@ -29,6 +29,10 @@ export interface HorrraManifest {
   source?: string;
   createdAt: string;
   upgradedAt?: string;
+  /** Starter variant: "full" (default) or "minimal". */
+  variant?: string;
+  /** Template paths the scaffold intentionally left out. Never added back. */
+  excluded?: string[];
   package?: PackageSnapshot;
   /** sha256 of every tracked file as delivered. */
   files: Record<string, string>;
@@ -96,6 +100,8 @@ export async function readManifest(dir: string): Promise<HorrraManifest | null> 
       source: parsed.source,
       createdAt: parsed.createdAt ?? new Date().toISOString(),
       upgradedAt: parsed.upgradedAt,
+      variant: parsed.variant,
+      excluded: parsed.excluded,
       package: parsed.package,
       files: parsed.files,
     };

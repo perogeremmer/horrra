@@ -1,6 +1,9 @@
 import { BaseModel } from "@horrra/core/Models/BaseModel";
 import { keyOf } from "@horrra/core/Models/relations";
-import type { PostRow, UserRow } from "../../database/schema";
+import type { UserRow } from "../../database/schema";
+// @demo:start
+import type { PostRow } from "../../database/schema";
+// @demo:end
 
 export type { UserRow } from "../../database/schema";
 
@@ -16,6 +19,7 @@ export class UserModel extends BaseModel<UserRow> {
     return (await this.findByEmail(email)) !== null;
   }
 
+  // @demo:start
   /** hasMany relation: `await User.posts(user.id).get()`. */
   posts(user: UserRow | number | string) {
     return this.hasMany<PostRow>("posts", "user_id", keyOf(user), { orderBy: "id" });
@@ -36,6 +40,7 @@ export class UserModel extends BaseModel<UserRow> {
        ORDER BY u.id ASC`,
     );
   }
+  // @demo:end
 }
 
 /** User without the secret columns, safe to send in a response. */

@@ -24,6 +24,7 @@ import {
 import { planUpgrade, type UpgradePlan } from "../app/Upgrade/plan";
 import { applyPlan } from "../app/Upgrade/apply";
 import { resolveSource, looksLikeTemplate, UpgradeSourceError } from "../app/Upgrade/source";
+import { prepareTarget } from "../app/Upgrade/variant";
 
 interface Options {
   project: string;
@@ -215,17 +216,21 @@ async function main(): Promise<number> {
   }
 
   const target = await resolveSource(options.to, process.env.HORRRA_REGISTRY);
+  let prepared: { dir: string; cleanup?: () => Promise<void> } | undefined;
 
   try {
     if (!(await looksLikeTemplate(target.dir))) {
       throw new UpgradeSourceError(`${target.dir} is not a Horrra template`);
     }
 
+    // A minimal project diffs against the same variant, with markers stripped.
+    prepared = await prepareTarget(target.dir, manifest?.variant);
     const plan = await planUpgrade({
       localDir: options.project,
-      targetDir: target.dir,
+      targetDir: prepared.dir,
       baseline: baseline ?? manifest?.files ?? {},
       baselinePackage,
+      excluded: manifest?.excluded,
       fromVersion: fromVersion ?? "unknown",
       toVersion: target.version,
     });
@@ -236,7 +241,7 @@ async function main(): Promise<number> {
     if (options.apply) {
       const result = await applyPlan({
         localDir: options.project,
-        targetDir: target.dir,
+        targetDir: prepared.dir,
         plan,
         force: options.force,
       });
@@ -252,6 +257,8 @@ async function main(): Promise<number> {
         version: target.version,
         source: target.label,
         ...(previous?.commit ? { commit: previous.commit } : {}),
+        ...(previous?.variant ? { variant: previous.variant } : {}),
+        ...(previous?.excluded ? { excluded: previous.excluded } : {}),
         createdAt: previous?.createdAt ?? new Date().toISOString(),
         upgradedAt: new Date().toISOString(),
         package: await readPackageOf(target.dir),
@@ -282,6 +289,7 @@ async function main(): Promise<number> {
 
     return 0;
   } finally {
+    await prepared?.cleanup?.();
     await target.cleanup?.();
     await baselineCleanup?.();
   }

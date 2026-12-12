@@ -360,10 +360,38 @@ cd my-app
 bun run dev
 ```
 
-That runs [`create-horrra`](packages/create-horrra), which downloads the published `horrra`
-template, rewrites `package.json` for your app name, writes `.env` from `.env.example`,
-initializes git, and runs `bun install`. It also writes a `.gitignore` because npm tarballs
-cannot carry one, and it skips the starter's release workflows.
+That runs [`create-horrra`](packages/create-horrra), which asks which starter you want,
+downloads the published `horrra` template, rewrites `package.json` for your app name, writes
+`.env` from `.env.example`, initializes git, and runs `bun install`. It also writes a
+`.gitignore` because npm tarballs cannot carry one, and it skips the starter's release
+workflows.
+
+### Starter variants
+
+```
+? Which starter do you want?
+
+  1) full     framework + auth + posts, uploads, notifications, jobs, users CRUD
+  2) minimal  framework + auth only, no demo domain
+
+Choose [1/2] (default: 1):
+```
+
+| | `full` (default) | `minimal` |
+| --- | --- | --- |
+| Framework, session, rate limit, queue, health | yes | yes |
+| Login, dashboard, JWT API, seeds for users | yes | yes |
+| Posts, uploads, notifications, jobs, users CRUD | yes | removed |
+| Demo tables (`posts`, `uploads`, `activity_logs`) and migrations | yes | removed |
+| Factories/seeders for the demo | yes | removed |
+
+- `--minimal` and `--full` skip the prompt, which is what CI should use. Piped or
+  non-interactive runs default to `full`, so nothing blocks waiting for input.
+- Both variants come from **one template**. A minimal project is the same files with the demo
+  domain removed and its wiring stripped at `@demo:start` / `@demo:end` markers.
+- `.horrra.json` records `variant` and an `excluded` list, and `horrra upgrade` never adds
+  those paths back. Upgrades diff a minimal project against a minimal view of the new
+  template, so upstream fixes still arrive without the demo returning.
 
 Prefer no helper? Bun can copy the GitHub template directly, but you get the **repository
 as-is**: the full test suite, `docs/`, the CI workflows, and `packages/core` linked through
@@ -390,6 +418,9 @@ Options for `create-horrra`:
 | `--no-install` | Skip `bun install` |
 | `--no-git` | Skip `git init` |
 | `--force` | Continue when the target directory is not empty |
+| `--minimal` | Framework + auth only, no demo domain |
+| `--full` | Framework + auth + the demo domain (default) |
+| `--variant=<full\|minimal>` | Explicit variant, same as the two flags |
 
 ### From a local checkout (maintainers / offline)
 
@@ -409,6 +440,9 @@ bun run scaffold demo --template=/path/to/horrra
 | `--template=<dir\|git-url>` | Source template (default: this checkout, else the GitHub repo) |
 | `--no-install` | Skip `bun install` |
 | `--force` | Continue when the target directory is not empty |
+| `--minimal` | Framework + auth only, no demo domain |
+| `--full` | Framework + auth + the demo domain (default) |
+| `--variant=<full\|minimal>` | Explicit variant, same as the two flags |
 
 It copies the checkout while skipping `node_modules`, `.git`, `.wrangler`, `dist`,
 `storage/*.sqlite`, `.dev.vars` and the template's own `.env`, then rewrites `package.json`

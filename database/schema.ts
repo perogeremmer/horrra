@@ -41,6 +41,7 @@ export const users = defineTable<UserRow>("users", [
   "updated_at",
 ]);
 
+// @demo:start
 /* ------------------------------------------------------------------- posts */
 
 export interface PostRow {
@@ -63,6 +64,8 @@ export const posts = defineTable<PostRow>("posts", [
   "updated_at",
 ]);
 
+// @demo:end
+// @demo:start
 /* ----------------------------------------------------------------- uploads */
 
 export interface UploadRow {
@@ -87,6 +90,7 @@ export const uploads = defineTable<UploadRow>("uploads", [
   "updated_at",
 ]);
 
+// @demo:end
 /* ----------------------------------------------------------- notifications */
 
 export interface NotificationRow {
@@ -194,6 +198,7 @@ export interface RateLimitRow {
 
 export const rateLimits = defineTable<RateLimitRow>("rate_limits", ["key", "hits", "expires_at"]);
 
+// @demo:start
 export interface ActivityLogRow {
   id: number;
   event: string;
@@ -207,7 +212,7 @@ export const activityLogs = defineTable<ActivityLogRow>("activity_logs", [
   "payload",
   "created_at",
 ]);
-
+// @demo:end
 /* -------------------------------------------------------------- migrations */
 
 export interface MigrationRow {
@@ -226,8 +231,10 @@ export const migrationsTable = defineTable<MigrationRow>("migrations", [
 
 export const schemaTables = {
   users,
+  // @demo:start
   posts,
   uploads,
+  // @demo:end
   notifications,
   refreshTokens,
   failedJobs,
@@ -235,15 +242,19 @@ export const schemaTables = {
   schedulerLocks,
   sessions,
   rateLimits,
+  // @demo:start
   activityLogs,
+  // @demo:end
   migrations: migrationsTable,
 } as const;
 
 /** Explicit row type per table, used by `BaseModel<Row>` and `RowFor`. */
 export interface TableRows {
   users: UserRow;
+  // @demo:start
   posts: PostRow;
   uploads: UploadRow;
+  // @demo:end
   notifications: NotificationRow;
   refreshTokens: RefreshTokenRow;
   failedJobs: FailedJobRow;
@@ -251,7 +262,9 @@ export interface TableRows {
   schedulerLocks: SchedulerLockRow;
   sessions: SessionRow;
   rateLimits: RateLimitRow;
+  // @demo:start
   activityLogs: ActivityLogRow;
+  // @demo:end
   migrations: MigrationRow;
 }
 

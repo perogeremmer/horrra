@@ -22,12 +22,16 @@ const IGNORED_DIRS = new Set([
   ".vscode-test",
   "storage",
   "packages",
+  "resources/views/generated",
 ]);
 
 const IGNORED_PATHS = [
   ".github/workflows/release.yml",
   ".github/workflows/release-create.yml",
   ".github/workflows/release-core.yml",
+  // Generated registries: `bun run build` recreates them, an upgrade must not.
+  "database/migrations/index.ts",
+  "database/seeders/index.ts",
 ];
 
 const IGNORED_FILES = [
@@ -55,7 +59,13 @@ function isTracked(relativePath: string): boolean {
   if (IGNORED_FILES.some((pattern) => pattern.test(name))) return false;
   if (IGNORED_PATHS.includes(normalized)) return false;
 
-  return !normalized.split("/").some((segment) => IGNORED_DIRS.has(segment));
+  // Directory entries can be a single segment (node_modules) or a path
+  // (resources/views/generated), so both forms are checked.
+  if (normalized.split("/").some((segment) => IGNORED_DIRS.has(segment))) return false;
+
+  return ![...IGNORED_DIRS].some(
+    (dir) => dir.includes("/") && (normalized === dir || normalized.startsWith(`${dir}/`)),
+  );
 }
 
 async function walk(root: string): Promise<string[]> {
@@ -89,6 +99,10 @@ export async function snapshot(root: string): Promise<Record<string, string>> {
 export interface ProvenanceInput {
   version: string;
   source?: string;
+  /** "full" (default) or "minimal": the starter variant this project used. */
+  variant?: string;
+  /** Template paths intentionally left out, so an upgrade never adds them back. */
+  excluded?: string[];
 }
 
 /** Record the template version and the hash of every delivered file. */
@@ -107,6 +121,8 @@ export async function writeProvenance(target: string, input: ProvenanceInput): P
       {
         template: "horrra",
         version: input.version,
+        ...(input.variant ? { variant: input.variant } : {}),
+        ...(input.excluded && input.excluded.length > 0 ? { excluded: input.excluded } : {}),
         ...(input.source ? { source: input.source } : {}),
         createdAt: new Date().toISOString(),
         package: {

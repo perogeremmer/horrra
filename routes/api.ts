@@ -2,12 +2,14 @@ import type { AppContainer } from "@horrra/core/Container";
 import type { AppHono } from "@horrra/core/Http/context";
 import { createRouter } from "@horrra/core/Http/Router";
 import { AuthController } from "../app/Http/Controllers/AuthController";
+import { HealthController } from "../app/Http/Controllers/HealthController";
+// @demo:start
 import { NotificationController } from "../app/Http/Controllers/NotificationController";
 import { UploadController } from "../app/Http/Controllers/UploadController";
-import { HealthController } from "../app/Http/Controllers/HealthController";
 import { JobController } from "../app/Http/Controllers/JobController";
 import { PostController } from "../app/Http/Controllers/PostController";
 import { UserController } from "../app/Http/Controllers/UserController";
+// @demo:end
 import { authenticate } from "@horrra/core/Http/Middleware/auth";
 import { authenticateJwt } from "@horrra/core/Http/Middleware/jwtAuth";
 import { authenticateSession } from "@horrra/core/Http/Middleware/sessionAuth";
@@ -22,6 +24,7 @@ import { rateLimit, userOrIpKey } from "@horrra/core/Http/Middleware/rateLimit";
  * returns 404, not 401.
  */
 const PROTECTED_PREFIXES = [
+  // @demo:start
   "/api/users",
   "/api/users/*",
   "/api/posts",
@@ -29,17 +32,20 @@ const PROTECTED_PREFIXES = [
   "/api/raw/*",
   "/api/jobs",
   "/api/jobs/*",
+  // @demo:end
 ];
 
 export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   const health = new HealthController(container);
   const router = createRouter(app);
   const authController = new AuthController(container);
+  // @demo:start
   const uploads = new UploadController(container);
   const notifications = new NotificationController(container);
   const users = new UserController(container);
   const posts = new PostController(container);
   const jobs = new JobController(container);
+  // @demo:end
 
   // Public
   router.get("api.index", "/api", (c) => c.json({ name: container.config.name, status: "ok" }));
@@ -74,6 +80,7 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
   // Session based auth (cookie), for web pages that do not carry a token.
   router.get("api.auth.session", "/api/auth/session", authenticateSession(container), authController.me);
 
+  // @demo:start
   // File uploads (image + PDF), JWT, limited per user.
   const uploadLimit = rateLimit(container, {
     scope: "uploads",
@@ -113,4 +120,5 @@ export function registerApiRoutes(app: AppHono, container: AppContainer): void {
 
   router.get("api.jobs.index", "/api/jobs", jobs.index);
   router.post("api.jobs.welcomeEmail", "/api/jobs/welcome-email", jobs.dispatchWelcomeEmail);
+  // @demo:end
 }

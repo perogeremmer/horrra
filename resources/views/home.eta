@@ -19,10 +19,12 @@
       <span class="stat-label">Users</span>
       <strong><%= it.stats.users %></strong>
     </div>
+    <!-- @demo:start -->
     <div class="stat">
       <span class="stat-label">Posts</span>
       <strong><%= it.stats.posts %></strong>
     </div>
+    <!-- @demo:end -->
     <div class="stat">
       <span class="stat-label">Migration</span>
       <strong><%= it.stats.migrations %></strong>
@@ -38,6 +40,7 @@
     </ul>
   </div>
 
+  <!-- @demo:start -->
   <div class="card">
     <h2>Try it quickly</h2>
     <ul>
@@ -47,4 +50,5 @@
       <li><code>POST /api/jobs/welcome-email</code>: to try out the queue</li>
     </ul>
   </div>
+  <!-- @demo:end -->
 </section>

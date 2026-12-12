@@ -184,9 +184,9 @@ __eta.res+='</code>\n  </p>\n\n  <div class="stats">\n    <div class="stat">\n  
 __eta.res+=__eta.e(it.stats.driver)
 __eta.res+='</strong>\n    </div>\n    <div class="stat">\n      <span class="stat-label">Users</span>\n      <strong>'
 __eta.res+=__eta.e(it.stats.users)
-__eta.res+='</strong>\n    </div>\n    <div class="stat">\n      <span class="stat-label">Posts</span>\n      <strong>'
+__eta.res+='</strong>\n    </div>\n    <!-- @demo:start -->\n    <div class="stat">\n      <span class="stat-label">Posts</span>\n      <strong>'
 __eta.res+=__eta.e(it.stats.posts)
-__eta.res+='</strong>\n    </div>\n    <div class="stat">\n      <span class="stat-label">Migration</span>\n      <strong>'
+__eta.res+='</strong>\n    </div>\n    <!-- @demo:end -->\n    <div class="stat">\n      <span class="stat-label">Migration</span>\n      <strong>'
 __eta.res+=__eta.e(it.stats.migrations)
 __eta.res+='</strong>\n    </div>\n  </div>\n\n  <div class="card">\n    <h2>What is included</h2>\n    <ul>\n      '
 it.features.forEach((feature) => {
@@ -194,7 +194,7 @@ __eta.res+='        <li>'
 __eta.res+=__eta.e(feature)
 __eta.res+='</li>\n      '
 });
-__eta.res+='    </ul>\n  </div>\n\n  <div class="card">\n    <h2>Try it quickly</h2>\n    <ul>\n      <li><a href="/users">Users page (server-rendered)</a></li>\n      <li><code>GET /api/users</code>: requires the <code>Authorization: Bearer &lt;token&gt;</code> header</li>\n      <li><code>POST /api/users</code>: JSON <code>{ "name": "...", "email": "..." }</code></li>\n      <li><code>POST /api/jobs/welcome-email</code>: to try out the queue</li>\n    </ul>\n  </div>\n</section>\n'
+__eta.res+='    </ul>\n  </div>\n\n  <!-- @demo:start -->\n  <div class="card">\n    <h2>Try it quickly</h2>\n    <ul>\n      <li><a href="/users">Users page (server-rendered)</a></li>\n      <li><code>GET /api/users</code>: requires the <code>Authorization: Bearer &lt;token&gt;</code> header</li>\n      <li><code>POST /api/users</code>: JSON <code>{ "name": "...", "email": "..." }</code></li>\n      <li><code>POST /api/jobs/welcome-email</code>: to try out the queue</li>\n    </ul>\n  </div>\n  <!-- @demo:end -->\n</section>\n'
 
 if (__eta.layout) {
   __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});
@@ -274,7 +274,7 @@ function layout(path, data) {
 
 __eta.res+='<header class="nav">\n  <a class="brand" href="/">'
 __eta.res+=__eta.e(it.appName ?? "Horrra")
-__eta.res+='</a>\n  <nav>\n    <a href="/">Home</a>\n    <a href="/users">Users</a>\n    <a href="/dashboard">Dashboard</a>\n    <a href="/login">Sign in</a>\n    <a href="/api/health">API Health</a>\n    <a href="/missing-page">404 Demo</a>\n  </nav>\n</header>\n'
+__eta.res+='</a>\n  <nav>\n    <a href="/">Home</a>\n    <!-- @demo:start -->\n    <a href="/users">Users</a>\n    <!-- @demo:end -->\n    <a href="/dashboard">Dashboard</a>\n    <a href="/login">Sign in</a>\n    <a href="/api/health">API Health</a>\n    <a href="/missing-page">404 Demo</a>\n  </nav>\n</header>\n'
 
 if (__eta.layout) {
   __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});

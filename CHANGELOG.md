@@ -3,6 +3,30 @@
 Every entry is a released tag. Patch versions fix, minor versions add features (and may
 change behaviour while the project is in 0.x), majors may break.
 
+## 0.9.0
+
+### Starter variants
+
+- `create-horrra` (0.4.0) asks which starter to create when it runs in a terminal:
+  `full` (framework, auth, and the demo domain) or `minimal` (framework + auth only).
+  `--minimal`, `--full`, and `--variant=` skip the prompt, and non-interactive runs default
+  to `full` so CI never blocks.
+- Both variants come from one template. A minimal project deletes the demo files and strips
+  the wiring between `@demo:start` / `@demo:end` markers in `routes/*`, `database/schema.ts`,
+  the seeders, factories, `HomeController`, `User`, `scripts/seed.ts`, and the views. The
+  migration and seeder registries are regenerated, and the view bundle is rebuilt after
+  install.
+- `.horrra.json` records `variant` and `excluded`, so `horrra upgrade` never adds the demo
+  back and diffs a minimal project against a minimal view of the new template.
+
+### Upgrade
+
+- `excluded` paths and `variant` are preserved across upgrades.
+- The generated registries (`database/*/index.ts`) and `resources/views/generated/` are no
+  longer tracked: they are rebuilt, so an upgrade must not patch them.
+- A `file:`, `link:`, or `workspace:` framework dependency is never replaced by a semver
+  range during a `package.json` merge.
+
 ## 0.8.1
 
 - `horrra upgrade` no longer deletes `.gitignore`. Scaffolders write that file because npm

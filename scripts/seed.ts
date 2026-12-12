@@ -11,7 +11,9 @@ import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
 import { Database } from "@horrra/core/Database/Database";
 import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../database/migrations";
+// @demo:start
 import { Post } from "../app/Models/Post";
+// @demo:end
 import { User } from "../app/Models/User";
 import { seeders } from "../database/seeders";
 
@@ -46,9 +48,12 @@ const started = performance.now();
 await seeder.run();
 const duration = (performance.now() - started).toFixed(0);
 
-console.log(
-  `\n✓ done in ${duration}ms, ${await User.count()} users, ${await Post.count()} posts.`,
-);
+const counts = [`${await User.count()} users`];
+// @demo:start
+counts.push(`${await Post.count()} posts`);
+// @demo:end
+
+console.log(`\n✓ done in ${duration}ms, ${counts.join(", ")}.`);
 console.log(`Available seeders: ${Object.keys(seeders).join(", ")}`);
 
 db.close();
