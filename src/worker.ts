@@ -5,29 +5,29 @@
  *
  * Deploy: `bun run deploy` (wrangler). Local: `bun run preview`.
  */
-import type { AppHono } from "@horrra/core/Http/context";
+import type { AppHono } from "horrra-core/Http/context";
 import { createApp } from "../app/Kernel";
-import type { D1DatabaseLike } from "@horrra/core/Database/drivers/D1Driver";
-import { D1Driver } from "@horrra/core/Database/drivers/D1Driver";
-import type { CloudflareQueueLike } from "@horrra/core/Queue/types";
-import { CloudflareQueueDriver } from "@horrra/core/Queue/drivers/CloudflareQueueDriver";
-import { consumeQueueBatch } from "@horrra/core/Queue/Consumer";
-import { Migrator } from "@horrra/core/Database/Migrator";
-import { createPortableSessionStore } from "@horrra/core/Session/factory";
-import { CacheSessionStore } from "@horrra/core/Session/drivers/CacheSessionStore";
-import { kvCacheStore, type KvNamespaceLike } from "@horrra/core/Cache/adapters";
-import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
-import type { CacheStore } from "@horrra/core/Cache/types";
-import { createMailDriver } from "@horrra/core/Mail/factory";
-import { ConsoleLogChannel, JsonLogChannel } from "@horrra/core/Support/logger";
-import type { SessionStore } from "@horrra/core/Session/types";
-import { R2StorageDriver, type R2BucketLike } from "@horrra/core/Storage/drivers/R2StorageDriver";
-import { MemoryStorageDriver } from "@horrra/core/Storage/drivers/MemoryStorageDriver";
-import type { StorageDriver } from "@horrra/core/Storage/types";
-import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseRateLimitStore";
+import type { D1DatabaseLike } from "horrra-core/Database/drivers/D1Driver";
+import { D1Driver } from "horrra-core/Database/drivers/D1Driver";
+import type { CloudflareQueueLike } from "horrra-core/Queue/types";
+import { CloudflareQueueDriver } from "horrra-core/Queue/drivers/CloudflareQueueDriver";
+import { consumeQueueBatch } from "horrra-core/Queue/Consumer";
+import { Migrator } from "horrra-core/Database/Migrator";
+import { createPortableSessionStore } from "horrra-core/Session/factory";
+import { CacheSessionStore } from "horrra-core/Session/drivers/CacheSessionStore";
+import { kvCacheStore, type KvNamespaceLike } from "horrra-core/Cache/adapters";
+import { MemoryCacheStore } from "horrra-core/Cache/drivers/MemoryCacheStore";
+import type { CacheStore } from "horrra-core/Cache/types";
+import { createMailDriver } from "horrra-core/Mail/factory";
+import { ConsoleLogChannel, JsonLogChannel } from "horrra-core/Support/logger";
+import type { SessionStore } from "horrra-core/Session/types";
+import { R2StorageDriver, type R2BucketLike } from "horrra-core/Storage/drivers/R2StorageDriver";
+import { MemoryStorageDriver } from "horrra-core/Storage/drivers/MemoryStorageDriver";
+import type { StorageDriver } from "horrra-core/Storage/types";
+import { DatabaseRateLimitStore } from "horrra-core/RateLimit/drivers/DatabaseRateLimitStore";
 import { createScheduler, defaultTasks } from "../app/Scheduler/tasks";
-import type { Scheduler } from "@horrra/core/Scheduler/Scheduler";
-import { loadConfig } from "@horrra/core/Support/config";
+import type { Scheduler } from "horrra-core/Scheduler/Scheduler";
+import { loadConfig } from "horrra-core/Support/config";
 import { migrations } from "../database/migrations";
 
 export interface WorkerEnv {

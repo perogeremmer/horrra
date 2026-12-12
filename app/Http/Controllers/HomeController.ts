@@ -1,12 +1,12 @@
 import { Controller } from "./Controller";
-import { Cache } from "@horrra/core/Cache/Cache";
-import { csrfToken } from "@horrra/core/Http/Csrf";
-import { Database } from "@horrra/core/Database/Database";
-import { Migrator } from "@horrra/core/Database/Migrator";
+import { Cache } from "horrra-core/Cache/Cache";
+import { csrfToken } from "horrra-core/Http/Csrf";
+import { Database } from "horrra-core/Database/Database";
+import { Migrator } from "horrra-core/Database/Migrator";
 import { migrations } from "../../../database/migrations";
 import { User } from "../../Models/User";
 import { Post } from "../../Models/Post";
-import type { AppContext } from "@horrra/core/Http/context";
+import type { AppContext } from "horrra-core/Http/context";
 
 const FEATURES = [
   "Separate routing: routes/web.ts & routes/api.ts",

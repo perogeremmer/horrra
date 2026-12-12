@@ -1,5 +1,5 @@
-import { BaseModel } from "@horrra/core/Models/BaseModel";
-import { keyOf } from "@horrra/core/Models/relations";
+import { BaseModel } from "horrra-core/Models/BaseModel";
+import { keyOf } from "horrra-core/Models/relations";
 import type { PostRow, UserRow } from "../../database/schema";
 
 export type { UserRow } from "../../database/schema";

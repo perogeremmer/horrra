@@ -44,7 +44,7 @@ const SKIP_DIRS = new Set([
   "dist",
   "coverage",
   ".turbo",
-  // The framework ships as @horrra/core; a local checkout is handled below.
+  // The framework ships as horrra-core; a local checkout is handled below.
   "packages",
 ]);
 const SKIP_FILES = [/^\.env$/, /^\.env\.(?!example$).+$/, /^\.dev\.vars$/, /^\.horrra\.json$/, /\.sqlite$/, /\.sqlite-.*$/, /\.db$/, /\.log$/, /^tsconfig\.tsbuildinfo$/, /^worker-configuration\.d\.ts$/];
@@ -251,7 +251,7 @@ export async function linkLocalCore(templateDir: string, target: string): Promis
   const manifest = JSON.parse(await readFile(file, "utf8")) as {
     dependencies?: Record<string, string>;
   };
-  manifest.dependencies = { ...manifest.dependencies, "@horrra/core": "file:./packages/core" };
+  manifest.dependencies = { ...manifest.dependencies, "horrra-core": "file:./packages/core" };
   await writeFile(file, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 
   return true;
@@ -363,7 +363,7 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
       `✓ ${files} files from ${template.label}` +
         `${envCreated ? ", .env created" : ""}${gitignoreCreated ? ", .gitignore created" : ""}` +
         `${gitInitialized ? ", git initialized" : ""}` +
-        `${localCore ? ", @horrra/core linked from the checkout" : ""}`,
+        `${localCore ? ", horrra-core linked from the checkout" : ""}`,
     );
 
     return { target, files, template: template.label, installed, gitInitialized };

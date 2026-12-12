@@ -1,9 +1,9 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
-import { Session } from "@horrra/core/Session/Session";
-import type { SessionStore } from "@horrra/core/Session/types";
-import { Log } from "@horrra/core/Support/logger";
+import { Session } from "horrra-core/Session/Session";
+import type { SessionStore } from "horrra-core/Session/types";
+import { Log } from "horrra-core/Support/logger";
 import type { AppEnv } from "../context";
 
 /**

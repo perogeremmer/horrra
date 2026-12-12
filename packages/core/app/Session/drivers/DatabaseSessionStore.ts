@@ -1,4 +1,4 @@
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 import type { SessionPayload, SessionStore } from "../types";
 
 interface SessionRow {

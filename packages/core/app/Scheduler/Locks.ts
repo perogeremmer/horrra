@@ -1,5 +1,5 @@
-import { Database } from "@horrra/core/Database/Database";
-import { randomToken } from "@horrra/core/Support/encoding";
+import { Database } from "horrra-core/Database/Database";
+import { randomToken } from "horrra-core/Support/encoding";
 
 export interface SchedulerLockStore {
   readonly name: string;

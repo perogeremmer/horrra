@@ -7,9 +7,9 @@
  * CI, so a migration that forgets a column fails there instead of in
  * production.
  */
-import { defineTable } from "@horrra/core/Database/SchemaTable";
-import type { TableSchema } from "@horrra/core/Database/SchemaTable";
-import type { RefreshTokenRow, RememberTokenRow } from "@horrra/core/Auth/tokens";
+import { defineTable } from "horrra-core/Database/SchemaTable";
+import type { TableSchema } from "horrra-core/Database/SchemaTable";
+import type { RefreshTokenRow, RememberTokenRow } from "horrra-core/Auth/tokens";
 
 // Row types for framework tables come from the package, the app only declares
 // the table shape it migrates.

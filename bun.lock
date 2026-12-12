@@ -5,7 +5,7 @@
     "": {
       "name": "hono-laravel-starter",
       "dependencies": {
-        "@horrra/core": "^0.1.0",
+        "horrra-core": "^0.1.0",
         "eta": "^3.5.0",
         "hono": "^4.6.0",
         "zod": "^3.23.8",
@@ -18,7 +18,7 @@
       },
     },
     "packages/core": {
-      "name": "@horrra/core",
+      "name": "horrra-core",
       "version": "0.1.0",
     },
     "packages/create-horrra": {
@@ -100,7 +100,7 @@
 
     "@fastify/busboy": ["@fastify/busboy@2.1.1", "", {}, "sha512-vBZP4NlzfOlerQTnba4aqZoMhE/a9HY7HRqoOPaETQcSQuWEIyZMHGfVu6w9wGtGK5fED5qRs2DteVCjOH60sA=="],
 
-    "@horrra/core": ["@horrra/core@workspace:packages/core"],
+    "horrra-core": ["horrra-core@workspace:packages/core"],
 
     "@img/sharp-darwin-arm64": ["@img/sharp-darwin-arm64@0.33.5", "", { "optionalDependencies": { "@img/sharp-libvips-darwin-arm64": "1.0.4" }, "os": "darwin", "cpu": "arm64" }, "sha512-UT4p+iz/2H4twwAoLCqfA9UH5pI6DggwKEGuaPy7nCVQ8ZsiY5PIcrRvD1DzuY3qYL07NtIQcWnBSY/heikIFQ=="],
 

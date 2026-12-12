@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { view, viewNames } from "@horrra/core/Views/view";
+import { view, viewNames } from "horrra-core/Views/view";
 
 describe("Eta view engine", () => {
   test("all templates are registered", () => {

@@ -267,7 +267,7 @@ Laravel/Artisan-like workflow, link the bundled `horrra` binary once:
 
 ```bash
 bun link          # or: bun run link
-horrra --version  # horrra 0.7.0
+horrra --version  # horrra 0.8.0
 horrra --help
 ```
 
@@ -308,7 +308,7 @@ Two packages are published from this repository:
 | --- | --- | --- |
 | `horrra` | the CLI (`bunx horrra --help`) and the template source | repository root |
 | `create-horrra` | `bun create horrra my-app` | `packages/create-horrra` |
-| `@horrra/core` | experimental: framework modules consumed as a dependency | `packages/core` |
+| `horrra-core` | the framework runtime, installed as a dependency | `packages/core` |
 
 Installing `horrra` as an application dependency is not part of the normal flow; apps are
 created with `bun create` (see [Scaffolding](#scaffolding)).
@@ -324,13 +324,13 @@ git push origin v0.5.0
 git tag create-horrra-v0.1.0       # publishes create-horrra
 git push origin create-horrra-v0.1.0
 
-git tag core-v0.1.0                # publishes @horrra/core
+git tag core-v0.1.0                # publishes horrra-core
 git push origin core-v0.1.0
 ```
 
-`@horrra/core` must be published **before** a `horrra` tag: the template imports it at
+`horrra-core` must be published **before** a `horrra` tag: the template imports it at
 runtime, so the release workflow refuses to publish a `horrra` version whose
-`@horrra/core` range does not resolve on npm.
+`horrra-core` range does not resolve on npm.
 
 The [Release workflow](.github/workflows/release.yml) and the
 [create-horrra workflow](.github/workflows/release-create.yml) check that the tag matches the
@@ -415,7 +415,7 @@ overwritten.
 
 ```bash
 horrra upgrade                       # dry run against the latest release
-horrra upgrade --to=0.7.0            # pin a version
+horrra upgrade --to=0.8.0            # pin a version
 horrra upgrade --to=../horrra        # or a local checkout
 horrra upgrade --apply               # write the safe changes, then:
 bun install && bun run migrate && bun run build
@@ -430,7 +430,7 @@ bun install && bun run migrate && bun run build
 - The report lists env keys missing from your `.env`. Nothing writes to `.env`.
 - Database changes are ordinary migrations: `bun run migrate` applies only the new ones.
 
-Projects scaffolded before 0.7.0 have no `.horrra.json`; pass `--from=<version>` once.
+Projects scaffolded before 0.8.0 have no `.horrra.json`; pass `--from=<version>` once.
 `bunx horrra upgrade` works there too, because the command runs from the CLI's own copy.
 
 Full instructions, conflict resolution, and the tracked file rules: [UPGRADING.md](UPGRADING.md).
@@ -502,7 +502,7 @@ database/
   seeders/                      # DatabaseSeeder, UserSeeder, PostSeeder
   seeders/index.ts              # auto-generated registry (do not edit)
 docs/laravel-parity.md          # feature inventory against Laravel
-packages/core/                  # @horrra/core, the framework as a dependency
+packages/core/                  # horrra-core, the framework as a dependency
   app/
     Auth/                       # Gate, refresh/remember tokens, auth model contract
     Cache/                      # Cache facade + memory/Redis/KV/Upstash stores
@@ -594,7 +594,7 @@ GET     /api/users/:id      api.users.show
 
 ## Middleware
 
-Global middleware is registered in `@horrra/core/Http/Middleware` (`app` registers it):
+Global middleware is registered in `horrra-core/Http/Middleware` (`app` registers it):
 
 | Middleware | Purpose |
 | --- | --- |
@@ -622,7 +622,7 @@ runs. Multipart uploads are exempt because they are bounded by `UPLOAD_MAX_BYTES
 Token authentication:
 
 ```ts
-import { authenticate } from "@horrra/core/Http/Middleware/auth";
+import { authenticate } from "horrra-core/Http/Middleware/auth";
 
 app.use("/api/users/*", authenticate(container.config));
 ```
@@ -638,7 +638,7 @@ Controllers receive the container (config, db, queue, sessionStore, storage) and
 
 ```ts
 import { Controller } from "./Controller";
-import { HttpError } from "@horrra/core/Support/HttpError";
+import { HttpError } from "horrra-core/Support/HttpError";
 import { User, type UserRow } from "../../Models/User";
 import type { AppContext } from "../context";
 
@@ -751,7 +751,7 @@ another site.
 Two modes share one set of primitives: stateless JWT for APIs, cookie sessions for pages.
 
 ```ts
-import { signJwt, verifyJwt } from "@horrra/core/Support/jwt";
+import { signJwt, verifyJwt } from "horrra-core/Support/jwt";
 
 const token = await signJwt(
   { sub: String(user.id), email: user.email, role: user.role },
@@ -995,7 +995,7 @@ What `BaseModel` handles:
 ## Database & migrations
 
 The application only depends on the `DatabaseDriver` contract
-(`@horrra/core/Database/types`):
+(`horrra-core/Database/types`):
 
 | Runtime | Driver |
 | --- | --- |
@@ -1005,7 +1005,7 @@ The application only depends on the `DatabaseDriver` contract
 ### Raw queries
 
 ```ts
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 
 const rows = await Database.raw<{ id: number; email: string }>(
   "SELECT id, email FROM users WHERE role = ? ORDER BY id DESC LIMIT ?",
@@ -1059,7 +1059,7 @@ accept either:
 
 ```ts
 // database/migrations/0004_create_comments.ts
-import type { Migration } from "@horrra/core/Database/Migrator";
+import type { Migration } from "horrra-core/Database/Migrator";
 
 export const migration: Migration = {
   name: "0004_create_comments",
@@ -1232,7 +1232,7 @@ as `container.storage`.
 One store contract (`get`, `set` with TTL, `delete`) behind a small facade:
 
 ```ts
-import { Cache } from "@horrra/core/Cache/Cache";
+import { Cache } from "horrra-core/Cache/Cache";
 
 await Cache.put("user:1", user, 60);
 const cached = await Cache.get<UserRow>("user:1"); // arbitrary types are fine here
@@ -1266,7 +1266,7 @@ A fixed-window limiter that works on both runtimes. Login/register are limited p
 uploads per user out of the box; both use the same middleware:
 
 ```ts
-import { rateLimit, userOrIpKey } from "@horrra/core/Http/Middleware/rateLimit";
+import { rateLimit, userOrIpKey } from "horrra-core/Http/Middleware/rateLimit";
 
 const authLimit = rateLimit(container, { scope: "auth" });          // per IP
 app.post("/api/auth/login", authLimit, auth.login);
@@ -1303,7 +1303,7 @@ with `INCR` plus `EXPIRE` and pass it as `container.rateLimitStore`.
 Dispatch jobs from anywhere:
 
 ```ts
-import { Queue } from "@horrra/core/Queue/Queue";
+import { Queue } from "horrra-core/Queue/Queue";
 
 await Queue.dispatch("send-welcome-email", { email, name, userId });
 ```
@@ -1388,7 +1388,7 @@ crons = ["0 * * * *", "*/15 * * * *"]
 `Mail` hides the transport behind a driver, and templates are plain Eta:
 
 ```ts
-import { Mail } from "@horrra/core/Mail/Mail";
+import { Mail } from "horrra-core/Mail/Mail";
 
 await Mail.send({ to: "budi@example.com", subject: "Hello", text: "Body" });
 
@@ -1439,7 +1439,7 @@ export class WelcomeNotification extends Notification {
 `Crypt` wraps AES-256-GCM with a key derived from `APP_KEY`, so it works on Bun and Workers:
 
 ```ts
-import { Crypt } from "@horrra/core/Support/Crypt";
+import { Crypt } from "horrra-core/Support/Crypt";
 
 const token = await Crypt.encrypt({ userId: 7 });
 const data = await Crypt.decrypt<{ userId: number }>(token);
@@ -1453,7 +1453,7 @@ const data = await Crypt.decrypt<{ userId: number }>(token);
 ### Localization
 
 ```ts
-import { Lang, registerCatalogs, t } from "@horrra/core/Support/lang";
+import { Lang, registerCatalogs, t } from "horrra-core/Support/lang";
 import { catalogs } from "../app/Lang";
 
 // createApp already does this, shown here for scripts and one-off tooling.
@@ -1476,7 +1476,7 @@ t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
 ### Logging
 
 ```ts
-import { Log } from "@horrra/core/Support/logger";
+import { Log } from "horrra-core/Support/logger";
 
 Log.info("user login", { userId: 7 });
 Log.error("payment failed", { orderId: 12 });
@@ -1654,7 +1654,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 | `composer create-project laravel/laravel my-app` | `bun create perogeremmer/horrra my-app` |
 | `routes/web.php` | `routes/web.ts` |
 | `routes/api.php` | `routes/api.ts` |
-| `app/Http/Middleware` | `@horrra/core/Http/Middleware` (registered by `app/Kernel.ts`) |
+| `app/Http/Middleware` | `horrra-core/Http/Middleware` (registered by `app/Kernel.ts`) |
 | `app/Http/Controllers` | `app/Http/Controllers/` |
 | `app/Models/User.php` | `app/Models/User.ts` |
 | `DB::table(...)` | `Database.raw(...)` |

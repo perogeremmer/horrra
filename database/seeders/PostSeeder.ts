@@ -1,7 +1,7 @@
 import { Seeder } from "./Seeder";
 import { User, type UserRow } from "../../app/Models/User";
 import { Post } from "../../app/Models/Post";
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 
 export class PostSeeder extends Seeder {
   readonly name = "PostSeeder";

@@ -3,9 +3,31 @@
 Every entry is a released tag. Patch versions fix, minor versions add features (and may
 change behaviour while the project is in 0.x), majors may break.
 
-## 0.7.0
+## 0.8.0
 
-Session work and the upgrade path.
+Sessions, the upgrade path, and the framework as a dependency. `0.7.0` was prepared but
+never published, so its work ships here.
+
+### Framework extraction
+
+- New `horrra-core` 0.1.0: the runtime moved out of `app/` into a package. Support, Database
+  (drivers, migrator, transaction, schema builder), Storage, Session, Cache, RateLimit, Views,
+  Mail, Notifications, Queue, Http and its middleware, Container, Auth (Gate, refresh and
+  remember tokens), `BaseModel`/relations, and the scheduler. `app/` now holds only
+  application code.
+- Three contracts are wired by the app in `app/Kernel.ts`: `useAuthModel(User)` for
+  middleware, `registerCatalogs(catalogs)` for translations, and
+  `registerTemplates(templates)` for views.
+- `horrra-core` is a plain dependency, so framework fixes arrive with
+  `bun update horrra-core` instead of a file merge. `horrra upgrade` now only diffs the files
+  you own.
+- Scaffolding from a local checkout copies `packages/core` and links it with
+  `file:./packages/core`, so offline development works without publishing first. Published
+  templates use the semver range.
+- The `horrra` release workflow refuses to publish while its `horrra-core` range does not
+  resolve on npm.
+
+### Sessions and upgrades
 
 - **Sliding sessions**: `SESSION_SLIDING` (default on) renews the expiry and the cookie on
   every request. `SESSION_TTL` now defaults to two days, so an active user is not logged out

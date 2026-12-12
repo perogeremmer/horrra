@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { createTestContext, type TestContext } from "../helpers";
-import { Scheduler, type ScheduledTask } from "@horrra/core/Scheduler/Scheduler";
+import { Scheduler, type ScheduledTask } from "horrra-core/Scheduler/Scheduler";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 
 const ROOT = join(import.meta.dir, "..", "..");
 

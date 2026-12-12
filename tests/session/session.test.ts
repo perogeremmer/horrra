@@ -2,21 +2,21 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Session } from "@horrra/core/Session/Session";
-import { MemorySessionStore } from "@horrra/core/Session/drivers/MemorySessionStore";
-import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
-import { FileSessionStore } from "@horrra/core/Session/drivers/FileSessionStore";
-import { CacheSessionStore } from "@horrra/core/Session/drivers/CacheSessionStore";
+import { Session } from "horrra-core/Session/Session";
+import { MemorySessionStore } from "horrra-core/Session/drivers/MemorySessionStore";
+import { DatabaseSessionStore } from "horrra-core/Session/drivers/DatabaseSessionStore";
+import { FileSessionStore } from "horrra-core/Session/drivers/FileSessionStore";
+import { CacheSessionStore } from "horrra-core/Session/drivers/CacheSessionStore";
 import {
   bunRedisCacheStore,
   kvCacheStore,
   upstashCacheStore,
   type KvNamespaceLike,
   type RedisClientLike,
-} from "@horrra/core/Cache/adapters";
-import type { CacheStore } from "@horrra/core/Cache/types";
+} from "horrra-core/Cache/adapters";
+import type { CacheStore } from "horrra-core/Cache/types";
 import { createTestContext, type TestContext } from "../helpers";
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 
 const TTL = 7200;
 
