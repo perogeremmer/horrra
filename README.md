@@ -332,6 +332,11 @@ git push origin core-v0.1.0
 runtime, so the release workflow refuses to publish a `horrra` version whose
 `@horrra/core` range does not resolve on npm.
 
+A brand new package name goes through npm's staged publish: the CLI reports success, but the
+registry serves a `0.0.0-stage` placeholder until the release is approved in the npm web UI.
+Approve it (the package shows a pending release for the org owner) and wait until
+`npm view @horrra/core version` prints the real version before tagging the template.
+
 The [Release workflow](.github/workflows/release.yml) and the
 [create-horrra workflow](.github/workflows/release-create.yml) check that the tag matches the
 package version, then run build, typecheck, tests, and `npm publish --provenance`. Both need
