@@ -56,6 +56,7 @@ describe("schema:check", () => {
       "posts",
       "rateLimits",
       "refreshTokens",
+      "rememberTokens",
       "schedulerLocks",
       "sessions",
       "uploads",

@@ -2,6 +2,7 @@ import { Scheduler, type ScheduledTask } from "./Scheduler";
 import { DatabaseSessionStore } from "../Session/drivers/DatabaseSessionStore";
 import { DatabaseRateLimitStore } from "../RateLimit/drivers/DatabaseRateLimitStore";
 import { refreshTokens } from "../Auth/RefreshTokens";
+import { rememberTokens } from "../Auth/RememberTokens";
 
 /**
  * Default tasks. Their cron expressions must match the ones in
@@ -23,6 +24,14 @@ export function defaultTasks(): ScheduledTask[] {
       async run() {
         const removed = await refreshTokens.prune();
         console.log(`[cron] refresh_tokens.prune: ${removed} expired or revoked tokens deleted`);
+      },
+    },
+    {
+      name: "remember_tokens.prune",
+      cron: "0 * * * *",
+      async run() {
+        const removed = await rememberTokens.prune();
+        console.log(`[cron] remember_tokens.prune: ${removed} expired tokens deleted`);
       },
     },
     {

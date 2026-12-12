@@ -198,10 +198,11 @@ describe("Scheduler overlap protection", () => {
     expect(runs).toBe(2);
   });
 
-  test("default tasks still register three entries", () => {
+  test("default tasks register every pruner", () => {
     expect(defaultTasks().map((item) => item.name)).toEqual([
       "sessions.prune",
       "refresh_tokens.prune",
+      "remember_tokens.prune",
       "rate_limits.prune",
     ]);
   });

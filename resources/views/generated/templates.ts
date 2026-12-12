@@ -71,7 +71,7 @@ __eta.res+='">\n    <input type="hidden" name="_token" value="'
 __eta.res+=__eta.e(it.csrfToken)
 __eta.res+='" />\n\n    <label for="email">Email</label>\n    <input id="email" type="email" name="email" value="'
 __eta.res+=__eta.e(it.email)
-__eta.res+='" autocomplete="email" required />\n\n    <label for="password">Password</label>\n    <input id="password" type="password" name="password" autocomplete="current-password" required />\n\n    <button type="submit">Sign in</button>\n  </form>\n</section>\n'
+__eta.res+='" autocomplete="email" required />\n\n    <label for="password">Password</label>\n    <input id="password" type="password" name="password" autocomplete="current-password" required />\n\n    <label class="remember">\n      <input type="checkbox" name="remember" value="1" /> Keep me signed in for 30 days\n    </label>\n\n    <button type="submit">Sign in</button>\n  </form>\n</section>\n'
 
 if (__eta.layout) {
   __eta.res = include (__eta.layout, {...it, body: __eta.res, ...__eta.layoutData});

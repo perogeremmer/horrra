@@ -5,8 +5,12 @@ import { HttpError } from "../../Support/HttpError";
 import { needsRehash, hashPassword, verifyPassword } from "../../Support/hash";
 import { User } from "../../Models/User";
 import { csrfToken } from "../Csrf";
+import { rememberTokens } from "../../Auth/RememberTokens";
+import { writeCookie } from "../cookies";
+import { clientIp } from "../Middleware/rateLimit";
 import { route } from "../Router";
 import { redirectTo, safeRedirectPath } from "../redirect";
+import { forgetCookie } from "../cookies";
 import type { AppContext } from "../context";
 
 const loginSchema = z.object({
@@ -68,12 +72,34 @@ export class WebAuthController extends Controller {
     session.regenerate();
     session.set("user_id", user.id);
 
+    // Optional remember me cookie, independent from the session lifetime.
+    const body = (await c.req.parseBody().catch(() => ({}))) as Record<string, unknown>;
+    const remember = body.remember;
+    if (remember === "1" || remember === "on" || remember === "true") {
+      const token = await rememberTokens.issue(
+        user.id,
+        { userAgent: c.req.header("user-agent"), ip: clientIp(c) },
+        this.container.config.rememberTtlSeconds,
+      );
+      writeCookie(c, this.container.config, this.container.config.rememberCookie, token.cookieValue, {
+        maxAge: token.ttlSeconds,
+      });
+    }
+
     const next = safeRedirectPath(c.req.query("next") ?? null, route("dashboard"));
     return redirectTo(c, next, 303);
   };
 
   /** POST /logout */
   logout = async (c: AppContext) => {
+    const { config } = this.container;
+    const cookie = c.req
+      .header("cookie")
+      ?.match(new RegExp(`(?:^|;\\s*)${config.rememberCookie}=([^;]+)`))?.[1];
+
+    if (cookie) await rememberTokens.revoke(decodeURIComponent(cookie));
+
+    forgetCookie(c, config, config.rememberCookie);
     c.get("session")?.invalidate();
     return redirectTo(c, route("home"), 303);
   };

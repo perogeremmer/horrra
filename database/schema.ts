@@ -133,6 +133,30 @@ export const refreshTokens = defineTable<RefreshTokenRow>("refresh_tokens", [
   "ip",
 ]);
 
+/* ------------------------------------------------------- remember tokens */
+
+export interface RememberTokenRow {
+  id: number;
+  user_id: number;
+  selector: string;
+  validator_hash: string;
+  expires_at: string;
+  created_at: string | null;
+  user_agent: string | null;
+  ip: string | null;
+}
+
+export const rememberTokens = defineTable<RememberTokenRow>("remember_tokens", [
+  "id",
+  "user_id",
+  "selector",
+  "validator_hash",
+  "expires_at",
+  "created_at",
+  "user_agent",
+  "ip",
+]);
+
 /* ------------------------------------------------------------- failed jobs */
 
 export interface FailedJobRow {
@@ -230,6 +254,7 @@ export const schemaTables = {
   notifications,
   refreshTokens,
   failedJobs,
+  rememberTokens,
   schedulerLocks,
   sessions,
   rateLimits,
@@ -245,6 +270,7 @@ export interface TableRows {
   notifications: NotificationRow;
   refreshTokens: RefreshTokenRow;
   failedJobs: FailedJobRow;
+  rememberTokens: RememberTokenRow;
   schedulerLocks: SchedulerLockRow;
   sessions: SessionRow;
   rateLimits: RateLimitRow;

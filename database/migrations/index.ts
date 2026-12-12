@@ -12,6 +12,7 @@ import { migration as migration_0008CreateNotifications_6 } from "./0008_create_
 import { migration as migration_0009CreateFailedJobs_7 } from "./0009_create_failed_jobs";
 import { migration as migration_0010CreateRefreshTokens_8 } from "./0010_create_refresh_tokens";
 import { migration as migration_0011CreateSchedulerLocks_9 } from "./0011_create_scheduler_locks";
+import { migration as migration_0012CreateRememberTokens_10 } from "./0012_create_remember_tokens";
 
 export const migrations: Migration[] = [
   migration_0001CreateUsers_0,
@@ -24,4 +25,5 @@ export const migrations: Migration[] = [
   migration_0009CreateFailedJobs_7,
   migration_0010CreateRefreshTokens_8,
   migration_0011CreateSchedulerLocks_9,
+  migration_0012CreateRememberTokens_10,
 ];
