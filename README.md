@@ -24,6 +24,7 @@ One codebase, two runtimes.
 - [CLI](#cli)
 - [Package](#package)
 - [Scaffolding](#scaffolding)
+- [Upgrading](#upgrading)
 - [Generators](#generators)
 - [Directory structure](#directory-structure)
 - [Routing](#routing)
@@ -233,6 +234,7 @@ below is also available as `horrra <command>` once you run `bun link`, see [CLI]
 | `bun run make:controller Post` | Generate `app/Http/Controllers/PostController.ts` |
 | `bun run make:migration create_posts` | Generate a migration and refresh the registry |
 | `bun run make:seeder Post` | Generate `database/seeders/PostSeeder.ts` and register it |
+| `bun run upgrade` | Diff this project against a newer template (dry run, `--apply` writes) |
 | `bun run scaffold my-app` | Create a project from this checkout (maintainers/offline) |
 | `bun run create-horrra my-app` | Run the `create-horrra` package from this checkout |
 | `bun run migrate` | Run pending migrations as a new batch |
@@ -265,13 +267,14 @@ Laravel/Artisan-like workflow, link the bundled `horrra` binary once:
 
 ```bash
 bun link          # or: bun run link
-horrra --version  # horrra 0.3.0
+horrra --version  # horrra 0.7.0
 horrra --help
 ```
 
 The CLI is a thin wrapper around package.json scripts, with no magic and no hidden build steps:
 
 ```bash
+horrra upgrade                    # compare with the latest release (dry run)
 horrra run                        # bun run dev
 horrra serve                      # bun run start
 horrra migrate                    # apply pending migrations
@@ -289,6 +292,9 @@ horrra typecheck
 
 Aliases: `run` = `dev`, `serve` = `start`. Any other package.json script can be invoked
 directly too (`horrra test:watch`, `horrra cf-typegen`, `horrra deploy`).
+
+`horrra upgrade` is the one built-in command: it runs from the CLI's own copy, so
+`bunx horrra upgrade` can upgrade a project scaffolded by an older version.
 
 Why keep both? Linking is opt-in and machine-specific, while `bun run` works in any
 checkout and in CI without a global install. `horrra <command>` simply spawns
@@ -390,8 +396,37 @@ and writes `.env` from `.env.example`. Run `git init` afterwards, since the copi
 no repository.
 
 `bun run scaffold` is deliberately *not* exposed as `horrra scaffold`: the `horrra` binary
-only manages an existing project (the `php artisan` role). This helper is also the engine a
-future `create-horrra` package will use.
+only manages an existing project (the `php artisan` role). `create-horrra` is the end-user
+path; this helper is for working on the starter itself.
+
+## Upgrading
+
+The scaffolders write `.horrra.json`: the template version plus the sha256 of every file as
+delivered. `horrra upgrade` uses it for a three-way diff, so your own changes are never
+overwritten.
+
+```bash
+horrra upgrade                       # dry run against the latest release
+horrra upgrade --to=0.7.0            # pin a version
+horrra upgrade --to=../horrra        # or a local checkout
+horrra upgrade --apply               # write the safe changes, then:
+bun install && bun run migrate && bun run build
+```
+
+- Files you did not touch are updated, added, or removed with the template.
+- Files you changed are kept. When the template changed them too, the new version lands in
+  `<path>.new` and you merge by hand. `--force` takes the template version and keeps a `.bak`.
+- `package.json` is merged key by key: new scripts and dependencies are added, upstream
+  version bumps apply only where you had not overridden them, and your extra dependencies
+  stay.
+- The report lists env keys missing from your `.env`. Nothing writes to `.env`.
+- Database changes are ordinary migrations: `bun run migrate` applies only the new ones.
+
+Projects scaffolded before 0.7.0 have no `.horrra.json`; pass `--from=<version>` once.
+`bunx horrra upgrade` works there too, because the command runs from the CLI's own copy.
+
+Full instructions, conflict resolution, and the tracked file rules: [UPGRADING.md](UPGRADING.md).
+Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Generators
 
@@ -474,7 +509,9 @@ app/
   Storage/                      # StorageDriver (local, R2, memory) + Uploader
   Support/                      # config, Crypt, jwt, hash, encoding, fileType, lang, logger
   Views/                        # Eta engine and precompile options
-bin/horrra.ts                   # CLI: run, migrate, make:*, queue:*, route:list
+app/Upgrade/                    # three-way diff behind `horrra upgrade`
+.horrra.json                    # template provenance (version + file hashes)
+bin/horrra.ts                   # CLI: run, upgrade, migrate, make:*, queue:*, route:list
 database/
   factories/                    # UserFactory, PostFactory, UploadFactory
   migrations/                   # 0001 users ... 0009 failed_jobs
@@ -486,7 +523,7 @@ packages/create-horrra/         # bun create horrra my-app (published separately
 resources/views/                # layouts, partials, home, users, auth, emails, errors
   generated/templates.ts        # precompiled Eta bundle (generated, do not edit)
 routes/web.ts · routes/api.ts   # web (HTML) and api (JSON) routes
-scripts/                        # build-*, make, scaffold, migrate, seed, schedule, queue, routes
+scripts/                        # build-*, make, scaffold, upgrade, migrate, seed, schedule, queue, routes
 src/server.ts                   # Bun entry point
 src/worker.ts                   # Cloudflare Workers entry point (fetch, queue, scheduled)
 tests/                          # http, models, database, session, storage, mail, scheduler

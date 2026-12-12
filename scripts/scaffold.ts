@@ -29,6 +29,7 @@ import { cp, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/pro
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
+import { buildManifest, writeManifest } from "../app/Upgrade/manifest";
 
 const DEFAULT_TEMPLATE_URL = "https://github.com/perogeremmer/horrra.git";
 const CLI_ROOT = join(import.meta.dir, "..");
@@ -48,6 +49,7 @@ const SKIP_FILES = [
   /^\.env$/,
   /^\.env\.(?!example$).+$/,
   /^\.dev\.vars$/,
+  /^\.horrra\.json$/,
   /\.sqlite$/,
   /\.sqlite-.*$/,
   /\.db$/,
@@ -119,6 +121,17 @@ function assertProjectName(name: string): void {
 
 function isRemote(source: string): boolean {
   return /^(https?|git|ssh):\/\//.test(source) || /^git@/.test(source) || /^gh:/.test(source);
+}
+
+async function templateVersion(dir: string): Promise<string> {
+  try {
+    const parsed = JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as {
+      version?: string;
+    };
+    return parsed.version ?? "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
 }
 
 async function looksLikeHorrraTemplate(dir: string): Promise<boolean> {
@@ -291,7 +304,12 @@ try {
     await rewriteManifest(target, options.name);
     await createEnvFile(target);
 
-    console.log(`✓ ${total} files copied from ${template.dir}`);
+    // Provenance lets `horrra upgrade` tell local edits from template changes.
+    const version = await templateVersion(template.dir);
+    const manifest = await buildManifest(target, { version, source: template.dir });
+    await writeManifest(target, manifest);
+
+    console.log(`✓ ${total} files copied from ${template.dir} (template ${version})`);
   } finally {
     await template.cleanup?.();
   }

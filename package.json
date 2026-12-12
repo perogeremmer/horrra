@@ -1,6 +1,6 @@
 {
   "name": "horrra",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A Laravel-flavored Hono starter for Bun and Cloudflare Workers: routing, middleware, models, migrations, queues, and Eta templates.",
   "license": "MIT",
   "author": "perogeremmer",
@@ -41,6 +41,7 @@
     "make:migration": "bun run scripts/make.ts migration",
     "make:seeder": "bun run scripts/make.ts seeder",
     "scaffold": "bun run scripts/scaffold.ts",
+    "upgrade": "bun run scripts/upgrade.ts",
     "deploy": "bun run build && wrangler deploy",
     "preview": "bun run build && wrangler dev",
     "migrate": "bun run scripts/migrate.ts",
@@ -93,7 +94,10 @@
     "README.md",
     "LICENSE",
     "tests/example.test.ts",
-    "tests/helpers.ts"
+    "tests/helpers.ts",
+    "docs",
+    "UPGRADING.md",
+    "CHANGELOG.md"
   ],
   "publishConfig": {
     "access": "public"

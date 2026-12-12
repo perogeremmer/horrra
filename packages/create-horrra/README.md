@@ -30,3 +30,17 @@ What it does:
 4. Runs `git init` and `bun install` unless told otherwise.
 
 The template itself lives in the [horrra](https://github.com/perogeremmer/horrra) repository.
+
+## Provenance
+
+After copying the template, `create-horrra` writes `.horrra.json` with the template version
+and the sha256 of every delivered file. `horrra upgrade` in the new project uses it to tell
+your edits from upstream changes:
+
+```bash
+cd my-app
+bunx horrra upgrade            # dry run
+bunx horrra upgrade --apply
+```
+
+See [UPGRADING.md](../../UPGRADING.md) in the `horrra` package.

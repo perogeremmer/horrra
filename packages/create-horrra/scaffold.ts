@@ -8,6 +8,7 @@
  *   4. the published `horrra` package on npm (default)
  */
 import { cp, mkdtemp, readdir, readFile, rm, writeFile, mkdir } from "node:fs/promises";
+import { writeProvenance } from "./provenance";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
@@ -37,7 +38,7 @@ coverage/
 `;
 
 const SKIP_DIRS = new Set(["node_modules", ".git", ".wrangler", "dist", "coverage", ".turbo"]);
-const SKIP_FILES = [/^\.env$/, /^\.env\.(?!example$).+$/, /^\.dev\.vars$/, /\.sqlite$/, /\.sqlite-.*$/, /\.db$/, /\.log$/, /^tsconfig\.tsbuildinfo$/, /^worker-configuration\.d\.ts$/];
+const SKIP_FILES = [/^\.env$/, /^\.env\.(?!example$).+$/, /^\.dev\.vars$/, /^\.horrra\.json$/, /\.sqlite$/, /\.sqlite-.*$/, /\.db$/, /\.log$/, /^tsconfig\.tsbuildinfo$/, /^worker-configuration\.d\.ts$/];
 const SKIP_PATHS = [".github/workflows/release.yml"];
 
 export class ScaffoldError extends Error {}
@@ -114,6 +115,17 @@ async function extractTarball(tarball: string, registry: string): Promise<Templa
   } catch (error) {
     await cleanup();
     throw error;
+  }
+}
+
+async function templateVersion(dir: string): Promise<string> {
+  try {
+    const parsed = JSON.parse(await readFile(join(dir, "package.json"), "utf8")) as {
+      version?: string;
+    };
+    return parsed.version ?? "0.0.0";
+  } catch {
+    return "0.0.0";
   }
 }
 
@@ -297,6 +309,12 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
     await rewriteManifest(target, options.name);
     const envCreated = await writeEnvFile(target);
     const gitignoreCreated = await writeGitignore(target);
+
+    // Provenance lets `horrra upgrade` tell local edits from template changes.
+    await writeProvenance(target, {
+      version: await templateVersion(template.dir),
+      source: template.label,
+    });
 
     let gitInitialized = false;
     if (options.git && !existsSync(join(target, ".git"))) {
