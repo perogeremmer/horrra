@@ -365,12 +365,20 @@ template, rewrites `package.json` for your app name, writes `.env` from `.env.ex
 initializes git, and runs `bun install`. It also writes a `.gitignore` because npm tarballs
 cannot carry one, and it skips the starter's release workflows.
 
-Prefer no helper? Bun can copy the GitHub template directly, and you do the two small steps
-by hand (`.env`, and editing `name` in `package.json`):
+Prefer no helper? Bun can copy the GitHub template directly, but you get the **repository
+as-is**: the full test suite, `docs/`, the CI workflows, and `packages/core` linked through
+the `workspaces` field, so the framework comes from that local copy instead of npm. That is
+handy when you want to hack on the starter, and `create-horrra` is the route for a clean app.
 
 ```bash
 bun create perogeremmer/horrra my-app
+cd my-app
+cp .env.example .env      # there is no .env, the repository ignores it
+bun run migrate
 ```
+
+Bun names the project after the directory. There is no `.horrra.json`, so the first
+`horrra upgrade` needs a baseline: `bunx horrra upgrade --from=0.8.1`.
 
 Options for `create-horrra`:
 
