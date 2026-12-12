@@ -14,7 +14,7 @@ import {
   base64UrlEncode,
   decodeBase64UrlText,
   textEncoder,
-} from "./encoding";
+} from "@horrra/core/Support/encoding";
 
 export type JwtAlgorithm = "HS256" | "HS384" | "HS512";
 

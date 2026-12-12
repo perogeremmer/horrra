@@ -1,4 +1,4 @@
-import { hashPassword } from "../../app/Support/hash";
+import { hashPassword } from "@horrra/core/Support/hash";
 import { fakeEmail, fakeName } from "../../app/Support/fake";
 import { User, type UserRow } from "../../app/Models/User";
 import { Factory, type Attributes } from "./Factory";

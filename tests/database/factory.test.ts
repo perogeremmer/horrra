@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
 import { Database } from "../../app/Database/Database";
-import { verifyPassword } from "../../app/Support/hash";
+import { verifyPassword } from "@horrra/core/Support/hash";
 import { posts, uploads, users } from "../../database/factories";
 import { User, type UserRow } from "../../app/Models/User";
 

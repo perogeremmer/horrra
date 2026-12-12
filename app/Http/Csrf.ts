@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
-import { randomToken, timingSafeEqual } from "../Support/encoding";
-import { HttpError } from "../Support/HttpError";
+import { randomToken, timingSafeEqual } from "@horrra/core/Support/encoding";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import type { AppContext, AppEnv } from "./context";
 
 /** Session name the token is stored under, and the header/field that carry it. */

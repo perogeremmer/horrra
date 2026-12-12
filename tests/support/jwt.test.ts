@@ -7,7 +7,7 @@ import {
   verifyJwt,
   type JwtAlgorithm,
 } from "../../app/Support/jwt";
-import { timingSafeEqual } from "../../app/Support/encoding";
+import { timingSafeEqual } from "@horrra/core/Support/encoding";
 
 const SECRET = "test-secret-please-change-me-32-bytes";
 

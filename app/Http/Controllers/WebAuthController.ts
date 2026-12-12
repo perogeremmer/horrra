@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest, ValidationError } from "../FormRequest";
-import { HttpError } from "../../Support/HttpError";
-import { needsRehash, hashPassword, verifyPassword } from "../../Support/hash";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import { needsRehash, hashPassword, verifyPassword } from "@horrra/core/Support/hash";
 import { User } from "../../Models/User";
 import { csrfToken } from "../Csrf";
 import { rememberTokens } from "../../Auth/RememberTokens";

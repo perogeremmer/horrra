@@ -1,4 +1,4 @@
-import { HttpError } from "./HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import type { AppContext } from "../Http/context";
 
 /**

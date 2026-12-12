@@ -1,6 +1,6 @@
-import { randomToken } from "../Support/encoding";
+import { randomToken } from "@horrra/core/Support/encoding";
 import { detectFileType } from "../Support/fileType";
-import { HttpError } from "../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import type { UploadedFile } from "../Support/UploadedFile";
 import type { StorageDriver, UploadKind } from "./types";
 

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest } from "../FormRequest";
-import { HttpError } from "../../Support/HttpError";
-import { randomToken } from "../../Support/encoding";
-import { hashPassword, needsRehash, verifyPassword } from "../../Support/hash";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import { randomToken } from "@horrra/core/Support/encoding";
+import { hashPassword, needsRehash, verifyPassword } from "@horrra/core/Support/hash";
 import { signJwt } from "../../Support/jwt";
 import {
   refreshTokens,

@@ -49,6 +49,18 @@ jobs:
             exit 1
           fi
 
+      # The template imports @horrra/core at runtime, so a template release is
+      # only valid when that dependency already exists on npm.
+      - name: Check @horrra/core is published
+        run: |
+          RANGE=$(node -p "require('./package.json').dependencies['@horrra/core'] || ''")
+          if [ -z "$RANGE" ]; then
+            echo "package.json has no @horrra/core dependency" >&2
+            exit 1
+          fi
+          npm view "@horrra/core@$RANGE" version > /tmp/core-version
+          echo "resolved $(cat /tmp/core-version)"
+
       - name: Publish
         run: npm publish --provenance --access public
         env:

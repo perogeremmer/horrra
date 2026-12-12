@@ -23,7 +23,11 @@ const IGNORED_DIRS = new Set([
   "storage",
 ]);
 
-const IGNORED_PATHS = [".github/workflows/release.yml", ".github/workflows/release-create.yml"];
+const IGNORED_PATHS = [
+  ".github/workflows/release.yml",
+  ".github/workflows/release-create.yml",
+  ".github/workflows/release-core.yml",
+];
 
 const IGNORED_FILES = [
   /^\.env$/,

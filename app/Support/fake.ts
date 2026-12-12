@@ -2,7 +2,7 @@
  * Fake data helper for factories and tests. Deliberately dependency free:
  * just readable, stable random values rather than a full faker.
  */
-import { randomToken } from "./encoding";
+import { randomToken } from "@horrra/core/Support/encoding";
 
 const FIRST_NAMES = [
   "Budi",

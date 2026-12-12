@@ -172,7 +172,7 @@ export class ${className}Controller extends Controller {
   if (plain) return base;
 
   return `import { Controller } from "./Controller";
-import { HttpError } from "../../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { ${className}, type ${className}Row } from "../../Models/${className}";
 import type { AppContext } from "../context";
 

@@ -6,7 +6,7 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix, sep } from "node:path";
-import { sha256 } from "../Support/hash";
+import { sha256 } from "@horrra/core/Support/hash";
 
 export const IGNORED_DIRS = new Set([
   "node_modules",
@@ -21,7 +21,11 @@ export const IGNORED_DIRS = new Set([
 ]);
 
 /** Starter-only automation that must never land in (or be added to) an app. */
-export const IGNORED_PATHS = [".github/workflows/release.yml", ".github/workflows/release-create.yml"];
+export const IGNORED_PATHS = [
+  ".github/workflows/release.yml",
+  ".github/workflows/release-create.yml",
+  ".github/workflows/release-core.yml",
+];
 
 const IGNORED_FILES = [
   /^\.env$/,

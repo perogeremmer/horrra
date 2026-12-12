@@ -1,6 +1,6 @@
 import { Controller } from "./Controller";
 import { Database } from "../../Database/Database";
-import { HttpError } from "../../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { UploadedFile } from "../../Support/UploadedFile";
 import { Upload, type UploadRow } from "../../Models/Upload";
 import { route } from "../Router";

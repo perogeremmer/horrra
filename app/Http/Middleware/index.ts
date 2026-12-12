@@ -2,7 +2,7 @@ import { cors } from "hono/cors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { AppContainer } from "../../Container";
 import type { AppHono } from "../context";
-import { HttpError } from "../../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { view } from "../../Views/view";
 import { requestId } from "./requestId";
 import { session } from "./session";
