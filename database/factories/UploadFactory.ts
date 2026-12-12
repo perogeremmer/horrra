@@ -1,4 +1,4 @@
-import { randomToken } from "../../app/Support/encoding";
+import { randomToken } from "@horrra/core/Support/encoding";
 import { keyOf } from "../../app/Models/relations";
 import { Upload, type UploadRow } from "../../app/Models/Upload";
 import type { UserRow } from "../../app/Models/User";

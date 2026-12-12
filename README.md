@@ -308,6 +308,7 @@ Two packages are published from this repository:
 | --- | --- | --- |
 | `horrra` | the CLI (`bunx horrra --help`) and the template source | repository root |
 | `create-horrra` | `bun create horrra my-app` | `packages/create-horrra` |
+| `@horrra/core` | experimental: framework modules consumed as a dependency | `packages/core` |
 
 Installing `horrra` as an application dependency is not part of the normal flow; apps are
 created with `bun create` (see [Scaffolding](#scaffolding)).
@@ -322,7 +323,14 @@ git push origin v0.5.0
 
 git tag create-horrra-v0.1.0       # publishes create-horrra
 git push origin create-horrra-v0.1.0
+
+git tag core-v0.1.0                # publishes @horrra/core
+git push origin core-v0.1.0
 ```
+
+`@horrra/core` must be published **before** a `horrra` tag: the template imports it at
+runtime, so the release workflow refuses to publish a `horrra` version whose
+`@horrra/core` range does not resolve on npm.
 
 The [Release workflow](.github/workflows/release.yml) and the
 [create-horrra workflow](.github/workflows/release-create.yml) check that the tag matches the

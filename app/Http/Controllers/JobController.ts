@@ -4,7 +4,7 @@ import { formRequest } from "../FormRequest";
 import { Database } from "../../Database/Database";
 import { Queue } from "../../Queue/Queue";
 import { jobNames } from "../../Queue/Jobs";
-import { HttpError } from "../../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import type { AppContext } from "../context";
 
 const welcomeEmailRequest = formRequest(

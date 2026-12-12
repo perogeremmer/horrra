@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { detectFileType } from "../../app/Support/fileType";
 import { UploadedFile } from "../../app/Support/UploadedFile";
-import { HttpError } from "../../app/Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { Uploader, sanitizeFileName } from "../../app/Storage/Uploader";
 import { MemoryStorageDriver } from "../../app/Storage/drivers/MemoryStorageDriver";
 import { LocalStorageDriver } from "../../app/Storage/drivers/LocalStorageDriver";

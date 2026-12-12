@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Controller } from "./Controller";
 import { formRequest } from "../FormRequest";
 import { paginationRequest } from "../requests";
-import { HttpError } from "../../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { Post, type PostRow } from "../../Models/Post";
 import { User } from "../../Models/User";
 import type { AppContext } from "../context";

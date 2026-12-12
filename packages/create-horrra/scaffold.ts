@@ -39,7 +39,7 @@ coverage/
 
 const SKIP_DIRS = new Set(["node_modules", ".git", ".wrangler", "dist", "coverage", ".turbo"]);
 const SKIP_FILES = [/^\.env$/, /^\.env\.(?!example$).+$/, /^\.dev\.vars$/, /^\.horrra\.json$/, /\.sqlite$/, /\.sqlite-.*$/, /\.db$/, /\.log$/, /^tsconfig\.tsbuildinfo$/, /^worker-configuration\.d\.ts$/];
-const SKIP_PATHS = [".github/workflows/release.yml"];
+const SKIP_PATHS = [".github/workflows/release.yml", ".github/workflows/release-create.yml", ".github/workflows/release-core.yml"];
 
 export class ScaffoldError extends Error {}
 

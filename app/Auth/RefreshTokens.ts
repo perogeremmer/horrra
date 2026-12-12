@@ -1,6 +1,6 @@
 import { Database } from "../Database/Database";
-import { randomToken } from "../Support/encoding";
-import { sha256 } from "../Support/hash";
+import { randomToken } from "@horrra/core/Support/encoding";
+import { sha256 } from "@horrra/core/Support/hash";
 import type { RefreshTokenRow } from "../../database/schema";
 
 export type { RefreshTokenRow } from "../../database/schema";
