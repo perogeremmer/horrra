@@ -3,6 +3,16 @@
 Every entry is a released tag. Patch versions fix, minor versions add features (and may
 change behaviour while the project is in 0.x), majors may break.
 
+## 0.8.1
+
+- `horrra upgrade` no longer deletes `.gitignore`. Scaffolders write that file because npm
+  tarballs cannot ship it, so it is not part of the template; the planner now skips baseline
+  entries the tracker no longer covers, and new manifests stop tracking it.
+- `create-horrra` 0.3.1 ships `provenance.ts`. The 0.3.0 tarball omitted it, so every
+  `bun create horrra` run failed with "Cannot find module './provenance'". A test now walks
+  the shipped entry points and fails when one imports a file the package does not ship.
+- `create-horrra` 0.3.2 stops tracking `.gitignore` in the provenance manifest.
+
 ## 0.8.0
 
 Sessions, the upgrade path, and the framework as a dependency. `0.7.0` was prepared but

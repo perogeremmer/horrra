@@ -33,6 +33,7 @@ const IGNORED_PATHS = [
 const IGNORED_FILES = [
   /^\.env$/,
   /^\.env\.(?!example$).+$/,
+  /^\.gitignore$/,
   /^\.dev\.vars$/,
   /^\.horrra\.json$/,
   /^\.DS_Store$/,

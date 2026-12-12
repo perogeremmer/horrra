@@ -12,7 +12,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { snapshot } from "./files";
+import { isTracked, snapshot } from "./files";
 import type { PackageSnapshot } from "./manifest";
 
 export type ActionKind = "update" | "add" | "remove" | "keep" | "conflict" | "merge" | "same";
@@ -168,6 +168,11 @@ export async function planUpgrade(input: PlanInput): Promise<UpgradePlan> {
 
   for (const path of [...paths].sort()) {
     if (path === "package.json") continue;
+
+    // Old manifests can list files the current rules ignore (for example
+    // .gitignore, which npm tarballs cannot ship). Never remove or rewrite
+    // something we no longer track.
+    if (!isTracked(path)) continue;
 
     const before = input.baseline[path];
     const next = target[path];
