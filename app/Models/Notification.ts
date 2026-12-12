@@ -1,4 +1,4 @@
-import { BaseModel } from "horrra-core/Models/BaseModel";
+import { BaseModel } from "@horrra/core/Models/BaseModel";
 import type { NotificationRow } from "../../database/schema";
 
 export type { NotificationRow } from "../../database/schema";

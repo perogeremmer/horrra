@@ -1,4 +1,4 @@
-import { Database } from "horrra-core/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { Mail } from "../Mail/Mail";
 import type { Notification, Notifiable } from "./Notification";
 

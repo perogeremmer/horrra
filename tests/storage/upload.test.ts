@@ -2,17 +2,17 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { detectFileType } from "horrra-core/Support/fileType";
-import { UploadedFile } from "horrra-core/Support/UploadedFile";
-import { HttpError } from "horrra-core/Support/HttpError";
-import { Uploader, sanitizeFileName } from "horrra-core/Storage/Uploader";
-import { MemoryStorageDriver } from "horrra-core/Storage/drivers/MemoryStorageDriver";
-import { LocalStorageDriver } from "horrra-core/Storage/drivers/LocalStorageDriver";
+import { detectFileType } from "@horrra/core/Support/fileType";
+import { UploadedFile } from "@horrra/core/Support/UploadedFile";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import { Uploader, sanitizeFileName } from "@horrra/core/Storage/Uploader";
+import { MemoryStorageDriver } from "@horrra/core/Storage/drivers/MemoryStorageDriver";
+import { LocalStorageDriver } from "@horrra/core/Storage/drivers/LocalStorageDriver";
 import {
   R2StorageDriver,
   type R2BucketLike,
   type R2ObjectBodyLike,
-} from "horrra-core/Storage/drivers/R2StorageDriver";
+} from "@horrra/core/Storage/drivers/R2StorageDriver";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46]);

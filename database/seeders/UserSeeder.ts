@@ -1,5 +1,5 @@
 import { Seeder } from "./Seeder";
-import { hashPassword } from "horrra-core/Support/hash";
+import { hashPassword } from "@horrra/core/Support/hash";
 import { User, type UserRow } from "../../app/Models/User";
 
 /** Demo password for every user created by the seeder. */

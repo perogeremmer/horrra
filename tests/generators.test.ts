@@ -28,7 +28,7 @@ async function scaffold(dir: string): Promise<void> {
   );
   await writeFile(
     join(dir, "database", "migrations", "0001_create_users.ts"),
-    'import type { Migration } from "horrra-core/Database/Migrator";\n\nexport const migration: Migration = { name: "0001_create_users", up: [] };\n',
+    'import type { Migration } from "@horrra/core/Database/Migrator";\n\nexport const migration: Migration = { name: "0001_create_users", up: [] };\n',
     "utf8",
   );
 }

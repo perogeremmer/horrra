@@ -11,9 +11,9 @@
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
-import { Database } from "horrra-core/Database/Database";
-import { Migrator } from "horrra-core/Database/Migrator";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Database } from "@horrra/core/Database/Database";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../database/migrations";
 
 const dbFile = process.env.DB_FILE ?? "storage/database.sqlite";

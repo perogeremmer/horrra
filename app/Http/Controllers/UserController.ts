@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
-import { formRequest } from "horrra-core/Http/FormRequest";
-import { limitRequest, paginationRequest } from "horrra-core/Http/requests";
-import { Database } from "horrra-core/Database/Database";
-import { HttpError } from "horrra-core/Support/HttpError";
-import { hashPassword } from "horrra-core/Support/hash";
-import { Queue } from "horrra-core/Queue/Queue";
+import { formRequest } from "@horrra/core/Http/FormRequest";
+import { limitRequest, paginationRequest } from "@horrra/core/Http/requests";
+import { Database } from "@horrra/core/Database/Database";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import { hashPassword } from "@horrra/core/Support/hash";
+import { Queue } from "@horrra/core/Queue/Queue";
 import { User, publicUser, type UserRow } from "../../Models/User";
 import { Post } from "../../Models/Post";
-import type { AppContext } from "horrra-core/Http/context";
+import type { AppContext } from "@horrra/core/Http/context";
 
 const createUserRequest = formRequest(
   z.object({

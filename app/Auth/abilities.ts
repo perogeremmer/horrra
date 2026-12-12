@@ -1,5 +1,5 @@
-import type { AuthUser } from "horrra-core/Http/context";
-import { Gate } from "horrra-core/Auth/Gate";
+import type { AuthUser } from "@horrra/core/Http/context";
+import { Gate } from "@horrra/core/Auth/Gate";
 
 /** Global instance, used by controllers via `this.authorize(...)`. */
 export const gate = new Gate();

@@ -1,6 +1,6 @@
-import type { AppContainer } from "horrra-core/Container";
-import type { AppHono } from "horrra-core/Http/context";
-import { createRouter } from "horrra-core/Http/Router";
+import type { AppContainer } from "@horrra/core/Container";
+import type { AppHono } from "@horrra/core/Http/context";
+import { createRouter } from "@horrra/core/Http/Router";
 import { AuthController } from "../app/Http/Controllers/AuthController";
 import { NotificationController } from "../app/Http/Controllers/NotificationController";
 import { UploadController } from "../app/Http/Controllers/UploadController";
@@ -8,10 +8,10 @@ import { HealthController } from "../app/Http/Controllers/HealthController";
 import { JobController } from "../app/Http/Controllers/JobController";
 import { PostController } from "../app/Http/Controllers/PostController";
 import { UserController } from "../app/Http/Controllers/UserController";
-import { authenticate } from "horrra-core/Http/Middleware/auth";
-import { authenticateJwt } from "horrra-core/Http/Middleware/jwtAuth";
-import { authenticateSession } from "horrra-core/Http/Middleware/sessionAuth";
-import { rateLimit, userOrIpKey } from "horrra-core/Http/Middleware/rateLimit";
+import { authenticate } from "@horrra/core/Http/Middleware/auth";
+import { authenticateJwt } from "@horrra/core/Http/Middleware/jwtAuth";
+import { authenticateSession } from "@horrra/core/Http/Middleware/sessionAuth";
+import { rateLimit, userOrIpKey } from "@horrra/core/Http/Middleware/rateLimit";
 
 /**
  * API routes (JSON): the analog of routes/api.php.

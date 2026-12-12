@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { Scheduler, type ScheduledTask } from "horrra-core/Scheduler/Scheduler";
+import { Scheduler, type ScheduledTask } from "@horrra/core/Scheduler/Scheduler";
 import {
   DatabaseSchedulerLockStore,
   MemorySchedulerLockStore,
-} from "horrra-core/Scheduler/Locks";
-import { Database } from "horrra-core/Database/Database";
+} from "@horrra/core/Scheduler/Locks";
+import { Database } from "@horrra/core/Database/Database";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
-import { loadConfig } from "horrra-core/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

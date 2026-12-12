@@ -10,7 +10,7 @@ never published, so its work ships here.
 
 ### Framework extraction
 
-- New `horrra-core` 0.1.0: the runtime moved out of `app/` into a package. Support, Database
+- New `@horrra/core` 0.1.0: the runtime moved out of `app/` into a package. Support, Database
   (drivers, migrator, transaction, schema builder), Storage, Session, Cache, RateLimit, Views,
   Mail, Notifications, Queue, Http and its middleware, Container, Auth (Gate, refresh and
   remember tokens), `BaseModel`/relations, and the scheduler. `app/` now holds only
@@ -18,13 +18,13 @@ never published, so its work ships here.
 - Three contracts are wired by the app in `app/Kernel.ts`: `useAuthModel(User)` for
   middleware, `registerCatalogs(catalogs)` for translations, and
   `registerTemplates(templates)` for views.
-- `horrra-core` is a plain dependency, so framework fixes arrive with
-  `bun update horrra-core` instead of a file merge. `horrra upgrade` now only diffs the files
+- `@horrra/core` is a plain dependency, so framework fixes arrive with
+  `bun update @horrra/core` instead of a file merge. `horrra upgrade` now only diffs the files
   you own.
 - Scaffolding from a local checkout copies `packages/core` and links it with
   `file:./packages/core`, so offline development works without publishing first. Published
   templates use the semver range.
-- The `horrra` release workflow refuses to publish while its `horrra-core` range does not
+- The `horrra` release workflow refuses to publish while its `@horrra/core` range does not
   resolve on npm.
 
 ### Sessions and upgrades

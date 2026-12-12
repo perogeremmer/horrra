@@ -7,9 +7,9 @@
  * Exits 1 when a table or column drifts, so a migration that adds a column
  * without updating the types (or the other way around) fails in CI.
  */
-import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
-import { Migrator } from "horrra-core/Database/Migrator";
-import { checkSchema, formatMismatches } from "horrra-core/Database/SchemaCheck";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Migrator } from "@horrra/core/Database/Migrator";
+import { checkSchema, formatMismatches } from "@horrra/core/Database/SchemaCheck";
 import { migrations } from "../database/migrations";
 import { schemaTables } from "../database/schema";
 

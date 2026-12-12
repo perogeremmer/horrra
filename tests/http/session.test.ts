@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { Database } from "horrra-core/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 
 let ctx: TestContext;
 

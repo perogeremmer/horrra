@@ -1,5 +1,5 @@
-import { Database } from "horrra-core/Database/Database";
-import type { Row } from "horrra-core/Database/types";
+import { Database } from "@horrra/core/Database/Database";
+import type { Row } from "@horrra/core/Database/types";
 import { assertIdentifier, BelongsTo, HasMany, type RelationOptions } from "./relations";
 
 export { assertIdentifier } from "./relations";

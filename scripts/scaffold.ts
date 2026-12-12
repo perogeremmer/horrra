@@ -43,7 +43,7 @@ const SKIP_DIRS = new Set([
   ".turbo",
   ".idea",
   ".vscode-test",
-  // The framework ships as horrra-core; a local checkout is linked below.
+  // The framework ships as @horrra/core; a local checkout is linked below.
   "packages",
 ]);
 
@@ -265,7 +265,7 @@ async function linkLocalCore(templateDir: string, target: string): Promise<boole
   const manifest = JSON.parse(await readFile(file, "utf8")) as {
     dependencies?: Record<string, string>;
   };
-  manifest.dependencies = { ...manifest.dependencies, "horrra-core": "file:./packages/core" };
+  manifest.dependencies = { ...manifest.dependencies, "@horrra/core": "file:./packages/core" };
   await writeFile(file, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 
   return true;
@@ -335,7 +335,7 @@ try {
 
     console.log(
       `✓ ${total} files copied from ${template.dir} (template ${version}` +
-        `${localCore ? ", horrra-core linked" : ""})`,
+        `${localCore ? ", @horrra/core linked" : ""})`,
     );
   } finally {
     await template.cleanup?.();

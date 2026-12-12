@@ -1,4 +1,4 @@
-import { randomToken } from "horrra-core/Support/encoding";
+import { randomToken } from "@horrra/core/Support/encoding";
 import { isSessionId, type SessionPayload, type SessionStore } from "./types";
 
 export interface SessionStartOptions {

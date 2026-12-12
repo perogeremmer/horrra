@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
-import { formRequest } from "horrra-core/Http/FormRequest";
-import { Database } from "horrra-core/Database/Database";
-import { Queue } from "horrra-core/Queue/Queue";
-import { jobNames } from "horrra-core/Queue/Jobs";
-import { HttpError } from "horrra-core/Support/HttpError";
-import type { AppContext } from "horrra-core/Http/context";
+import { formRequest } from "@horrra/core/Http/FormRequest";
+import { Database } from "@horrra/core/Database/Database";
+import { Queue } from "@horrra/core/Queue/Queue";
+import { jobNames } from "@horrra/core/Queue/Jobs";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import type { AppContext } from "@horrra/core/Http/context";
 
 const welcomeEmailRequest = formRequest(
   z.object({

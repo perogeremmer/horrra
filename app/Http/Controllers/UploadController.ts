@@ -1,12 +1,12 @@
 import { Controller } from "./Controller";
-import { Database } from "horrra-core/Database/Database";
-import { HttpError } from "horrra-core/Support/HttpError";
-import { UploadedFile } from "horrra-core/Support/UploadedFile";
+import { Database } from "@horrra/core/Database/Database";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import { UploadedFile } from "@horrra/core/Support/UploadedFile";
 import { Upload, type UploadRow } from "../../Models/Upload";
-import { route } from "horrra-core/Http/Router";
-import { paginationRequest } from "horrra-core/Http/requests";
-import { Uploader, sanitizeFileName } from "horrra-core/Storage/Uploader";
-import type { AuthUser, AppContext } from "horrra-core/Http/context";
+import { route } from "@horrra/core/Http/Router";
+import { paginationRequest } from "@horrra/core/Http/requests";
+import { Uploader, sanitizeFileName } from "@horrra/core/Storage/Uploader";
+import type { AuthUser, AppContext } from "@horrra/core/Http/context";
 
 function toPublic(row: UploadRow) {
   return { ...row, url: route("api.uploads.show", { id: row.id }) };

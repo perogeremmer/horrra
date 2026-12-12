@@ -151,17 +151,17 @@ never modified or removed.
 
 ## Framework updates vs app updates
 
-The framework lives in `horrra-core`, so there are two separate paths:
+The framework lives in `@horrra/core`, so there are two separate paths:
 
 | What changed | How it reaches you |
 | --- | --- |
-| Framework code (middleware, drivers, router, session, mail, queue, and so on) | `bun update horrra-core` |
+| Framework code (middleware, drivers, router, session, mail, queue, and so on) | `bun update @horrra/core` |
 | Template files you own (`app/Http/Controllers`, `app/Models`, `routes`, `database`, `resources/views`, config files) | `horrra upgrade` |
 | Database tables the framework needs | new migration files, then `bun run migrate` |
 
 `horrra upgrade` deliberately ignores `node_modules` and `packages/`, so it never touches the
 framework copy, even when a local checkout linked it with `file:./packages/core`. After a framework update, run `bun run typecheck` and `bun test`: a major version of
-`horrra-core` may change a contract, and the release notes say so.
+`@horrra/core` may change a contract, and the release notes say so.
 
 Three contracts are yours to wire, and they are the only places where the framework calls
 into the app:
