@@ -1,6 +1,6 @@
 {
   "name": "create-horrra",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Scaffold a Horrra project: bun create horrra my-app",
   "license": "MIT",
   "author": "perogeremmer",
@@ -30,6 +30,7 @@
   "files": [
     "index.ts",
     "scaffold.ts",
+    "provenance.ts",
     "README.md"
   ],
   "publishConfig": {
