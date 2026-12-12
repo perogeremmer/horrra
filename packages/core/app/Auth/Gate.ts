@@ -1,5 +1,5 @@
 import type { AuthUser } from "../Http/context";
-import { HttpError } from "horrra-core/Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 
 /**
  * An ability can depend on the user role, on the object being accessed

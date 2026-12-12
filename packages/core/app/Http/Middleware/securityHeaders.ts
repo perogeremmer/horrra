@@ -1,5 +1,5 @@
 import { createMiddleware } from "hono/factory";
-import type { AppConfig } from "horrra-core/Support/config";
+import type { AppConfig } from "@horrra/core/Support/config";
 import type { AppEnv } from "../context";
 
 const HTML_CONTENT_SECURITY_POLICY = [

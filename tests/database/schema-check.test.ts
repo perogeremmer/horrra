@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { checkSchema, formatMismatches } from "horrra-core/Database/SchemaCheck";
+import { checkSchema, formatMismatches } from "@horrra/core/Database/SchemaCheck";
 import { defineTable, schemaTables, users } from "../../database/schema";
 
 let ctx: TestContext;

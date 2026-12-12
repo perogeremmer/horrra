@@ -7,9 +7,9 @@
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
-import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
-import { Database } from "horrra-core/Database/Database";
-import { Migrator } from "horrra-core/Database/Migrator";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Database } from "@horrra/core/Database/Database";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../database/migrations";
 import { Post } from "../app/Models/Post";
 import { User } from "../app/Models/User";

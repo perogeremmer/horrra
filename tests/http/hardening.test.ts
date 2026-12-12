@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { DEFAULT_API_TOKEN, loadConfig } from "horrra-core/Support/config";
+import { DEFAULT_API_TOKEN, loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

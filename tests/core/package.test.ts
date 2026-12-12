@@ -1,5 +1,5 @@
 /**
- * Guards the `horrra-core` wiring: the template must consume the framework
+ * Guards the `@horrra/core` wiring: the template must consume the framework
  * from the package, and the package must resolve to the workspace copy during
  * development instead of a stale duplicate.
  */
@@ -13,17 +13,17 @@ import {
   encodeBase64UrlText,
   randomToken,
   timingSafeEqual,
-} from "horrra-core/Support/encoding";
-import { hashPassword, sha256, verifyPassword } from "horrra-core/Support/hash";
-import { HttpError } from "horrra-core/Support/HttpError";
+} from "@horrra/core/Support/encoding";
+import { hashPassword, sha256, verifyPassword } from "@horrra/core/Support/hash";
+import { HttpError } from "@horrra/core/Support/HttpError";
 
-describe("horrra-core", () => {
+describe("@horrra/core", () => {
   test("resolves to the workspace package", () => {
     const require = createRequire(import.meta.url);
-    const resolved = require.resolve("horrra-core/package.json");
+    const resolved = require.resolve("@horrra/core/package.json");
 
     expect(resolved).toContain("packages/core");
-    expect(resolved).not.toContain("node_modules/horrra-core/node_modules");
+    expect(resolved).not.toContain("node_modules/@horrra/core/node_modules");
   });
 
   test("nothing under app/ reaches into a moved module with a relative path", async () => {
@@ -71,7 +71,7 @@ describe("horrra-core", () => {
     const { catalogs } = await import("../../app/Lang");
     expect(Object.keys(catalogs).sort()).toEqual(["en", "id"]);
 
-    const lang = await import("horrra-core/Support/lang");
+    const lang = await import("@horrra/core/Support/lang");
     lang.registerCatalogs(catalogs);
     expect(lang.Lang.locales()).toEqual(["en", "id"]);
     expect(lang.t("auth.failed")).toBeString();

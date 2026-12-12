@@ -1,8 +1,8 @@
-import { Scheduler, type ScheduledTask } from "horrra-core/Scheduler/Scheduler";
-import { DatabaseSessionStore } from "horrra-core/Session/drivers/DatabaseSessionStore";
-import { DatabaseRateLimitStore } from "horrra-core/RateLimit/drivers/DatabaseRateLimitStore";
-import { refreshTokens } from "horrra-core/Auth/RefreshTokens";
-import { rememberTokens } from "horrra-core/Auth/RememberTokens";
+import { Scheduler, type ScheduledTask } from "@horrra/core/Scheduler/Scheduler";
+import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
+import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseRateLimitStore";
+import { refreshTokens } from "@horrra/core/Auth/RefreshTokens";
+import { rememberTokens } from "@horrra/core/Auth/RememberTokens";
 
 /**
  * Default tasks. Their cron expressions must match the ones in

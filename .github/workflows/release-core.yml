@@ -1,4 +1,4 @@
-name: Release horrra-core
+name: Release @horrra/core
 
 # Release through a tag: git tag core-v0.1.0 && git push origin core-v0.1.0
 on:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish horrra-core
+    name: Publish @horrra/core
     runs-on: ubuntu-latest
     defaults:
       run:

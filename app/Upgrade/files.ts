@@ -6,7 +6,7 @@
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join, posix, sep } from "node:path";
-import { sha256 } from "horrra-core/Support/hash";
+import { sha256 } from "@horrra/core/Support/hash";
 
 export const IGNORED_DIRS = new Set([
   "node_modules",

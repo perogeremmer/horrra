@@ -1,4 +1,4 @@
-import type { Migration } from "horrra-core/Database/Migrator";
+import type { Migration } from "@horrra/core/Database/Migrator";
 
 export const migration: Migration = {
   name: "0007_create_rate_limits",

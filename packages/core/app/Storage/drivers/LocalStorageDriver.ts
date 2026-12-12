@@ -6,7 +6,7 @@ import {
   type StorageObject,
   type StorageOptions,
   type StoredObject,
-} from "horrra-core/Storage/types";
+} from "@horrra/core/Storage/types";
 
 /**
  * Filesystem storage (Bun only, for example `storage/app/uploads`).

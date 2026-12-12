@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
-import { Migrator, type Migration } from "horrra-core/Database/Migrator";
-import { Database } from "horrra-core/Database/Database";
+import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
+import { Migrator, type Migration } from "@horrra/core/Database/Migrator";
+import { Database } from "@horrra/core/Database/Database";
 import { migrations } from "../../database/migrations";
-import { loadConfig } from "horrra-core/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 const custom: Migration[] = [
   {

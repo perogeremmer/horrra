@@ -1,7 +1,7 @@
 import { Controller } from "./Controller";
-import { Database } from "horrra-core/Database/Database";
-import { HttpError } from "horrra-core/Support/HttpError";
-import type { AppContext, AuthUser } from "horrra-core/Http/context";
+import { Database } from "@horrra/core/Database/Database";
+import { HttpError } from "@horrra/core/Support/HttpError";
+import type { AppContext, AuthUser } from "@horrra/core/Http/context";
 
 interface NotificationRow {
   id: number;

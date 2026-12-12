@@ -1,8 +1,8 @@
-import { Database } from "horrra-core/Database/Database";
-import type { Row } from "horrra-core/Database/types";
-import { randomToken } from "horrra-core/Support/encoding";
+import { Database } from "@horrra/core/Database/Database";
+import type { Row } from "@horrra/core/Database/types";
+import { randomToken } from "@horrra/core/Support/encoding";
 import { runJob } from "./Jobs";
-import { Log } from "horrra-core/Support/logger";
+import { Log } from "@horrra/core/Support/logger";
 
 export interface FailedJobRow extends Row {
   id: number;

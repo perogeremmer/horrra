@@ -1,7 +1,7 @@
-import { Database } from "horrra-core/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import type { RememberTokenRow } from "./tokens";
-import { randomToken, timingSafeEqual } from "horrra-core/Support/encoding";
-import { sha256 } from "horrra-core/Support/hash";
+import { randomToken, timingSafeEqual } from "@horrra/core/Support/encoding";
+import { sha256 } from "@horrra/core/Support/hash";
 
 export type { RememberTokenRow } from "./tokens";
 

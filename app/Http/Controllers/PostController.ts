@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { Controller } from "./Controller";
-import { formRequest } from "horrra-core/Http/FormRequest";
-import { paginationRequest } from "horrra-core/Http/requests";
-import { HttpError } from "horrra-core/Support/HttpError";
+import { formRequest } from "@horrra/core/Http/FormRequest";
+import { paginationRequest } from "@horrra/core/Http/requests";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { Post, type PostRow } from "../../Models/Post";
 import { User } from "../../Models/User";
-import type { AppContext } from "horrra-core/Http/context";
+import type { AppContext } from "@horrra/core/Http/context";
 
 const createPostRequest = formRequest(
   z.object({

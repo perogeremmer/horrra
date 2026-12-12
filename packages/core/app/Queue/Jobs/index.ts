@@ -1,4 +1,4 @@
-import { Database } from "horrra-core/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { Mail } from "../../Mail/Mail";
 
 export type JobHandler = (payload: Record<string, unknown>) => Promise<void> | void;

@@ -5,8 +5,8 @@ import {
   formRequest,
   issuesToFields,
   ValidationError,
-} from "horrra-core/Http/FormRequest";
-import { limitRequest, paginationRequest } from "horrra-core/Http/requests";
+} from "@horrra/core/Http/FormRequest";
+import { limitRequest, paginationRequest } from "@horrra/core/Http/requests";
 
 let ctx: TestContext;
 

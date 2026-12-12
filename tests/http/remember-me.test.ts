@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
 import { users } from "../../database/factories";
-import { rememberTokens } from "horrra-core/Auth/RememberTokens";
+import { rememberTokens } from "@horrra/core/Auth/RememberTokens";
 
 let ctx: TestContext;
 
