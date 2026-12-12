@@ -1,5 +1,5 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import type { AppConfig } from "../Support/config";
+import type { AppConfig } from "@horrra/core/Support/config";
 import type { AppContext } from "./context";
 
 export interface CookieOptions {

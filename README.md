@@ -506,7 +506,7 @@ app/
     Controllers/                # Home, User, Post, Auth, WebAuth, Upload, Notification, Job, Health
     Middleware/                 # requestId, logger, cors, session, csrf, auth, jwt, rate limit
   Kernel.ts                     # createApp(): wiring container -> middleware -> routes
-  Lang/                         # translation catalogs (en, id)
+  Lang/                         # en.ts, id.ts, index.ts (app owned catalogs)
   Mail/                         # Mail facade: log, Resend, memory drivers
   Models/                       # BaseModel, relations, User, Post, Upload, Notification
   Notifications/                # Notification base, Notifier, mail + database channels
@@ -515,7 +515,6 @@ app/
   Scheduler/                    # scheduled tasks + cron registry
   Session/                      # Session + database, memory, file, cache stores
   Storage/                      # StorageDriver (local, R2, memory) + Uploader
-  Support/                      # config, Crypt, jwt, hash, encoding, fileType, lang, logger
   Views/                        # Eta engine and precompile options
 app/Upgrade/                    # three-way diff behind `horrra upgrade`
 .horrra.json                    # template provenance (version + file hashes)
@@ -646,7 +645,7 @@ Controllers receive the container (config, db, queue, sessionStore, storage) and
 
 ```ts
 import { Controller } from "./Controller";
-import { HttpError } from "../../Support/HttpError";
+import { HttpError } from "@horrra/core/Support/HttpError";
 import { User, type UserRow } from "../../Models/User";
 import type { AppContext } from "../context";
 
@@ -759,7 +758,7 @@ another site.
 Two modes share one set of primitives: stateless JWT for APIs, cookie sessions for pages.
 
 ```ts
-import { signJwt, verifyJwt } from "../app/Support/jwt";
+import { signJwt, verifyJwt } from "@horrra/core/Support/jwt";
 
 const token = await signJwt(
   { sub: String(user.id), email: user.email, role: user.role },
@@ -1447,7 +1446,7 @@ export class WelcomeNotification extends Notification {
 `Crypt` wraps AES-256-GCM with a key derived from `APP_KEY`, so it works on Bun and Workers:
 
 ```ts
-import { Crypt } from "../app/Support/Crypt";
+import { Crypt } from "@horrra/core/Support/Crypt";
 
 const token = await Crypt.encrypt({ userId: 7 });
 const data = await Crypt.decrypt<{ userId: number }>(token);
@@ -1461,7 +1460,11 @@ const data = await Crypt.decrypt<{ userId: number }>(token);
 ### Localization
 
 ```ts
-import { Lang, t } from "../app/Support/lang";
+import { Lang, registerCatalogs, t } from "@horrra/core/Support/lang";
+import { catalogs } from "../app/Lang";
+
+// createApp already does this, shown here for scripts and one-off tooling.
+registerCatalogs(catalogs);
 
 t("app.welcome", { app: "Horrra" });   // "Welcome to Horrra" (default locale)
 
@@ -1469,6 +1472,9 @@ Lang.use("id", "en");
 t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
 ```
 
+- The engine lives in the framework, the strings are yours: `app/Lang/index.ts` exports the
+  catalogs and `createApp` registers them, so editing a translation never touches the
+  package.
 - Catalogs live in `app/Lang/{en,id}.ts` as flat key/value maps with `:param` placeholders.
 - A missing key falls back to `APP_FALLBACK_LOCALE`, then to the key itself, so a typo is
   visible instead of blank.
@@ -1477,7 +1483,7 @@ t("app.welcome", { app: "Horrra" });   // "Selamat datang di Horrra"
 ### Logging
 
 ```ts
-import { Log } from "../app/Support/logger";
+import { Log } from "@horrra/core/Support/logger";
 
 Log.info("user login", { userId: 7 });
 Log.error("payment failed", { orderId: 12 });

@@ -4,7 +4,7 @@ import {
   type StorageObject,
   type StorageOptions,
   type StoredObject,
-} from "../types";
+} from "@horrra/core/Storage/types";
 
 interface Entry {
   bytes: Uint8Array<ArrayBuffer>;

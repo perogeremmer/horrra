@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { Crypt, CryptError, DEFAULT_APP_KEY } from "../../app/Support/Crypt";
-import { Lang, t } from "../../app/Support/lang";
+import { Crypt, CryptError, DEFAULT_APP_KEY } from "@horrra/core/Support/Crypt";
+import { Lang, t } from "@horrra/core/Support/lang";
 import {
   ConsoleLogChannel,
   JsonLogChannel,
   Log,
   MemoryLogChannel,
-} from "../../app/Support/logger";
-import { loadConfig } from "../../app/Support/config";
+} from "@horrra/core/Support/logger";
+import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

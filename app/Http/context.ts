@@ -1,6 +1,6 @@
 import type { Context, Hono } from "hono";
 import type { Session } from "../Session/Session";
-import type { JwtPayload } from "../Support/jwt";
+import type { JwtPayload } from "@horrra/core/Support/jwt";
 
 /** Authenticated user (taken from the JWT claims). */
 export interface AuthUser {

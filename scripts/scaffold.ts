@@ -263,6 +263,7 @@ async function rewriteManifest(target: string, name: string): Promise<void> {
   delete manifest.bugs;
   delete manifest.keywords;
   delete manifest.author;
+  delete manifest.workspaces;
 
   await writeFile(file, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 }

@@ -4,7 +4,7 @@ import { formRequest } from "../FormRequest";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import { randomToken } from "@horrra/core/Support/encoding";
 import { hashPassword, needsRehash, verifyPassword } from "@horrra/core/Support/hash";
-import { signJwt } from "../../Support/jwt";
+import { signJwt } from "@horrra/core/Support/jwt";
 import {
   refreshTokens,
   RefreshTokenError,

@@ -1,5 +1,12 @@
-import { HttpError } from "@horrra/core/Support/HttpError";
-import type { AppContext } from "../Http/context";
+import { HttpError } from "./HttpError";
+
+/**
+ * The only thing this class needs from a Hono context. Keeping it structural
+ * means the framework does not import the application's context type.
+ */
+export interface UploadContext {
+  req: { formData(): Promise<FormData> };
+}
 
 /**
  * Wrapper around a `multipart/form-data` file (Web API `File`, available in
@@ -9,7 +16,7 @@ import type { AppContext } from "../Http/context";
 export class UploadedFile {
   constructor(readonly file: File) {}
 
-  static async fromRequest(c: AppContext, field = "file"): Promise<UploadedFile> {
+  static async fromRequest(c: UploadContext, field = "file"): Promise<UploadedFile> {
     let form: FormData;
 
     try {

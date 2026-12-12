@@ -15,8 +15,8 @@ import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver"
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import { MemoryMailDriver } from "../app/Mail/drivers/MemoryMailDriver";
-import { MemoryLogChannel } from "../app/Support/logger";
-import { loadConfig } from "../app/Support/config";
+import { MemoryLogChannel } from "@horrra/core/Support/logger";
+import { loadConfig } from "@horrra/core/Support/config";
 import { namedRoutes } from "../app/Http/Router";
 
 const config = loadConfig({ APP_ENV: "test", APP_AUTO_MIGRATE: "0" });

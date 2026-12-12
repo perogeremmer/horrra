@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { verifyJwt } from "../../app/Support/jwt";
+import { verifyJwt } from "@horrra/core/Support/jwt";
 import { hashPassword, needsRehash, verifyPassword } from "@horrra/core/Support/hash";
 
 let ctx: TestContext;
@@ -168,7 +168,7 @@ describe("GET /api/auth/me", () => {
   });
 
   test("401 for an expired token", async () => {
-    const { signJwt } = await import("../../app/Support/jwt");
+    const { signJwt } = await import("@horrra/core/Support/jwt");
     const expired = await signJwt(
       { sub: "1" },
       { secret: ctx.config.jwtSecret, issuer: ctx.config.jwtIssuer, expiresInSeconds: -5 },

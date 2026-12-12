@@ -32,7 +32,21 @@ describe("@horrra/core", () => {
 
     expect(session).toContain('from "@horrra/core/Support/encoding"');
     expect(session).not.toContain('from "../Support/encoding"');
-    expect(kernel).not.toContain('from "./Support/encoding"');
+    expect(kernel).toContain('from "@horrra/core/Support/lang"');
+    expect(kernel).not.toContain('from "./Support/');
+  });
+
+  test("translation catalogs are owned by the app and registered at boot", async () => {
+    const catalog = await readFile(new URL("../../app/Lang/en.ts", import.meta.url), "utf8");
+    expect(catalog).toContain("export const en");
+
+    const { catalogs } = await import("../../app/Lang");
+    expect(Object.keys(catalogs).sort()).toEqual(["en", "id"]);
+
+    const lang = await import("@horrra/core/Support/lang");
+    lang.registerCatalogs(catalogs);
+    expect(lang.Lang.locales()).toEqual(["en", "id"]);
+    expect(lang.t("auth.failed")).toBeString();
   });
 
   test("encoding helpers round trip", () => {

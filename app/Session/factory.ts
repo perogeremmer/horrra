@@ -1,4 +1,4 @@
-import type { AppConfig } from "../Support/config";
+import type { AppConfig } from "@horrra/core/Support/config";
 import { DatabaseSessionStore } from "./drivers/DatabaseSessionStore";
 import { MemorySessionStore } from "./drivers/MemorySessionStore";
 import type { SessionStore } from "./types";

@@ -3,7 +3,7 @@ import type { AppContainer } from "../../Container";
 import type { AppContext } from "../context";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import { view, type ViewData } from "../../Views/view";
-import { t } from "../../Support/lang";
+import { t } from "@horrra/core/Support/lang";
 
 /**
  * Base controller: container access plus the view render helper.

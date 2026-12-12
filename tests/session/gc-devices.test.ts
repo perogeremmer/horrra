@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
 import { DatabaseSessionStore } from "../../app/Session/drivers/DatabaseSessionStore";
-import { loadConfig } from "../../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

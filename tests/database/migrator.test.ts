@@ -3,7 +3,7 @@ import { BunSqliteDriver } from "../../app/Database/drivers/BunSqliteDriver";
 import { Migrator, type Migration } from "../../app/Database/Migrator";
 import { Database } from "../../app/Database/Database";
 import { migrations } from "../../database/migrations";
-import { loadConfig } from "../../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 const custom: Migration[] = [
   {

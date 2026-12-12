@@ -1,4 +1,4 @@
-import type { AppConfig } from "../Support/config";
+import type { AppConfig } from "@horrra/core/Support/config";
 import { LogMailDriver } from "./drivers/LogMailDriver";
 import { ResendMailDriver } from "./drivers/ResendMailDriver";
 import type { MailDriver } from "./types";

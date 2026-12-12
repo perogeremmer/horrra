@@ -1,8 +1,8 @@
 import { randomToken } from "@horrra/core/Support/encoding";
-import { detectFileType } from "../Support/fileType";
+import { detectFileType } from "@horrra/core/Support/fileType";
 import { HttpError } from "@horrra/core/Support/HttpError";
-import type { UploadedFile } from "../Support/UploadedFile";
-import type { StorageDriver, UploadKind } from "./types";
+import type { UploadedFile } from "@horrra/core/Support/UploadedFile";
+import type { StorageDriver, UploadKind } from "@horrra/core/Storage/types";
 
 const DIRECTORY_PATTERN = /^[a-z0-9][a-z0-9/_-]*$/i;
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
