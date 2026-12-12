@@ -1,5 +1,5 @@
-import type { MailMessage } from "../Mail/types";
-import { Notification, type Notifiable } from "./Notification";
+import type { MailMessage } from "@horrra/core/Mail/types";
+import { Notification, type Notifiable } from "@horrra/core/Notifications/Notification";
 
 /** Example notification: sent by email and stored in the database. */
 export class WelcomeNotification extends Notification {

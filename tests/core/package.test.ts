@@ -40,7 +40,18 @@ describe("@horrra/core", () => {
       return found;
     }
 
-    const moved = ["Support", "Database", "Storage", "Session", "Cache", "RateLimit"];
+    const moved = [
+      "Support",
+      "Database",
+      "Storage",
+      "Session",
+      "Cache",
+      "RateLimit",
+      "Views",
+      "Mail",
+      "Queue",
+      "Notifications",
+    ];
     const offenders: string[] = [];
 
     for (const file of await files(root)) {

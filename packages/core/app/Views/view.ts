@@ -1,5 +1,4 @@
 import { Eta } from "eta";
-import { templates } from "../../resources/views/generated/templates";
 import { etaOptions } from "./engine";
 
 /**
@@ -15,8 +14,22 @@ const eta = new Eta(etaOptions);
 eta.readFile = null as unknown as typeof eta.readFile;
 eta.resolvePath = null as unknown as typeof eta.resolvePath;
 
-for (const [name, template] of Object.entries(templates)) {
-  eta.templatesSync.define(name, template);
+/**
+ * Precompiled templates, registered by the application.
+ *
+ * `bun run build:views` writes `resources/views/generated/templates.ts` inside
+ * the app, and `createApp` hands that bundle to `registerTemplates`, so the
+ * engine stays in the package while the views stay in the app.
+ */
+export type TemplateBundle = Record<string, unknown>;
+
+const templates: TemplateBundle = {};
+
+export function registerTemplates(bundle: TemplateBundle): void {
+  for (const [name, template] of Object.entries(bundle)) {
+    eta.templatesSync.define(name, template as never);
+    templates[name] = template;
+  }
 }
 
 export type ViewData = Record<string, unknown> & { title?: string };
