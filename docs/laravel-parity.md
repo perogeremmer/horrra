@@ -114,6 +114,6 @@ missing fundamentals. Each gap worth a pull request lives in the
 | Config caching | no | |
 | Log channels | yes | `console`, `json`, and `memory` through the `Log` facade |
 | Debug tooling (Telescope-like) | no | stack traces in debug mode only |
-| HTTP tests | yes | 466 tests in the repository, through `app.request()` |
+| HTTP tests | yes | 472 tests in the repository, through `app.request()` |
 | Factories in tests | yes | `database/factories` |
 | Typecheck, CI, npm publishing | yes | 0.4.0 published, provenance enabled |

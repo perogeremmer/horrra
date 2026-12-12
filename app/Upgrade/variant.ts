@@ -10,35 +10,53 @@ import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const MARKER = /^\s*(?:\/\/|<!--)\s*@demo:(start|end)\s*(?:-->)?\s*$/;
 const MARKED_FILE = /\.(ts|eta|md)$/;
 
-/** Remove every `@demo:start` ... `@demo:end` block, including the markers. */
-export function stripDemoBlocks(content: string): string {
+/** Marker tags removed by each variant. */
+const TAGS: Record<string, string[]> = {
+  minimal: ["demo"],
+  api: ["demo", "web"],
+};
+
+function markerFor(tags: string[]): RegExp {
+  return new RegExp(
+    `^\\s*(?://|<!--)\\s*@(${tags.join("|")}):(start|end)\\s*(?:-->)?\\s*$`,
+  );
+}
+
+/** Remove marker blocks for the tags that this variant drops. */
+export function stripBlocks(content: string, tags: string[]): string {
+  if (tags.length === 0) return content;
+
+  const marker = markerFor(tags);
   const kept: string[] = [];
-  let inside = false;
+  const open = new Set<string>();
 
   for (const line of content.split("\n")) {
-    const match = MARKER.exec(line);
+    const match = marker.exec(line);
 
-    if (match?.[1] === "start") {
-      inside = true;
+    if (match?.[2] === "start" && match[1]) {
+      open.add(match[1]);
       continue;
     }
 
-    if (match?.[1] === "end") {
-      inside = false;
+    if (match?.[2] === "end" && match[1]) {
+      open.delete(match[1]);
       continue;
     }
 
-    if (!inside) kept.push(line);
+    if (open.size === 0) kept.push(line);
   }
 
   return kept.join("\n");
 }
 
+export function tagsForVariant(variant?: string): string[] {
+  return variant ? (TAGS[variant] ?? []) : [];
+}
+
 export function hasDemoMarkers(content: string): boolean {
-  return /@demo:(start|end)/.test(content);
+  return /@(demo|web):(start|end)/.test(content);
 }
 
 async function walkFiles(root: string, prefix = ""): Promise<string[]> {
@@ -64,7 +82,8 @@ export interface PreparedTarget {
  * the demo wiring coming back.
  */
 export async function prepareTarget(dir: string, variant?: string): Promise<PreparedTarget> {
-  if (variant !== "minimal") return { dir };
+  const tags = tagsForVariant(variant);
+  if (tags.length === 0) return { dir };
 
   const work = await mkdtemp(join(tmpdir(), "horrra-upgrade-variant-"));
   const target = join(work, "template");
@@ -78,7 +97,7 @@ export async function prepareTarget(dir: string, variant?: string): Promise<Prep
     const content = await readFile(path, "utf8");
     if (!hasDemoMarkers(content)) continue;
 
-    await writeFile(path, stripDemoBlocks(content), "utf8");
+    await writeFile(path, stripBlocks(content, tags), "utf8");
   }
 
   return { dir: target, cleanup: () => rm(work, { recursive: true, force: true }) };

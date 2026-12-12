@@ -17,7 +17,8 @@ const VIEWS_DIR = join(import.meta.dir, "..", "resources", "views");
 const OUT_FILE = join(VIEWS_DIR, "generated", "templates.ts");
 
 async function collectEtaFiles(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+
   const files: string[] = [];
 
   for (const entry of entries) {

@@ -360,7 +360,7 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
     // Minimal drops the demo domain, then the generated registries are rebuilt
     // so they do not point at files that just disappeared.
     const applied = await applyVariant(target, options.variant);
-    if (options.variant === "minimal") {
+    if (options.variant !== "full") {
       await rebuildRegistries(target);
     }
 
@@ -390,7 +390,7 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
 
     // The copied view bundle still contains the pruned templates, so rebuild it
     // once dependencies exist. Without an install, `bun run dev` does it.
-    if (installed && options.variant === "minimal") {
+    if (installed && options.variant !== "full") {
       await run([process.execPath, "run", "build"], target);
     }
 
@@ -417,7 +417,8 @@ export interface ParsedArgs {
 export function variantFromFlags(flags: string[]): Variant {
   const explicit = flags.find((flag) => flag.startsWith("--variant="))?.slice("--variant=".length);
 
-  if (explicit === "minimal" || explicit === "full") return explicit;
+  if (explicit === "minimal" || explicit === "full" || explicit === "api") return explicit;
+  if (flags.includes("--api")) return "api";
   if (flags.includes("--minimal")) return "minimal";
 
   return "full";

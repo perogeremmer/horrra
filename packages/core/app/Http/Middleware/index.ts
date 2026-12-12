@@ -3,7 +3,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { AppContainer } from "../../Container";
 import type { AppHono } from "../context";
 import { HttpError } from "@horrra/core/Support/HttpError";
-import { view } from "@horrra/core/Views/view";
+import { view, viewNames } from "@horrra/core/Views/view";
 import { requestId } from "./requestId";
 import { session } from "./session";
 import { restoreRememberedLogin } from "./rememberMe";
@@ -48,7 +48,8 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
   app.use(csrfProtection({ exempt: (c) => c.req.path.startsWith("/api") }));
 
   app.onError((error, c) => {
-    const isApi = c.req.path.startsWith("/api");
+    // An API-only project registers no templates, so every response is JSON.
+    const isApi = c.req.path.startsWith("/api") || viewNames().length === 0;
 
     if (error instanceof HttpError) {
       const payload = {
@@ -102,7 +103,7 @@ export function registerMiddleware(app: AppHono, container: AppContainer): void 
 
   app.notFound((c) => {
     const path = c.req.path;
-    if (path.startsWith("/api")) {
+    if (path.startsWith("/api") || viewNames().length === 0) {
       return c.json({ error: { message: `Route ${path} not found` } }, 404);
     }
     return c.html(

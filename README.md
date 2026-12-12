@@ -373,25 +373,31 @@ workflows.
 
   1) full     framework + auth + posts, uploads, notifications, jobs, users CRUD
   2) minimal  framework + auth only, no demo domain
+  3) api      JSON only: no views, no web routes, no demo domain
 
-Choose [1/2] (default: 1):
+Choose [1/2/3] (default: 1):
 ```
 
-| | `full` (default) | `minimal` |
-| --- | --- | --- |
-| Framework, session, rate limit, queue, health | yes | yes |
-| Login, dashboard, JWT API, seeds for users | yes | yes |
-| Posts, uploads, notifications, jobs, users CRUD | yes | removed |
-| Demo tables (`posts`, `uploads`, `activity_logs`) and migrations | yes | removed |
-| Factories/seeders for the demo | yes | removed |
+| | `full` (default) | `minimal` | `api` |
+| --- | --- | --- | --- |
+| Framework, session, rate limit, queue, health | yes | yes | yes |
+| JWT API, user seeds | yes | yes | yes |
+| Login page, dashboard, HTML routes, views | yes | yes | removed |
+| Posts, uploads, notifications, jobs, users CRUD | yes | removed | removed |
+| Demo tables (`posts`, `uploads`, `activity_logs`) and migrations | yes | removed | removed |
+| Factories/seeders for the demo | yes | removed | removed |
 
-- `--minimal` and `--full` skip the prompt, which is what CI should use. Piped or
+An `api` project answers JSON everywhere: the 404 and error handlers fall back to JSON when no
+views are registered, so `GET /` returns a JSON 404 instead of crashing.
+
+- `--minimal`, `--api`, and `--full` skip the prompt, which is what CI should use. Piped or
   non-interactive runs default to `full`, so nothing blocks waiting for input.
-- Both variants come from **one template**. A minimal project is the same files with the demo
-  domain removed and its wiring stripped at `@demo:start` / `@demo:end` markers.
+- All variants come from **one template**. The demo domain is removed and the wiring in the
+  remaining files is stripped at `@demo:start` / `@demo:end`; the HTML layer uses
+  `@web:start` / `@web:end`.
 - `.horrra.json` records `variant` and an `excluded` list, and `horrra upgrade` never adds
-  those paths back. Upgrades diff a minimal project against a minimal view of the new
-  template, so upstream fixes still arrive without the demo returning.
+  those paths back. Upgrades diff a project against the same variant of the new template, so
+  upstream fixes still arrive without the demo or the web layer returning.
 
 Prefer no helper? Bun can copy the GitHub template directly, but you get the **repository
 as-is**: the full test suite, `docs/`, the CI workflows, and `packages/core` linked through
@@ -419,8 +425,9 @@ Options for `create-horrra`:
 | `--no-git` | Skip `git init` |
 | `--force` | Continue when the target directory is not empty |
 | `--minimal` | Framework + auth only, no demo domain |
+| `--api` | JSON only: no views, no web routes, no demo domain |
 | `--full` | Framework + auth + the demo domain (default) |
-| `--variant=<full\|minimal>` | Explicit variant, same as the two flags |
+| `--variant=<full\|minimal\|api>` | Explicit variant, same as the flags |
 
 ### From a local checkout (maintainers / offline)
 
@@ -441,8 +448,9 @@ bun run scaffold demo --template=/path/to/horrra
 | `--no-install` | Skip `bun install` |
 | `--force` | Continue when the target directory is not empty |
 | `--minimal` | Framework + auth only, no demo domain |
+| `--api` | JSON only: no views, no web routes, no demo domain |
 | `--full` | Framework + auth + the demo domain (default) |
-| `--variant=<full\|minimal>` | Explicit variant, same as the two flags |
+| `--variant=<full\|minimal\|api>` | Explicit variant, same as the flags |
 
 It copies the checkout while skipping `node_modules`, `.git`, `.wrangler`, `dist`,
 `storage/*.sqlite`, `.dev.vars` and the template's own `.env`, then rewrites `package.json`

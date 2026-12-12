@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyVariant, manifestFor, stripDemoBlocks } from "./variant";
+import { API, applyVariant, manifestFor, stripBlocks, stripDemoBlocks, tagsForVariant } from "./variant";
 import { variantFromFlags } from "./scaffold";
 
 const work: string[] = [];
@@ -44,6 +44,25 @@ describe("stripDemoBlocks", () => {
     expect(stripDemoBlocks(source)).toBe("<div>keep</div>");
   });
 
+  test("api strips demo and web blocks, minimal strips demo only", () => {
+    const source = [
+      "keep",
+      "// @demo:start",
+      "demo",
+      "// @demo:end",
+      "// @web:start",
+      "web",
+      "// @web:end",
+      "also keep",
+    ].join("\n");
+
+    expect(stripBlocks(source, ["demo"])).toBe("keep\n// @web:start\nweb\n// @web:end\nalso keep");
+    expect(stripBlocks(source, ["demo", "web"])).toBe("keep\nalso keep");
+    expect(tagsForVariant("full")).toEqual([]);
+    expect(tagsForVariant("minimal")).toEqual(["demo"]);
+    expect(tagsForVariant("api")).toEqual(["demo", "web"]);
+  });
+
   test("leaves content without markers untouched", () => {
     const source = "export const a = 1;\n";
     expect(stripDemoBlocks(source)).toBe(source);
@@ -60,6 +79,26 @@ describe("applyVariant", () => {
     expect(result.stripped).toEqual([]);
     expect(existsSync(join(dir, "app/Models/Post.ts"))).toBe(true);
     expect(manifestFor("full")).toBeNull();
+  });
+
+  test("api also removes the web layer", async () => {
+    const dir = await tempProject({
+      "routes/web.ts": "export const web = 1;\n",
+      "routes/api.ts": "export const api = 1;\n",
+      "resources/views/home.eta": "<h1>home</h1>",
+      "app/Http/Controllers/HomeController.ts": "export const home = 1;\n",
+      "app/Http/Controllers/AuthController.ts": "export const auth = 1;\n",
+    });
+
+    const result = await applyVariant(dir, "api");
+
+    expect(existsSync(join(dir, "routes/web.ts"))).toBe(false);
+    expect(existsSync(join(dir, "resources/views"))).toBe(false);
+    expect(existsSync(join(dir, "app/Http/Controllers/HomeController.ts"))).toBe(false);
+    expect(existsSync(join(dir, "routes/api.ts"))).toBe(true);
+    expect(existsSync(join(dir, "app/Http/Controllers/AuthController.ts"))).toBe(true);
+    expect(result.excluded).toContain("routes/web.ts");
+    expect(API.dirs).toContain("resources/views");
   });
 
   test("minimal deletes the demo files, dirs, and tests", async () => {

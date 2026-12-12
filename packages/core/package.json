@@ -1,6 +1,6 @@
 {
   "name": "@horrra/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Horrra framework runtime: the pieces an application does not own.",
   "license": "MIT",
   "type": "module",

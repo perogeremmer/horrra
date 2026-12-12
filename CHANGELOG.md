@@ -3,6 +3,18 @@
 Every entry is a released tag. Patch versions fix, minor versions add features (and may
 change behaviour while the project is in 0.x), majors may break.
 
+## 0.10.0
+
+### API-only starter
+
+- New `api` variant: `bun create horrra my-app --api` (or the third prompt option) gives the
+  framework plus auth and drops the HTML layer entirely: no `routes/web.ts`, no views, no
+  `HomeController`, no `WebAuthController`, and no demo domain.
+- `@horrra/core` 0.1.1: the 404 and error handlers fall back to JSON when no views are
+  registered, so an API-only app answers `{"error": ...}` instead of crashing on a missing
+  template.
+- `build:views` tolerates a project without `resources/views`.
+
 ## 0.9.0
 
 ### Starter variants
