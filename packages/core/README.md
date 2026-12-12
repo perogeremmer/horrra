@@ -50,6 +50,7 @@ installed from a packed tarball:
 | Check | Result |
 | --- | --- |
 | `bun install` | links the tarball, no duplicate copy |
+| `bun run scaffold` | copies `packages/core` and rewrites the dependency to `file:./packages/core` |
 | `bun run typecheck` | clean, `exports` resolves for TypeScript |
 | `Lang` round trip | `registerCatalogs(app catalogs)` then `t("app.welcome")` returns English and Indonesian |
 | Auth contract | middleware resolves users through `useAuthModel(User)` |
@@ -64,10 +65,14 @@ installed from a packed tarball:
 
 - Publish `@horrra/core` 0.1.0 first: the template imports it at runtime, and the `horrra`
   release workflow already refuses to publish while the range does not resolve on npm.
-- Scaffolders should stop copying `packages/` from a local checkout; a project must get the
-  framework from npm (or from a packed tarball while developing).
 - The template dependency range (`^0.1.0`) has to move forward with each core minor, and
   `horrra upgrade` merges that change into a project's `package.json`.
+
+Local development is already covered: both scaffolders skip the repository's `packages/`
+directory, copy only `packages/core` into the new project, and rewrite the dependency to
+`file:./packages/core`. `bun run scaffold my-app` therefore installs and boots without
+waiting for a publish. Published templates have no `packages/`, so they keep the semver
+range. The upgrade tracker ignores `packages/` in both cases.
 
 ## Consequences to settle before this ships
 

@@ -384,7 +384,7 @@ When you are working on the starter itself and want a project from the *current*
 tree (including uncommitted changes), use the bundled helper:
 
 ```bash
-bun run scaffold my-app                 # ./my-app + bun install
+bun run scaffold my-app                 # ./my-app + bun install (links packages/core)
 bun run scaffold api --dir=~/code       # ~/code/api
 bun run scaffold demo --no-install      # skip bun install
 bun run scaffold demo --template=/path/to/horrra

@@ -43,6 +43,8 @@ const SKIP_DIRS = new Set([
   ".turbo",
   ".idea",
   ".vscode-test",
+  // The framework ships as @horrra/core; a local checkout is linked below.
+  "packages",
 ]);
 
 const SKIP_FILES = [
@@ -249,6 +251,26 @@ async function assertTargetUsable(target: string, force: boolean): Promise<void>
   }
 }
 
+/**
+ * Local checkouts carry the framework source. Copy that package and point the
+ * app at it, so `bun install` works without waiting for a publish.
+ */
+async function linkLocalCore(templateDir: string, target: string): Promise<boolean> {
+  const core = join(templateDir, "packages", "core");
+  if (!existsSync(join(core, "package.json"))) return false;
+
+  await cp(core, join(target, "packages", "core"), { recursive: true, force: true });
+
+  const file = join(target, "package.json");
+  const manifest = JSON.parse(await readFile(file, "utf8")) as {
+    dependencies?: Record<string, string>;
+  };
+  manifest.dependencies = { ...manifest.dependencies, "@horrra/core": "file:./packages/core" };
+  await writeFile(file, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+
+  return true;
+}
+
 async function rewriteManifest(target: string, name: string): Promise<void> {
   const file = join(target, "package.json");
   const manifest = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
@@ -303,6 +325,7 @@ try {
     console.log(`· creating ${target}`);
     const total = await copyTemplate(template.dir, target, target);
     await rewriteManifest(target, options.name);
+    const localCore = await linkLocalCore(template.dir, target);
     await createEnvFile(target);
 
     // Provenance lets `horrra upgrade` tell local edits from template changes.
@@ -310,7 +333,10 @@ try {
     const manifest = await buildManifest(target, { version, source: template.dir });
     await writeManifest(target, manifest);
 
-    console.log(`✓ ${total} files copied from ${template.dir} (template ${version})`);
+    console.log(
+      `✓ ${total} files copied from ${template.dir} (template ${version}` +
+        `${localCore ? ", @horrra/core linked" : ""})`,
+    );
   } finally {
     await template.cleanup?.();
   }

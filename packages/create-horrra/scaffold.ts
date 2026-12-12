@@ -37,7 +37,16 @@ coverage/
 .DS_Store
 `;
 
-const SKIP_DIRS = new Set(["node_modules", ".git", ".wrangler", "dist", "coverage", ".turbo"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".git",
+  ".wrangler",
+  "dist",
+  "coverage",
+  ".turbo",
+  // The framework ships as @horrra/core; a local checkout is handled below.
+  "packages",
+]);
 const SKIP_FILES = [/^\.env$/, /^\.env\.(?!example$).+$/, /^\.dev\.vars$/, /^\.horrra\.json$/, /\.sqlite$/, /\.sqlite-.*$/, /\.db$/, /\.log$/, /^tsconfig\.tsbuildinfo$/, /^worker-configuration\.d\.ts$/];
 const SKIP_PATHS = [".github/workflows/release.yml", ".github/workflows/release-create.yml", ".github/workflows/release-core.yml"];
 
@@ -227,6 +236,27 @@ async function countFiles(dir: string): Promise<number> {
   return total;
 }
 
+/**
+ * A local checkout carries the framework source. Copy just that package and
+ * point the app at it, so `bun install` works offline. Published templates
+ * have no packages/ directory and keep the normal semver range.
+ */
+export async function linkLocalCore(templateDir: string, target: string): Promise<boolean> {
+  const core = join(templateDir, "packages", "core");
+  if (!existsSync(join(core, "package.json"))) return false;
+
+  await cp(core, join(target, "packages", "core"), { recursive: true, force: true });
+
+  const file = join(target, "package.json");
+  const manifest = JSON.parse(await readFile(file, "utf8")) as {
+    dependencies?: Record<string, string>;
+  };
+  manifest.dependencies = { ...manifest.dependencies, "@horrra/core": "file:./packages/core" };
+  await writeFile(file, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+
+  return true;
+}
+
 export async function rewriteManifest(target: string, name: string): Promise<void> {
   const file = join(target, "package.json");
   const manifest = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
@@ -307,6 +337,7 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
     const files = await copyTemplate(template.dir, target);
 
     await rewriteManifest(target, options.name);
+    const localCore = await linkLocalCore(template.dir, target);
     const envCreated = await writeEnvFile(target);
     const gitignoreCreated = await writeGitignore(target);
 
@@ -331,7 +362,8 @@ export async function createProject(options: CreateOptions): Promise<CreateResul
     console.log(
       `✓ ${files} files from ${template.label}` +
         `${envCreated ? ", .env created" : ""}${gitignoreCreated ? ", .gitignore created" : ""}` +
-        `${gitInitialized ? ", git initialized" : ""}`,
+        `${gitInitialized ? ", git initialized" : ""}` +
+        `${localCore ? ", @horrra/core linked from the checkout" : ""}`,
     );
 
     return { target, files, template: template.label, installed, gitInitialized };
