@@ -40,7 +40,7 @@ async function writeTemplate(dir: string): Promise<void> {
         author: "perogeremmer",
         type: "module",
         scripts: { dev: "bun --watch src/server.ts", build: "bun run build:views" },
-        dependencies: { "@horrra/core": "^0.1.0", hono: "^4.6.0" },
+        dependencies: { "horrra-core": "^0.1.0", hono: "^4.6.0" },
         bin: { horrra: "./bin/horrra.ts" },
       },
       null,
@@ -152,7 +152,7 @@ describe("create-horrra CLI", () => {
     // A Horrra checkout carries packages/core next to the template files.
     const core = join(template, "packages", "core");
     await mkdir(join(core, "app", "Support"), { recursive: true });
-    await writeFile(join(core, "package.json"), JSON.stringify({ name: "@horrra/core" }), "utf8");
+    await writeFile(join(core, "package.json"), JSON.stringify({ name: "horrra-core" }), "utf8");
     await writeFile(join(core, "app", "Support", "encoding.ts"), "export const token = 1;\n", "utf8");
 
     await runCli(["demo", `--template=${template}`, `--dir=${output}`, "--no-install", "--no-git"]);
@@ -165,7 +165,7 @@ describe("create-horrra CLI", () => {
       dependencies: Record<string, string>;
       workspaces?: string[];
     };
-    expect(manifest.dependencies["@horrra/core"]).toBe("file:./packages/core");
+    expect(manifest.dependencies["horrra-core"]).toBe("file:./packages/core");
     expect(manifest.workspaces).toBeUndefined();
   });
 
@@ -176,7 +176,7 @@ describe("create-horrra CLI", () => {
       await readFile(join(output, "demo", "package.json"), "utf8"),
     ) as { dependencies: Record<string, string> };
 
-    expect(manifest.dependencies["@horrra/core"]).toBe("^0.1.0");
+    expect(manifest.dependencies["horrra-core"]).toBe("^0.1.0");
   });
 
   test("skips build output, local state, and the release workflow", async () => {

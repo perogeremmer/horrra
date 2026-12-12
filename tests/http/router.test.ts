@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { createTestContext, type TestContext } from "../helpers";
-import { namedRoutes, route, RouteRegistry } from "@horrra/core/Http/Router";
+import { namedRoutes, route, RouteRegistry } from "horrra-core/Http/Router";
 
 const ROOT = join(import.meta.dir, "..", "..");
 

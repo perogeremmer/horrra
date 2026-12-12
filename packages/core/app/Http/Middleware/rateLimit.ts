@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
-import { RateLimiter } from "@horrra/core/RateLimit/RateLimiter";
+import { RateLimiter } from "horrra-core/RateLimit/RateLimiter";
 import type { AppContext, AppEnv } from "../context";
 
 export interface RateLimitOptions {

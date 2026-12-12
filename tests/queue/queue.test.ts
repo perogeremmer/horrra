@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { Queue } from "@horrra/core/Queue/Queue";
-import { MemoryQueueDriver } from "@horrra/core/Queue/drivers/MemoryQueueDriver";
-import { consumeQueueBatch } from "@horrra/core/Queue/Consumer";
-import { Database } from "@horrra/core/Database/Database";
-import type { QueueEnvelope } from "@horrra/core/Queue/types";
+import { Queue } from "horrra-core/Queue/Queue";
+import { MemoryQueueDriver } from "horrra-core/Queue/drivers/MemoryQueueDriver";
+import { consumeQueueBatch } from "horrra-core/Queue/Consumer";
+import { Database } from "horrra-core/Database/Database";
+import type { QueueEnvelope } from "horrra-core/Queue/types";
 
 let ctx: TestContext;
 

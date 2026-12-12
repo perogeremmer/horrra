@@ -8,16 +8,16 @@
  * project database or storage.
  */
 import { createApp } from "../app/Kernel";
-import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
-import { MemoryQueueDriver } from "@horrra/core/Queue/drivers/MemoryQueueDriver";
-import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
-import { MemoryStorageDriver } from "@horrra/core/Storage/drivers/MemoryStorageDriver";
-import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseRateLimitStore";
-import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
-import { MemoryMailDriver } from "@horrra/core/Mail/drivers/MemoryMailDriver";
-import { MemoryLogChannel } from "@horrra/core/Support/logger";
-import { loadConfig } from "@horrra/core/Support/config";
-import { namedRoutes } from "@horrra/core/Http/Router";
+import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
+import { MemoryQueueDriver } from "horrra-core/Queue/drivers/MemoryQueueDriver";
+import { DatabaseSessionStore } from "horrra-core/Session/drivers/DatabaseSessionStore";
+import { MemoryStorageDriver } from "horrra-core/Storage/drivers/MemoryStorageDriver";
+import { DatabaseRateLimitStore } from "horrra-core/RateLimit/drivers/DatabaseRateLimitStore";
+import { MemoryCacheStore } from "horrra-core/Cache/drivers/MemoryCacheStore";
+import { MemoryMailDriver } from "horrra-core/Mail/drivers/MemoryMailDriver";
+import { MemoryLogChannel } from "horrra-core/Support/logger";
+import { loadConfig } from "horrra-core/Support/config";
+import { namedRoutes } from "horrra-core/Http/Router";
 
 const config = loadConfig({ APP_ENV: "test", APP_AUTO_MIGRATE: "0" });
 const db = new BunSqliteDriver(":memory:");

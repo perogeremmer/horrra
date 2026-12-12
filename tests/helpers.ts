@@ -1,15 +1,15 @@
-import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
-import { Migrator } from "@horrra/core/Database/Migrator";
-import { MemoryQueueDriver } from "@horrra/core/Queue/drivers/MemoryQueueDriver";
-import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
-import { MemoryStorageDriver } from "@horrra/core/Storage/drivers/MemoryStorageDriver";
-import { MemoryRateLimitStore } from "@horrra/core/RateLimit/drivers/MemoryRateLimitStore";
-import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
-import { MemoryMailDriver } from "@horrra/core/Mail/drivers/MemoryMailDriver";
-import { MemoryLogChannel } from "@horrra/core/Support/logger";
+import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
+import { Migrator } from "horrra-core/Database/Migrator";
+import { MemoryQueueDriver } from "horrra-core/Queue/drivers/MemoryQueueDriver";
+import { DatabaseSessionStore } from "horrra-core/Session/drivers/DatabaseSessionStore";
+import { MemoryStorageDriver } from "horrra-core/Storage/drivers/MemoryStorageDriver";
+import { MemoryRateLimitStore } from "horrra-core/RateLimit/drivers/MemoryRateLimitStore";
+import { MemoryCacheStore } from "horrra-core/Cache/drivers/MemoryCacheStore";
+import { MemoryMailDriver } from "horrra-core/Mail/drivers/MemoryMailDriver";
+import { MemoryLogChannel } from "horrra-core/Support/logger";
 import { createApp } from "../app/Kernel";
-import type { AppContainer } from "@horrra/core/Container";
-import { loadConfig, type AppConfig } from "@horrra/core/Support/config";
+import type { AppContainer } from "horrra-core/Container";
+import { loadConfig, type AppConfig } from "horrra-core/Support/config";
 import { migrations } from "../database/migrations";
 
 export interface TestContext {

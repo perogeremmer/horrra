@@ -1,4 +1,4 @@
-import { base64UrlDecode, base64UrlEncode, textDecoder, textEncoder } from "@horrra/core/Support/encoding";
+import { base64UrlDecode, base64UrlEncode, textDecoder, textEncoder } from "horrra-core/Support/encoding";
 
 export const DEFAULT_APP_KEY = "dev-app-key-change-me-before-production";
 

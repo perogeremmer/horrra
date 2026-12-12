@@ -31,7 +31,7 @@ added, removed, merged, kept, and what conflicts.
 ## Reading the report
 
 ```
-Horrra upgrade 0.6.0 -> 0.7.0 (dry run)
+Horrra upgrade 0.6.0 -> 0.8.0 (dry run)
 
 updated (2):
   .env.example
@@ -115,7 +115,7 @@ Existing data is never touched by `horrra upgrade`; it only writes source files.
 
 ## Projects without `.horrra.json`
 
-Projects scaffolded before 0.7.0 have no provenance, so the baselines are unknown. Pass the
+Projects scaffolded before 0.8.0 have no provenance, so the baselines are unknown. Pass the
 version (or a checkout of it) you started from:
 
 ```bash
@@ -128,7 +128,7 @@ merge. After one successful `--apply`, `.horrra.json` exists and later upgrades 
 `--from`.
 
 `bunx horrra upgrade` also works in older projects: the `upgrade` command runs from the CLI's
-own copy, not from the project's `scripts/`, so a 0.6.0 project can be upgraded by the 0.7.0
+own copy, not from the project's `scripts/`, so a 0.6.0 project can be upgraded by the 0.8.0
 CLI.
 
 ## Choosing a source
@@ -136,7 +136,7 @@ CLI.
 | `--to=` value | Source |
 | --- | --- |
 | `latest` (default) | newest published version on npm |
-| `0.7.0` or `horrra@0.7.0` | a pinned published version |
+| `0.8.0` or `horrra@0.8.0` | a pinned published version |
 | `../horrra` or `/abs/path` | a local checkout (must contain `package.json` and `app/Kernel.ts`) |
 | `https://host/repo.git` | a git repository, `#ref` selects a branch or tag |
 
@@ -151,17 +151,17 @@ never modified or removed.
 
 ## Framework updates vs app updates
 
-The framework lives in `@horrra/core`, so there are two separate paths:
+The framework lives in `horrra-core`, so there are two separate paths:
 
 | What changed | How it reaches you |
 | --- | --- |
-| Framework code (middleware, drivers, router, session, mail, queue, and so on) | `bun update @horrra/core` |
+| Framework code (middleware, drivers, router, session, mail, queue, and so on) | `bun update horrra-core` |
 | Template files you own (`app/Http/Controllers`, `app/Models`, `routes`, `database`, `resources/views`, config files) | `horrra upgrade` |
 | Database tables the framework needs | new migration files, then `bun run migrate` |
 
 `horrra upgrade` deliberately ignores `node_modules` and `packages/`, so it never touches the
 framework copy, even when a local checkout linked it with `file:./packages/core`. After a framework update, run `bun run typecheck` and `bun test`: a major version of
-`@horrra/core` may change a contract, and the release notes say so.
+`horrra-core` may change a contract, and the release notes say so.
 
 Three contracts are yours to wire, and they are the only places where the framework calls
 into the app:

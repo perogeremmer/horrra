@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { BunSqliteDriver } from "@horrra/core/Database/drivers/BunSqliteDriver";
-import { D1Driver, type D1DatabaseLike, type D1PreparedStatementLike, type D1ResultLike } from "@horrra/core/Database/drivers/D1Driver";
-import { Database, TransactionError } from "@horrra/core/Database/Database";
+import { BunSqliteDriver } from "horrra-core/Database/drivers/BunSqliteDriver";
+import { D1Driver, type D1DatabaseLike, type D1PreparedStatementLike, type D1ResultLike } from "horrra-core/Database/drivers/D1Driver";
+import { Database, TransactionError } from "horrra-core/Database/Database";
 import { User } from "../../app/Models/User";
 
 let ctx: TestContext;

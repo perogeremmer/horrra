@@ -1,6 +1,6 @@
 {
   "name": "create-horrra",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Scaffold a Horrra project: bun create horrra my-app",
   "license": "MIT",
   "author": "perogeremmer",
@@ -13,7 +13,13 @@
   "bugs": {
     "url": "https://github.com/perogeremmer/horrra/issues"
   },
-  "keywords": ["horrra", "hono", "bun", "starter", "scaffold"],
+  "keywords": [
+    "horrra",
+    "hono",
+    "bun",
+    "starter",
+    "scaffold"
+  ],
   "type": "module",
   "engines": {
     "bun": ">=1.1.0"
@@ -21,7 +27,11 @@
   "bin": {
     "create-horrra": "./index.ts"
   },
-  "files": ["index.ts", "scaffold.ts", "README.md"],
+  "files": [
+    "index.ts",
+    "scaffold.ts",
+    "README.md"
+  ],
   "publishConfig": {
     "access": "public"
   },

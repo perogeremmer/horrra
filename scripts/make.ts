@@ -135,8 +135,8 @@ async function nextMigrationPrefix(): Promise<string> {
 /* ------------------------------------------------------------------- stubs */
 
 function modelStub(className: string, table: string): string {
-  return `import { BaseModel } from "@horrra/core/Models/BaseModel";
-import type { Row } from "@horrra/core/Database/types";
+  return `import { BaseModel } from "horrra-core/Models/BaseModel";
+import type { Row } from "horrra-core/Database/types";
 
 // TODO: declare \`${className}Row\` and its columns in database/schema.ts, then
 // use \`BaseModel<${className}Row>\` so the compiler checks the columns.
@@ -172,7 +172,7 @@ export class ${className}Controller extends Controller {
   if (plain) return base;
 
   return `import { Controller } from "./Controller";
-import { HttpError } from "@horrra/core/Support/HttpError";
+import { HttpError } from "horrra-core/Support/HttpError";
 import { ${className}, type ${className}Row } from "../../Models/${className}";
 import type { AppContext } from "../context";
 
@@ -237,7 +237,7 @@ export class ${className}Seeder extends Seeder {
 }
 
 function migrationStub(name: string, body: string, downBody: string): string {
-  return `import type { Migration } from "@horrra/core/Database/Migrator";
+  return `import type { Migration } from "horrra-core/Database/Migrator";
 
 export const migration: Migration = {
   name: "${name}",

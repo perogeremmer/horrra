@@ -1,6 +1,6 @@
 import { runJob } from "./Jobs";
 import { failedJobs } from "./FailedJobs";
-import { Log } from "@horrra/core/Support/logger";
+import { Log } from "horrra-core/Support/logger";
 import type { MessageBatchLike } from "./types";
 
 export interface ConsumeResult {

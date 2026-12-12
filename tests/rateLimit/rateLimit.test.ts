@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { MemoryRateLimitStore } from "@horrra/core/RateLimit/drivers/MemoryRateLimitStore";
-import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseRateLimitStore";
-import { RateLimiter } from "@horrra/core/RateLimit/RateLimiter";
-import { Database } from "@horrra/core/Database/Database";
-import type { RateLimitStore } from "@horrra/core/RateLimit/types";
-import { rateLimit } from "@horrra/core/Http/Middleware/rateLimit";
+import { MemoryRateLimitStore } from "horrra-core/RateLimit/drivers/MemoryRateLimitStore";
+import { DatabaseRateLimitStore } from "horrra-core/RateLimit/drivers/DatabaseRateLimitStore";
+import { RateLimiter } from "horrra-core/RateLimit/RateLimiter";
+import { Database } from "horrra-core/Database/Database";
+import type { RateLimitStore } from "horrra-core/RateLimit/types";
+import { rateLimit } from "horrra-core/Http/Middleware/rateLimit";
 import { Hono } from "hono";
-import type { AppEnv } from "@horrra/core/Http/context";
+import type { AppEnv } from "horrra-core/Http/context";
 
 let ctx: TestContext;
 

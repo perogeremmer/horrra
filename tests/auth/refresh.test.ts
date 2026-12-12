@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { Database } from "@horrra/core/Database/Database";
-import { refreshTokens } from "@horrra/core/Auth/RefreshTokens";
+import { Database } from "horrra-core/Database/Database";
+import { refreshTokens } from "horrra-core/Auth/RefreshTokens";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
-import { loadConfig } from "@horrra/core/Support/config";
+import { loadConfig } from "horrra-core/Support/config";
 
 let ctx: TestContext;
 

@@ -1,5 +1,5 @@
 import { createMiddleware } from "hono/factory";
-import { HttpError } from "@horrra/core/Support/HttpError";
+import { HttpError } from "horrra-core/Support/HttpError";
 import type { AppEnv } from "../context";
 
 export interface BodyLimitOptions {

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { HttpError } from "@horrra/core/Support/HttpError";
+import { HttpError } from "horrra-core/Support/HttpError";
 import type { AppContext } from "./context";
 
 /**

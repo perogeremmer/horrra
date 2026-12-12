@@ -1,5 +1,5 @@
 import { createMiddleware } from "hono/factory";
-import { Log } from "@horrra/core/Support/logger";
+import { Log } from "horrra-core/Support/logger";
 import type { AppEnv } from "../context";
 
 export interface LoggerOptions {

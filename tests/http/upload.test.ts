@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3]);
 const PDF = new Uint8Array([...Buffer.from("%PDF-1.7\n"), 0x25, 0x00]);

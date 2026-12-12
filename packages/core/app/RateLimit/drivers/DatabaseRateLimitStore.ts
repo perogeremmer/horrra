@@ -1,4 +1,4 @@
-import { Database } from "@horrra/core/Database/Database";
+import { Database } from "horrra-core/Database/Database";
 import { assertRateLimitKey, type RateLimitHit, type RateLimitStore } from "../types";
 
 interface RateLimitRow {

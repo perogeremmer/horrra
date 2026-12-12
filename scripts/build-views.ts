@@ -11,7 +11,7 @@
 import { Eta } from "eta";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { etaOptions } from "@horrra/core/Views/engine";
+import { etaOptions } from "horrra-core/Views/engine";
 
 const VIEWS_DIR = join(import.meta.dir, "..", "resources", "views");
 const OUT_FILE = join(VIEWS_DIR, "generated", "templates.ts");

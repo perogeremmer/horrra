@@ -1,12 +1,12 @@
 import { createMiddleware } from "hono/factory";
 import type { AppContext, AppEnv, AuthUser } from "../context";
-import type { AppConfig } from "@horrra/core/Support/config";
+import type { AppConfig } from "horrra-core/Support/config";
 import {
   isJwtError,
   verifyJwt,
   type JwtAlgorithm,
   type JwtPayload,
-} from "@horrra/core/Support/jwt";
+} from "horrra-core/Support/jwt";
 
 export interface JwtAuthOptions {
   /** When true, requests without a token still continue (no user is set). */

@@ -4,7 +4,7 @@ import { rememberTokens } from "../../Auth/RememberTokens";
 import { authModel } from "../../Auth/model";
 import { clientIp } from "./rateLimit";
 import { forgetCookie, writeCookie } from "../cookies";
-import { Log } from "@horrra/core/Support/logger";
+import { Log } from "horrra-core/Support/logger";
 import type { AppEnv } from "../context";
 
 /**
