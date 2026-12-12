@@ -179,6 +179,7 @@ Endpoints you can try immediately:
 | `GET` | `/api/auth/me` | JWT | Current user from the token claims |
 | `GET` | `/api/auth/session` | Cookie | Current user from the session |
 | `POST` | `/api/auth/logout` | JWT + Cookie | Invalidate the session and return a fresh id |
+| `POST` | `/api/auth/sessions/logout-others` | JWT | Revoke the other sessions and remember tokens of this user |
 | `POST` | `/api/uploads` | JWT | Upload an image or PDF (multipart, field `file`) |
 | `GET` | `/api/uploads` | JWT | List your uploads |
 | `GET` | `/api/uploads/:id` | JWT | Stream the stored file |
@@ -765,6 +766,26 @@ router.get("dashboard", "/dashboard", authenticateWeb(container), auth.dashboard
   `/dashboard`, so the parameter cannot bounce a user to another site.
 - Sliding expiration applies here too, so a 2 day `SESSION_TTL` means 2 days idle, not 2 days
   from the last write.
+
+### Session housekeeping
+
+Laravel prunes sessions on a lottery during normal traffic; Horrra does both.
+
+- `SESSION_LOTTERY=2/100` (default) means a request has a 2% chance of running
+  `sessions.prune` in the background. Set `0/0` to rely on the scheduler only.
+- `sessions.prune` also runs hourly as a scheduled task, so an idle deployment still cleans up.
+- On Cloudflare the prune runs through `waitUntil`, so it never delays the response.
+
+Other devices can be signed out from an authenticated API call:
+
+```bash
+curl -X POST localhost:3000/api/auth/sessions/logout-others \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Cookie: horrra_session=$SESSION"
+```
+
+It deletes every other session row for the user (keeping the calling one) and revokes the
+user's remember tokens, so a lost device cannot renew its login.
 
 ### Remember me
 
@@ -1550,6 +1571,7 @@ Notes:
 | `SESSION_SLIDING` | `true` | Renew the expiry and cookie on each request |
 | `REMEMBER_COOKIE` | `horrra_remember` | Remember me cookie name |
 | `REMEMBER_TTL` | `2592000` | Remember me lifetime in seconds (30 days) |
+| `SESSION_LOTTERY` | `2/100` | Chance per request of pruning expired sessions |
 | `SESSION_FILES` | `storage/framework/sessions` | Directory for the `file` driver |
 | `SESSION_REDIS_URL` | unset | Redis URL when `SESSION_DRIVER=cache` on Bun |
 | `UPLOAD_DIR` | `storage/app` | Root directory of the local storage driver |

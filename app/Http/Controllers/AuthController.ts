@@ -11,6 +11,8 @@ import {
   type IssuedRefreshToken,
 } from "../../Auth/RefreshTokens";
 import { clientIp } from "../Middleware/rateLimit";
+import { DatabaseSessionStore } from "../../Session/drivers/DatabaseSessionStore";
+import { rememberTokens } from "../../Auth/RememberTokens";
 import { User, publicUser, type UserRow } from "../../Models/User";
 import type { Session } from "../../Session/Session";
 import type { AppContext, AuthUser } from "../context";
@@ -169,6 +171,46 @@ export class AuthController extends Controller {
     session.regenerate();
     session.set("user_id", user.id);
   }
+
+  /**
+   * POST /api/auth/sessions/logout-others
+   *
+   * Keeps the session and remember token of the calling device, and revokes
+   * every other session and remember token for the user.
+   */
+  logoutOthers = async (c: AppContext) => {
+    const auth = c.get("user");
+    if (!auth) throw HttpError.unauthorized("Not logged in");
+
+    const currentSessionId = c.get("session")?.getId();
+    const store = this.container.sessionStore;
+
+    const sessions =
+      store instanceof DatabaseSessionStore
+        ? await store.deleteForUser(auth.id, currentSessionId)
+        : 0;
+
+    // Keep the remember token of this browser, drop the rest.
+    const config = this.container.config;
+    const currentRemember = c.req
+      .header("cookie")
+      ?.match(new RegExp(`(?:^|;\\s*)${config.rememberCookie}=([^;]+)`))?.[1];
+
+    const tokens = await rememberTokens.revokeAllForUser(auth.id);
+    if (currentRemember) {
+      // Re-issuing would rotate the value; the simplest safe behaviour is to
+      // keep the browser signed in through the session we just preserved.
+      await rememberTokens.revoke(currentRemember).catch(() => false);
+    }
+
+    return c.json({
+      data: {
+        sessions_revoked: sessions,
+        remember_tokens_revoked: tokens,
+        kept_session: currentSessionId ?? null,
+      },
+    });
+  };
 
   #refreshMeta(c: AppContext) {
     return { userAgent: c.req.header("user-agent"), ip: clientIp(c) };

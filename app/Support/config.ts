@@ -35,6 +35,8 @@ export interface AppConfig {
   sessionCookie: string;
   sessionTtlSeconds: number;
   sessionSliding: boolean;
+  /** [chance, total]: probability per request of pruning expired sessions. */
+  sessionLottery: [number, number];
   rememberCookie: string;
   rememberTtlSeconds: number;
   sessionDriver: SessionDriverName;
@@ -93,6 +95,20 @@ function asSessionDriver(value: string | undefined, fallback: SessionDriverName)
   return SESSION_DRIVERS.includes(value as SessionDriverName)
     ? (value as SessionDriverName)
     : fallback;
+}
+
+function asLottery(value: string | undefined, fallback: [number, number]): [number, number] {
+  if (!value) return fallback;
+
+  const [chanceRaw, totalRaw] = value.split("/");
+  const chance = Number(chanceRaw);
+  const total = Number(totalRaw);
+
+  if (!Number.isInteger(chance) || !Number.isInteger(total) || total <= 0 || chance < 0) {
+    return fallback;
+  }
+
+  return [Math.min(chance, total), total];
 }
 
 function asList(value: string | undefined, fallback: string[]): string[] {
@@ -167,6 +183,7 @@ export function loadConfig(env: EnvMap = {}): AppConfig {
     sessionCookie: get("SESSION_COOKIE", "horrra_session"),
     sessionTtlSeconds: asInt(get("SESSION_TTL"), 7200),
     sessionSliding: asBool(get("SESSION_SLIDING"), true),
+    sessionLottery: asLottery(get("SESSION_LOTTERY"), [2, 100]),
     rememberCookie: get("REMEMBER_COOKIE", "horrra_remember"),
     rememberTtlSeconds: asInt(get("REMEMBER_TTL"), 60 * 60 * 24 * 30),
     sessionDriver: asSessionDriver(get("SESSION_DRIVER"), "database"),

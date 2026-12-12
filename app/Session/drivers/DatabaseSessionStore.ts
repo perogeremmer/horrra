@@ -55,6 +55,38 @@ export class DatabaseSessionStore implements SessionStore {
     await Database.execute("DELETE FROM sessions WHERE id = ?", [id]);
   }
 
+  /** Session ids belonging to a user, read from the stored payload. */
+  async listForUser(userId: number | string): Promise<string[]> {
+    const rows = await Database.raw<{ id: string; payload: string }>(
+      "SELECT id, payload FROM sessions",
+    );
+
+    return rows
+      .filter((row) => {
+        try {
+          const parsed = JSON.parse(row.payload) as { data?: { user_id?: unknown } };
+          return Number(parsed.data?.user_id) === Number(userId);
+        } catch {
+          return false;
+        }
+      })
+      .map((row) => row.id);
+  }
+
+  /** Log every device out for a user, keeping `exceptId` (the current one). */
+  async deleteForUser(userId: number | string, exceptId?: string): Promise<number> {
+    const ids = await this.listForUser(userId);
+    let deleted = 0;
+
+    for (const id of ids) {
+      if (exceptId && id === exceptId) continue;
+      await this.delete(id);
+      deleted += 1;
+    }
+
+    return deleted;
+  }
+
   /** Clean up expired sessions; call it from cron/queue when needed. */
   async prune(): Promise<number> {
     const result = await Database.execute("DELETE FROM sessions WHERE expires_at <= ?", [
