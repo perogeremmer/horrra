@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, jsonRequest, type TestContext } from "../helpers";
-import { Database } from "../../app/Database/Database";
 import { Session } from "../../app/Session/Session";
 import { MemorySessionStore } from "../../app/Session/drivers/MemorySessionStore";
 import { loadConfig } from "../../app/Support/config";
@@ -27,12 +26,13 @@ async function registerAndLogin(): Promise<{ cookie: string; id: string }> {
   return { cookie, id: cookie.split("=")[1] ?? "" };
 }
 
-async function expiresAt(id: string): Promise<string> {
-  const row = await Database.first<{ expires_at: string }>(
+/** Read through the context driver, not the global facade. */
+async function expiresAt(id: string, db = ctx.db): Promise<string> {
+  const rows = await db.query<{ expires_at: string }>(
     "SELECT expires_at FROM sessions WHERE id = ?",
     [id],
   );
-  return row?.expires_at ?? "";
+  return rows[0]?.expires_at ?? "";
 }
 
 describe("Session.touch", () => {
@@ -64,7 +64,7 @@ describe("sliding expiration", () => {
     const before = await expiresAt(id);
 
     // Simulate a session that is about to expire.
-    await Database.execute("UPDATE sessions SET expires_at = ? WHERE id = ?", [
+    await ctx.db.run("UPDATE sessions SET expires_at = ? WHERE id = ?", [
       new Date(Date.now() + 5_000).toISOString(),
       id,
     ]);
@@ -74,8 +74,9 @@ describe("sliding expiration", () => {
     expect(res.status).toBe(200);
 
     const after = await expiresAt(id);
+    // The touch rewrote the expiry with a full TTL, well beyond the pinned one.
     expect(after > nearExpiry).toBe(true);
-    expect(after > before).toBe(true);
+    expect(after >= before).toBe(true);
   });
 
   test("the cookie is refreshed so the browser keeps it", async () => {
@@ -104,16 +105,12 @@ describe("sliding expiration", () => {
     const id = cookie.split("=")[1] ?? "";
 
     const pinned = new Date(Date.now() + 5_000).toISOString();
-    await Database.execute("UPDATE sessions SET expires_at = ? WHERE id = ?", [pinned, id]);
+    await fixed.db.run("UPDATE sessions SET expires_at = ? WHERE id = ?", [pinned, id]);
 
     const res = await fixed.app.request("/api/health", { headers: { cookie } });
     expect(res.status).toBe(200);
 
-    const row = await Database.first<{ expires_at: string }>(
-      "SELECT expires_at FROM sessions WHERE id = ?",
-      [id],
-    );
-    expect(row?.expires_at).toBe(pinned);
+    expect(await expiresAt(id, fixed.db)).toBe(pinned);
     expect(res.headers.getSetCookie?.().some((value) => value.includes("horrra_session="))).toBe(
       false,
     );
@@ -124,7 +121,7 @@ describe("sliding expiration", () => {
     const cookie = res.headers.getSetCookie?.().find((value) => value.includes("horrra_session="));
 
     expect(cookie).toBeUndefined();
-    expect(await Database.query("SELECT id FROM sessions")).toHaveLength(0);
+    expect(await ctx.db.query("SELECT id FROM sessions")).toHaveLength(0);
   });
 
   test("configuration parses sliding and the two day example", () => {

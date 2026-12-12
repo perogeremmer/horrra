@@ -459,7 +459,7 @@ app/
     Router.ts                   # named routes and route()
     cookies.ts · redirect.ts    # cookie and redirect helpers
     requests.ts                 # paginationRequest, limitRequest
-    Controllers/                # Home, User, Post, Auth, Upload, Notification, Job, Health
+    Controllers/                # Home, User, Post, Auth, WebAuth, Upload, Notification, Job, Health
     Middleware/                 # requestId, logger, cors, session, csrf, auth, jwt, rate limit
   Kernel.ts                     # createApp(): wiring container -> middleware -> routes
   Lang/                         # translation catalogs (en, id)
@@ -482,7 +482,7 @@ database/
   seeders/index.ts              # auto-generated registry (do not edit)
 docs/laravel-parity.md          # feature inventory against Laravel
 packages/create-horrra/         # bun create horrra my-app (published separately)
-resources/views/                # layouts, partials, home, users, emails, errors
+resources/views/                # layouts, partials, home, users, auth, emails, errors
   generated/templates.ts        # precompiled Eta bundle (generated, do not edit)
 routes/web.ts · routes/api.ts   # web (HTML) and api (JSON) routes
 scripts/                        # build-*, make, scaffold, migrate, seed, schedule, queue, routes
@@ -735,6 +735,36 @@ app.get("/api/auth/me", jwt, handler);
 const cookieAuth = authenticateSession(container);   // session-based alternative
 app.get("/api/auth/session", cookieAuth, handler);
 ```
+
+### Web login (session only)
+
+HTML routes use the session cookie, the way Laravel's web guard does. The API keeps
+`/api/auth/*` with JWT and refresh tokens.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /login` | Login form, with a CSRF token and the intended path |
+| `POST /login` | Verify credentials, regenerate the session id, redirect |
+| `POST /logout` | Invalidate the session |
+| `GET /dashboard` | Protected page, redirects guests to `/login?next=...` |
+
+```ts
+// routes/web.ts
+router.get("login.show", "/login", auth.showLogin);
+router.post("login.store", "/login", auth.login);
+router.post("logout", "/logout", auth.logout);
+router.get("dashboard", "/dashboard", authenticateWeb(container), auth.dashboard);
+```
+
+- `authenticateWeb(container)` resolves `user_id` from the session and redirects to the login
+  page, remembering where the browser wanted to go. `authenticateSession` still answers JSON
+  for the API.
+- Failed logins flash the error and the submitted email back to `/login` (PRG pattern) instead
+  of returning JSON, and the form is protected by the CSRF middleware.
+- `next` only accepts local paths: an absolute or protocol relative target falls back to
+  `/dashboard`, so the parameter cannot bounce a user to another site.
+- Sliding expiration applies here too, so a 2 day `SESSION_TTL` means 2 days idle, not 2 days
+  from the last write.
 
 ### Refresh tokens
 

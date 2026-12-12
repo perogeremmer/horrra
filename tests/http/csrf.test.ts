@@ -242,7 +242,9 @@ describe("redirect helpers", () => {
 
   test("safeRedirectPath drops a foreign host", () => {
     expect(safeRedirectPath("/users?page=2")).toBe("/users?page=2");
-    expect(safeRedirectPath("https://evil.example/x")).toBe("/x");
+    // Absolute and protocol relative targets are refused, not rewritten.
+    expect(safeRedirectPath("https://evil.example/x")).toBe("/");
+    expect(safeRedirectPath("//evil.example/x")).toBe("/");
     expect(safeRedirectPath(null)).toBe("/");
     expect(safeRedirectPath("")).toBe("/");
   });

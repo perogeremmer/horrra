@@ -1,0 +1,13 @@
+<% layout("layouts/app.eta", { title: it.title }) %>
+
+<section class="card">
+  <h1>Dashboard</h1>
+  <p>Signed in as <strong><%= it.user.email %></strong> (<%= it.user.role %>).</p>
+  <p>Session id: <code><%= it.sessionId %></code></p>
+  <p>This page uses the session cookie only. No JWT is involved.</p>
+
+  <form method="post" action="/logout">
+    <input type="hidden" name="_token" value="<%= it.csrfToken %>" />
+    <button type="submit">Sign out</button>
+  </form>
+</section>

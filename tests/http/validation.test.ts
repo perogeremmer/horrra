@@ -40,7 +40,7 @@ describe("FormRequest", () => {
   test("returns the parsed data", async () => {
     const form = formRequest(personSchema);
     const context = {
-      req: { json: async () => ({ name: "Budi", age: "20" }) },
+      req: { header: () => "", json: async () => ({ name: "Budi", age: "20" }) },
     } as never;
 
     const data = await form.validate(context);
@@ -51,7 +51,7 @@ describe("FormRequest", () => {
   test("throws a ValidationError with the right fields", async () => {
     const form = formRequest(personSchema, "Invalid person data");
     const context = {
-      req: { json: async () => ({ name: "", age: 10 }) },
+      req: { header: () => "", json: async () => ({ name: "", age: 10 }) },
     } as never;
 
     try {
@@ -74,6 +74,7 @@ describe("FormRequest", () => {
     const form = formRequest(personSchema);
     const context = {
       req: {
+        header: () => "",
         json: async () => {
           throw new Error("not json");
         },

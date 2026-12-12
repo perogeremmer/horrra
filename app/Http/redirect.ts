@@ -3,12 +3,18 @@ import type { AppContext } from "./context";
 
 export type RedirectStatus = 302 | 303 | 307 | 308;
 
-/** Relative path that is safe to redirect to (rejects URLs with another host). */
+/**
+ * Only accept a local path for a redirect.
+ *
+ * Absolute URLs and protocol relative values are refused outright, so an
+ * `intended` or `next` parameter can never bounce a user to another site.
+ */
 export function safeRedirectPath(
   target: string | null | undefined,
   fallback = "/",
 ): string {
   if (!target) return fallback;
+  if (target.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(target)) return fallback;
 
   try {
     const url = new URL(target, "http://local");
@@ -45,7 +51,8 @@ export function redirectBack(c: AppContext, fallback = "/", status: RedirectStat
     const currentHost = c.req.header("host");
 
     if (currentHost && target.host !== currentHost) return c.redirect(fallback, status);
-    return c.redirect(safeRedirectPath(referer, fallback), status);
+
+    return c.redirect(`${target.pathname}${target.search}${target.hash}` || fallback, status);
   } catch {
     return c.redirect(fallback, status);
   }
