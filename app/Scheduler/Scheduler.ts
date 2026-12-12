@@ -1,4 +1,4 @@
-import { Log } from "../Support/logger";
+import { Log } from "@horrra/core/Support/logger";
 import {
   DatabaseSchedulerLockStore,
   newLockOwner,

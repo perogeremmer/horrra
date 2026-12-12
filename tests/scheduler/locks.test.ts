@@ -7,7 +7,7 @@ import {
 } from "../../app/Scheduler/Locks";
 import { Database } from "../../app/Database/Database";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
-import { loadConfig } from "../../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

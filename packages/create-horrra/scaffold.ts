@@ -236,7 +236,7 @@ export async function rewriteManifest(target: string, name: string): Promise<voi
   manifest.private = true;
   manifest.description = `${name}: a Horrra application.`;
 
-  for (const key of ["homepage", "repository", "bugs", "keywords", "author"]) {
+  for (const key of ["homepage", "repository", "bugs", "keywords", "author", "workspaces"]) {
     delete manifest[key];
   }
 

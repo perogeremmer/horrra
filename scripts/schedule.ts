@@ -14,7 +14,7 @@ import { Database } from "../app/Database/Database";
 import { Migrator } from "../app/Database/Migrator";
 import { migrations } from "../database/migrations";
 import { createScheduler, defaultTasks } from "../app/Scheduler/tasks";
-import { loadConfig } from "../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 const dbFile = process.env.DB_FILE ?? "storage/database.sqlite";
 if (dbFile !== ":memory:") {

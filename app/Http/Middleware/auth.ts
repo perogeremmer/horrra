@@ -1,6 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../context";
-import type { AppConfig } from "../../Support/config";
+import type { AppConfig } from "@horrra/core/Support/config";
 
 function extractToken(header: string | undefined): string | undefined {
   if (!header) return undefined;

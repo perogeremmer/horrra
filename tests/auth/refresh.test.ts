@@ -3,7 +3,7 @@ import { createTestContext, jsonRequest, type TestContext } from "../helpers";
 import { Database } from "../../app/Database/Database";
 import { refreshTokens } from "../../app/Auth/RefreshTokens";
 import { createScheduler, defaultTasks } from "../../app/Scheduler/tasks";
-import { loadConfig } from "../../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

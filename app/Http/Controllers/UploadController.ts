@@ -1,7 +1,7 @@
 import { Controller } from "./Controller";
 import { Database } from "../../Database/Database";
 import { HttpError } from "@horrra/core/Support/HttpError";
-import { UploadedFile } from "../../Support/UploadedFile";
+import { UploadedFile } from "@horrra/core/Support/UploadedFile";
 import { Upload, type UploadRow } from "../../Models/Upload";
 import { route } from "../Router";
 import { paginationRequest } from "../requests";

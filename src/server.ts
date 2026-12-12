@@ -15,11 +15,11 @@ import { bunRedisCacheStore } from "../app/Cache/adapters";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import type { CacheStore } from "../app/Cache/types";
 import { createMailDriver } from "../app/Mail/factory";
-import { ConsoleLogChannel, JsonLogChannel } from "../app/Support/logger";
+import { ConsoleLogChannel, JsonLogChannel } from "@horrra/core/Support/logger";
 import type { SessionStore } from "../app/Session/types";
 import { LocalStorageDriver } from "../app/Storage/drivers/LocalStorageDriver";
 import { DatabaseRateLimitStore } from "../app/RateLimit/drivers/DatabaseRateLimitStore";
-import { loadConfig } from "../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 import { migrations } from "../database/migrations";
 
 const config = loadConfig();

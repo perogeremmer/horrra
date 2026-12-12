@@ -1,4 +1,4 @@
-import { fakeSentence } from "../../app/Support/fake";
+import { fakeSentence } from "@horrra/core/Support/fake";
 import { keyOf } from "../../app/Models/relations";
 import { Post, type PostRow } from "../../app/Models/Post";
 import type { UserRow } from "../../app/Models/User";

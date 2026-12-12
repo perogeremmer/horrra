@@ -6,10 +6,10 @@ import { MemoryStorageDriver } from "../app/Storage/drivers/MemoryStorageDriver"
 import { MemoryRateLimitStore } from "../app/RateLimit/drivers/MemoryRateLimitStore";
 import { MemoryCacheStore } from "../app/Cache/drivers/MemoryCacheStore";
 import { MemoryMailDriver } from "../app/Mail/drivers/MemoryMailDriver";
-import { MemoryLogChannel } from "../app/Support/logger";
+import { MemoryLogChannel } from "@horrra/core/Support/logger";
 import { createApp } from "../app/Kernel";
 import type { AppContainer } from "../app/Container";
-import { loadConfig, type AppConfig } from "../app/Support/config";
+import { loadConfig, type AppConfig } from "@horrra/core/Support/config";
 import { migrations } from "../database/migrations";
 
 export interface TestContext {

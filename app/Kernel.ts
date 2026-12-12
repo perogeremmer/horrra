@@ -5,9 +5,10 @@ import { Database } from "./Database/Database";
 import { Cache } from "./Cache/Cache";
 import { Mail } from "./Mail/Mail";
 import { refreshTokens } from "./Auth/RefreshTokens";
-import { Crypt } from "./Support/Crypt";
-import { Lang } from "./Support/lang";
-import { Log } from "./Support/logger";
+import { Crypt } from "@horrra/core/Support/Crypt";
+import { Lang, registerCatalogs } from "@horrra/core/Support/lang";
+import { catalogs } from "./Lang";
+import { Log } from "@horrra/core/Support/logger";
 import { Queue } from "./Queue/Queue";
 import { registerMiddleware } from "./Http/Middleware";
 import { registerWebRoutes } from "../routes/web";
@@ -26,6 +27,7 @@ export function createApp(container: AppContainer): AppHono {
   Mail.use(container.mail);
   Crypt.use(container.config.appKey);
   refreshTokens.configure(container.config.refreshTtlSeconds);
+  registerCatalogs(catalogs);
   Lang.use(container.config.locale, container.config.fallbackLocale);
   Log.use(container.log);
 

@@ -16,7 +16,7 @@ import { migrations } from "../database/migrations";
 import { failedJobs } from "../app/Queue/FailedJobs";
 import { createMailDriver } from "../app/Mail/factory";
 import { Mail } from "../app/Mail/Mail";
-import { loadConfig } from "../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 const dbFile = process.env.DB_FILE ?? "storage/database.sqlite";
 if (dbFile !== ":memory:") await mkdir(dirname(dbFile), { recursive: true });

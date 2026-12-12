@@ -4,7 +4,7 @@ import {
   type StorageObject,
   type StorageOptions,
   type StoredObject,
-} from "../types";
+} from "@horrra/core/Storage/types";
 
 /** Minimal shape of the R2 object we use. */
 export interface R2ObjectBodyLike {

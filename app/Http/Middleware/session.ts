@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
 import { Session } from "../../Session/Session";
 import type { SessionStore } from "../../Session/types";
-import { Log } from "../../Support/logger";
+import { Log } from "@horrra/core/Support/logger";
 import type { AppEnv } from "../context";
 
 /**

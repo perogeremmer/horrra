@@ -1,9 +1,21 @@
-import { en } from "../Lang/en";
-import { id } from "../Lang/id";
-
 export type Translations = Record<string, string>;
 
-const CATALOGS: Record<string, Translations> = { en, id };
+/**
+ * Catalogs are owned by the application, not by the framework.
+ *
+ * The app calls `registerCatalogs({ en, id })` once at boot (see
+ * `app/Kernel.ts`), the same way Laravel loads `lang/` files. The framework
+ * only knows how to look keys up.
+ */
+let CATALOGS: Record<string, Translations> = {};
+
+export function registerCatalogs(catalogs: Record<string, Translations>): void {
+  CATALOGS = { ...CATALOGS, ...catalogs };
+}
+
+export function registeredLocales(): string[] {
+  return Object.keys(CATALOGS).sort();
+}
 
 let activeLocale = "en";
 let fallbackLocale = "en";
@@ -41,7 +53,7 @@ export const Lang = {
   },
 
   locales(): string[] {
-    return Object.keys(CATALOGS).sort();
+    return registeredLocales();
   },
 
   setLocale(locale: string): void {

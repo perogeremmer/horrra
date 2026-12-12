@@ -9,16 +9,22 @@ owns only its own code.
 
 ## Status: spike, not published
 
-This branch proves the packaging mechanics end to end. Only three modules have moved so far:
+This branch proves the packaging mechanics end to end, and the **Support slice is complete**:
 
 ```
-packages/core/app/Support/encoding.ts
-packages/core/app/Support/hash.ts
-packages/core/app/Support/HttpError.ts
+packages/core/app/Support/{config,Crypt,encoding,fake,fileType,hash,HttpError,jwt,lang,logger,UploadedFile}.ts
+packages/core/app/Storage/types.ts
 ```
 
-The template now imports them as `@horrra/core/Support/...`, and `app/` no longer contains
-them.
+`app/` no longer has a `Support/` directory at all. Every importer (app code, tests, scripts,
+src, routes, database) uses `@horrra/core/Support/...` or `@horrra/core/Storage/types`.
+
+Two dependencies had to be inverted to get here, and they show the pattern for the rest:
+
+| Was | Now |
+| --- | --- |
+| `Support/lang.ts` imported `app/Lang/{en,id}` | the app exports `app/Lang/index.ts` and `createApp` calls `registerCatalogs(catalogs)`; the engine only looks keys up |
+| `Support/UploadedFile.ts` imported `Http/context` | a structural `UploadContext` (`req.formData()`) that `AppContext` satisfies |
 
 ## How resolution works
 
@@ -44,6 +50,7 @@ installed from a packed tarball:
 | --- | --- |
 | `bun install` | links the tarball, no duplicate copy |
 | `bun run typecheck` | clean, `exports` resolves for TypeScript |
+| `Lang` round trip | `registerCatalogs(app catalogs)` then `t("app.welcome")` returns English and Indonesian |
 | `bun run migrate` | 11 migrations applied |
 | `bun src/server.ts` | boots, `GET /api/health` 200, `GET /` 200 |
 | `GET /login` | renders with a CSRF token produced by `@horrra/core/Support/encoding` |
@@ -58,9 +65,6 @@ leave the template:
 
 | Framework module | Depends on | Fix |
 | --- | --- | --- |
-| `Support/lang.ts` | `app/Lang/{en,id}.ts` | the app registers its catalogs: `registerCatalogs({ en, id })` |
-| `Support/config.ts`, `Support/fileType.ts` | `Storage/types.ts` | move the pure types into the package |
-| `Support/UploadedFile.ts` | `Http/context.ts` | move the `AppContext` type, or use a structural upload context |
 | `Database/SchemaCheck.ts` | `database/schema.ts` | take the schema map as an argument, the CLI already owns it |
 | `Http/Middleware/{auth,jwt,webAuth,rememberMe}.ts` | `Models/User.ts` | auth model contract: the app registers `User` (like `config/auth.php`) |
 | `Mail/factory.ts`, `Notifications/Notifier.ts` | app classes and views | driver registry plus app registered templates |
@@ -70,10 +74,9 @@ The user model contract is the important one: middleware that hardcodes `User` c
 
 ## Slice plan
 
-1. **Support**: types first, then the lang catalog registry, then `config`, `jwt`, `Crypt`,
-   `logger`, `fileType`, `UploadedFile`.
-2. **Database**: drivers, `Migrator`, `Transaction`, `Schema`, then `SchemaCheck` with the
-   schema map injected.
+1. ~~**Support**~~: done, including the catalog registry and the upload context type.
+2. **Database** (next): drivers, `Migrator`, `Transaction`, `Schema`, then `SchemaCheck` with
+   the schema map injected.
 3. **Http and Kernel**: router, requests, CSRF, cookies, redirect, middleware, `Container`,
    `Kernel`, which needs the auth model and catalog contracts from slice 1.
 4. **Session, Storage, Cache, RateLimit**.

@@ -15,7 +15,7 @@ import {
   redirectWith,
   safeRedirectPath,
 } from "../../app/Http/redirect";
-import { loadConfig } from "../../app/Support/config";
+import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
 

@@ -2,7 +2,7 @@ import { Database } from "../Database/Database";
 import type { Row } from "../Database/types";
 import { randomToken } from "@horrra/core/Support/encoding";
 import { runJob } from "./Jobs";
-import { Log } from "../Support/logger";
+import { Log } from "@horrra/core/Support/logger";
 
 export interface FailedJobRow extends Row {
   id: number;

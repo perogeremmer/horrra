@@ -1,12 +1,12 @@
-import type { AppConfig } from "./Support/config";
+import type { AppConfig } from "@horrra/core/Support/config";
 import type { DatabaseDriver } from "./Database/types";
 import type { QueueDriver } from "./Queue/types";
 import type { SessionStore } from "./Session/types";
-import type { StorageDriver } from "./Storage/types";
+import type { StorageDriver } from "@horrra/core/Storage/types";
 import type { RateLimitStore } from "./RateLimit/types";
 import type { CacheStore } from "./Cache/types";
 import type { MailDriver } from "./Mail/types";
-import type { LogChannel } from "./Support/logger";
+import type { LogChannel } from "@horrra/core/Support/logger";
 
 /**
  * Dependency container injected into the app.
