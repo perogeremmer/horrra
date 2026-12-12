@@ -1,4 +1,4 @@
-import { BaseModel } from "./BaseModel";
+import { BaseModel } from "@horrra/core/Models/BaseModel";
 import type { UploadRow } from "../../database/schema";
 
 export type { UploadRow } from "../../database/schema";

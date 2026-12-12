@@ -483,49 +483,42 @@ Details:
 ## Directory structure
 
 ```
-app/
-  Auth/                         # Gate, abilities, authorize() helpers
-  Cache/                        # Cache facade + memory/Redis/KV/Upstash stores
-  Container.ts                  # dependency container (config, db, queue, session,
-                                #   storage, rate limit, cache, mail, log)
-  Database/
-    Database.ts                 # facade: raw / execute / transaction
-    Transaction.ts              # portable batch transaction (SQLite + D1)
-    Migrator.ts                 # migrate, status, rollback, reset, refresh
-    types.ts                    # driver contract (query, run, exec, batch)
-    drivers/BunSqliteDriver.ts  # bun:sqlite (dev, CLI, tests)
-    drivers/D1Driver.ts         # Cloudflare D1
-    Schema/                     # Schema builder (Blueprint, SchemaBuilder)
-  Http/
-    context.ts                  # Hono env types (session, user, jwt)
-    Csrf.ts                     # token, verification, middleware
-    FormRequest.ts              # validation requests
-    Router.ts                   # named routes and route()
-    cookies.ts · redirect.ts    # cookie and redirect helpers
-    requests.ts                 # paginationRequest, limitRequest
-    Controllers/                # Home, User, Post, Auth, WebAuth, Upload, Notification, Job, Health
-    Middleware/                 # requestId, logger, cors, session, csrf, auth, jwt, rate limit
-  Kernel.ts                     # createApp(): wiring container -> middleware -> routes
-  Lang/                         # en.ts, id.ts, index.ts (app owned catalogs)
-  Mail/                         # Mail facade: log, Resend, memory drivers
-  Models/                       # BaseModel, relations, User, Post, Upload, Notification
-  Notifications/                # Notification base, Notifier, mail + database channels
-  Queue/                        # Queue facade, Consumer, Jobs, FailedJobs, drivers
-  RateLimit/                    # RateLimiter + database and memory stores
-  Scheduler/                    # scheduled tasks + cron registry
-  Session/                      # Session + database, memory, file, cache stores
-  Storage/                      # StorageDriver (local, R2, memory) + Uploader
-  Views/                        # Eta engine and precompile options
-app/Upgrade/                    # three-way diff behind `horrra upgrade`
+app/                            # everything here is yours
+  Auth/abilities.ts             # ability registry (what a role may do)
+  Http/Controllers/             # Home, User, Post, Auth, WebAuth, Upload, Notification, Job, Health
+  Kernel.ts                     # createApp(): wires container -> middleware -> routes
+  Lang/                         # en.ts, id.ts, index.ts (registered into the framework)
+  Models/                       # User, Post, Upload, Notification (extend BaseModel)
+  Notifications/                # WelcomeNotification
+  Scheduler/tasks.ts            # which tasks run, and on which cron
+  Upgrade/                      # three-way diff behind `horrra upgrade`
 .horrra.json                    # template provenance (version + file hashes)
 bin/horrra.ts                   # CLI: run, upgrade, migrate, make:*, queue:*, route:list
 database/
   factories/                    # UserFactory, PostFactory, UploadFactory
-  migrations/                   # 0001 users ... 0009 failed_jobs
+  migrations/                   # 0001 users ... 0012 remember_tokens
   migrations/index.ts           # auto-generated registry (do not edit)
+  schema.ts                     # table shapes + row types (source of truth)
   seeders/                      # DatabaseSeeder, UserSeeder, PostSeeder
   seeders/index.ts              # auto-generated registry (do not edit)
 docs/laravel-parity.md          # feature inventory against Laravel
+packages/core/                  # @horrra/core, the framework as a dependency
+  app/
+    Auth/                       # Gate, refresh/remember tokens, auth model contract
+    Cache/                      # Cache facade + memory/Redis/KV/Upstash stores
+    Container.ts                # dependency container (config, db, queue, session, ...)
+    Database/                   # facade, transaction, migrator, schema builder, drivers
+    Http/                       # context, Csrf, FormRequest, Router, cookies, redirect, middleware
+    Mail/                       # Mail facade: log, Resend, memory drivers
+    Models/                     # BaseModel + relations
+    Notifications/              # Notification base + Notifier
+    Queue/                      # Queue facade, Consumer, Jobs, FailedJobs, drivers
+    RateLimit/                  # RateLimiter + database and memory stores
+    Scheduler/                  # Scheduler + locks
+    Session/                    # Session + database, memory, file, cache stores
+    Storage/                    # StorageDriver (local, R2, memory) + Uploader
+    Support/                    # config, Crypt, jwt, hash, encoding, lang, logger, fileType
+    Views/                      # Eta engine (templates are registered by the app)
 packages/create-horrra/         # bun create horrra my-app (published separately)
 resources/views/                # layouts, partials, home, users, auth, emails, errors
   generated/templates.ts        # precompiled Eta bundle (generated, do not edit)
@@ -601,7 +594,7 @@ GET     /api/users/:id      api.users.show
 
 ## Middleware
 
-Global middleware is registered in `app/Http/Middleware/index.ts`:
+Global middleware is registered in `@horrra/core/Http/Middleware` (`app` registers it):
 
 | Middleware | Purpose |
 | --- | --- |
@@ -629,7 +622,7 @@ runs. Multipart uploads are exempt because they are bounded by `UPLOAD_MAX_BYTES
 Token authentication:
 
 ```ts
-import { authenticate } from "../app/Http/Middleware/auth";
+import { authenticate } from "@horrra/core/Http/Middleware/auth";
 
 app.use("/api/users/*", authenticate(container.config));
 ```
@@ -1002,7 +995,7 @@ What `BaseModel` handles:
 ## Database & migrations
 
 The application only depends on the `DatabaseDriver` contract
-(`app/Database/types.ts`):
+(`@horrra/core/Database/types`):
 
 | Runtime | Driver |
 | --- | --- |
@@ -1012,7 +1005,7 @@ The application only depends on the `DatabaseDriver` contract
 ### Raw queries
 
 ```ts
-import { Database } from "../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 
 const rows = await Database.raw<{ id: number; email: string }>(
   "SELECT id, email FROM users WHERE role = ? ORDER BY id DESC LIMIT ?",
@@ -1066,7 +1059,7 @@ accept either:
 
 ```ts
 // database/migrations/0004_create_comments.ts
-import type { Migration } from "../../app/Database/Migrator";
+import type { Migration } from "@horrra/core/Database/Migrator";
 
 export const migration: Migration = {
   name: "0004_create_comments",
@@ -1239,7 +1232,7 @@ as `container.storage`.
 One store contract (`get`, `set` with TTL, `delete`) behind a small facade:
 
 ```ts
-import { Cache } from "../app/Cache/Cache";
+import { Cache } from "@horrra/core/Cache/Cache";
 
 await Cache.put("user:1", user, 60);
 const cached = await Cache.get<UserRow>("user:1"); // arbitrary types are fine here
@@ -1273,7 +1266,7 @@ A fixed-window limiter that works on both runtimes. Login/register are limited p
 uploads per user out of the box; both use the same middleware:
 
 ```ts
-import { rateLimit, userOrIpKey } from "../app/Http/Middleware/rateLimit";
+import { rateLimit, userOrIpKey } from "@horrra/core/Http/Middleware/rateLimit";
 
 const authLimit = rateLimit(container, { scope: "auth" });          // per IP
 app.post("/api/auth/login", authLimit, auth.login);
@@ -1310,7 +1303,7 @@ with `INCR` plus `EXPIRE` and pass it as `container.rateLimitStore`.
 Dispatch jobs from anywhere:
 
 ```ts
-import { Queue } from "../app/Queue/Queue";
+import { Queue } from "@horrra/core/Queue/Queue";
 
 await Queue.dispatch("send-welcome-email", { email, name, userId });
 ```
@@ -1395,7 +1388,7 @@ crons = ["0 * * * *", "*/15 * * * *"]
 `Mail` hides the transport behind a driver, and templates are plain Eta:
 
 ```ts
-import { Mail } from "../app/Mail/Mail";
+import { Mail } from "@horrra/core/Mail/Mail";
 
 await Mail.send({ to: "budi@example.com", subject: "Hello", text: "Body" });
 
@@ -1661,7 +1654,7 @@ Bun loads `.env` automatically. On Workers, use `[vars]` in `wrangler.toml` or
 | `composer create-project laravel/laravel my-app` | `bun create perogeremmer/horrra my-app` |
 | `routes/web.php` | `routes/web.ts` |
 | `routes/api.php` | `routes/api.ts` |
-| `app/Http/Middleware` | `app/Http/Middleware/` |
+| `app/Http/Middleware` | `@horrra/core/Http/Middleware` (registered by `app/Kernel.ts`) |
 | `app/Http/Controllers` | `app/Http/Controllers/` |
 | `app/Models/User.php` | `app/Models/User.ts` |
 | `DB::table(...)` | `Database.raw(...)` |

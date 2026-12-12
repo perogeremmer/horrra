@@ -1,30 +1,22 @@
-# @horrra/core (spike)
+# @horrra/core
 
 The Horrra framework runtime: the code an application should not own.
 
-Today Horrra is a template. `bun create horrra my-app` copies the kernel, middleware, drivers,
-and helpers into your repository, so `bun update` cannot touch them and every upgrade is a
-merge. `@horrra/core` is the other model, Laravel's: the framework is a dependency, the app
-owns only its own code.
+Horrra used to be only a template: `bun create horrra my-app` copied the kernel, middleware,
+drivers, and helpers into your repository, so `bun update` could not touch them and every
+upgrade was a merge. Now the framework is a dependency, the way Laravel is:
 
-## Status: spike, not published
-
-This branch proves the packaging mechanics end to end, and the **Support slice is complete**:
-
-```
-packages/core/app/Support/{config,Crypt,encoding,fake,fileType,hash,HttpError,jwt,lang,logger,UploadedFile}.ts
-packages/core/app/Storage/types.ts
-```
-
-`app/` no longer has a `Support/` directory at all. Every importer (app code, tests, scripts,
-src, routes, database) uses `@horrra/core/Support/...` or `@horrra/core/Storage/types`.
-
-Two dependencies had to be inverted to get here, and they show the pattern for the rest:
-
-| Was | Now |
+| Owned by `@horrra/core` | Owned by the application |
 | --- | --- |
-| `Support/lang.ts` imported `app/Lang/{en,id}` | the app exports `app/Lang/index.ts` and `createApp` calls `registerCatalogs(catalogs)`; the engine only looks keys up |
-| `Support/UploadedFile.ts` imported `Http/context` | a structural `UploadContext` (`req.formData()`) that `AppContext` satisfies |
+| Kernel wiring helpers, container type, router | `app/Kernel.ts` (the composition point) |
+| Middleware, CSRF, cookies, redirects, FormRequest | `app/Http/Controllers` |
+| Database drivers, migrator, transaction, schema builder | `database/migrations`, `database/schema.ts` |
+| Session, storage, cache, rate limit | `resources/views` |
+| Queue, scheduler, mail, notifications | `app/Models`, `app/Notifications`, `app/Scheduler/tasks.ts` |
+| Auth (Gate, refresh/remember tokens), Support, Views engine | `app/Lang`, `app/Auth/abilities.ts`, `routes/` |
+
+An app upgrade is now two things: `bun update @horrra/core` for the framework, and
+`horrra upgrade` for the template files you own.
 
 ## How resolution works
 
@@ -32,8 +24,17 @@ Two dependencies had to be inverted to get here, and they show the pattern for t
 
 ```json
 { "name": "@horrra/core", "type": "module", "files": ["app"],
-  "exports": { "./package.json": "./package.json", "./*": "./app/*.ts" } }
+  "exports": {
+    "./package.json": "./package.json",
+    "./Database/Schema": "./app/Database/Schema/index.ts",
+    "./Queue/Jobs": "./app/Queue/Jobs/index.ts",
+    "./Http/Middleware": "./app/Http/Middleware/index.ts",
+    "./*": "./app/*.ts"
+  } }
 ```
+
+The three explicit entries are directory imports, which the `./*` → `./app/*.ts` wildcard
+cannot produce (it always maps to a file).
 
 - In this repository, the root `package.json` has `"workspaces": ["packages/*"]` and depends
   on `@horrra/core`, so `bun install` links `node_modules/@horrra/core` to `packages/core`.
@@ -51,41 +52,22 @@ installed from a packed tarball:
 | `bun install` | links the tarball, no duplicate copy |
 | `bun run typecheck` | clean, `exports` resolves for TypeScript |
 | `Lang` round trip | `registerCatalogs(app catalogs)` then `t("app.welcome")` returns English and Indonesian |
+| Auth contract | middleware resolves users through `useAuthModel(User)` |
+| Views | `registerTemplates(...)` renders `/`, `/login`, and the dashboard |
 | `bun run migrate` | 11 migrations applied |
 | `bun src/server.ts` | boots, `GET /api/health` 200, `GET /` 200 |
 | `GET /login` | renders with a CSRF token produced by `@horrra/core/Support/encoding` |
 | `bun build src/worker.ts` | bundles 145 modules with the package inlined |
 | `wrangler deploy --dry-run` | bundles successfully |
 
-## What the full move still needs
+## What still has to happen before publishing
 
-The framework is not dependency free yet. Each arrow points from a framework module to
-something the application owns today, and each needs an inversion before that module can
-leave the template:
-
-| Framework module | Depends on | Fix |
-| --- | --- | --- |
-| `Database/SchemaCheck.ts` | `database/schema.ts` | take the schema map as an argument, the CLI already owns it |
-| `Http/Middleware/{auth,jwt,webAuth,rememberMe}.ts` | `Models/User.ts` | auth model contract: the app registers `User` (like `config/auth.php`) |
-| `Mail/factory.ts`, `Notifications/Notifier.ts` | app classes and views | driver registry plus app registered templates |
-| `Auth/abilities.ts` | app policy | stays in the app |
-
-The user model contract is the important one: middleware that hardcodes `User` cannot move.
-
-## Slice plan
-
-1. ~~**Support**~~: done, including the catalog registry and the upload context type.
-2. **Database** (next): drivers, `Migrator`, `Transaction`, `Schema`, then `SchemaCheck` with
-   the schema map injected.
-3. **Http and Kernel**: router, requests, CSRF, cookies, redirect, middleware, `Container`,
-   `Kernel`, which needs the auth model and catalog contracts from slice 1.
-4. **Session, Storage, Cache, RateLimit**.
-5. **Queue, Scheduler, Mail, Notifications**.
-6. **Auth** last, once the model contract exists.
-7. **Template slimming**: `app/` keeps only controllers, models, `abilities.ts`, lang
-   catalogs, and notification classes. The scaffolders stop copying `packages/`.
-8. **Versioning**: `@horrra/core` gets its own semver, the template pins a range, and
-   `horrra upgrade` updates that range as part of `package.json` merging.
+- Publish `@horrra/core` 0.1.0 first: the template imports it at runtime, and the `horrra`
+  release workflow already refuses to publish while the range does not resolve on npm.
+- Scaffolders should stop copying `packages/` from a local checkout; a project must get the
+  framework from npm (or from a packed tarball while developing).
+- The template dependency range (`^0.1.0`) has to move forward with each core minor, and
+  `horrra upgrade` merges that change into a project's `package.json`.
 
 ## Consequences to settle before this ships
 

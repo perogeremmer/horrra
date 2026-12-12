@@ -8,7 +8,7 @@ import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
 import { MemoryMailDriver } from "@horrra/core/Mail/drivers/MemoryMailDriver";
 import { MemoryLogChannel } from "@horrra/core/Support/logger";
 import { createApp } from "../app/Kernel";
-import type { AppContainer } from "../app/Container";
+import type { AppContainer } from "@horrra/core/Container";
 import { loadConfig, type AppConfig } from "@horrra/core/Support/config";
 import { migrations } from "../database/migrations";
 

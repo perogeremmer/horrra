@@ -9,6 +9,11 @@
  */
 import { defineTable } from "@horrra/core/Database/SchemaTable";
 import type { TableSchema } from "@horrra/core/Database/SchemaTable";
+import type { RefreshTokenRow, RememberTokenRow } from "@horrra/core/Auth/tokens";
+
+// Row types for framework tables come from the package, the app only declares
+// the table shape it migrates.
+export type { RefreshTokenRow, RememberTokenRow };
 
 // Re-exported so the app keeps one import site for schema helpers.
 export { defineTable };
@@ -104,18 +109,6 @@ export const notifications = defineTable<NotificationRow>("notifications", [
 
 /* --------------------------------------------------------- refresh tokens */
 
-export interface RefreshTokenRow {
-  id: number;
-  user_id: number;
-  token_hash: string;
-  expires_at: string;
-  revoked_at: string | null;
-  created_at: string | null;
-  last_used_at: string | null;
-  user_agent: string | null;
-  ip: string | null;
-}
-
 export const refreshTokens = defineTable<RefreshTokenRow>("refresh_tokens", [
   "id",
   "user_id",
@@ -129,17 +122,6 @@ export const refreshTokens = defineTable<RefreshTokenRow>("refresh_tokens", [
 ]);
 
 /* ------------------------------------------------------- remember tokens */
-
-export interface RememberTokenRow {
-  id: number;
-  user_id: number;
-  selector: string;
-  validator_hash: string;
-  expires_at: string;
-  created_at: string | null;
-  user_agent: string | null;
-  ip: string | null;
-}
 
 export const rememberTokens = defineTable<RememberTokenRow>("remember_tokens", [
   "id",

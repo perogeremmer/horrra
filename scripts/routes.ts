@@ -17,7 +17,7 @@ import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
 import { MemoryMailDriver } from "@horrra/core/Mail/drivers/MemoryMailDriver";
 import { MemoryLogChannel } from "@horrra/core/Support/logger";
 import { loadConfig } from "@horrra/core/Support/config";
-import { namedRoutes } from "../app/Http/Router";
+import { namedRoutes } from "@horrra/core/Http/Router";
 
 const config = loadConfig({ APP_ENV: "test", APP_AUTO_MIGRATE: "0" });
 const db = new BunSqliteDriver(":memory:");

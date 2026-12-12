@@ -5,9 +5,9 @@ import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseR
 import { RateLimiter } from "@horrra/core/RateLimit/RateLimiter";
 import { Database } from "@horrra/core/Database/Database";
 import type { RateLimitStore } from "@horrra/core/RateLimit/types";
-import { rateLimit } from "../../app/Http/Middleware/rateLimit";
+import { rateLimit } from "@horrra/core/Http/Middleware/rateLimit";
 import { Hono } from "hono";
-import type { AppEnv } from "../../app/Http/context";
+import type { AppEnv } from "@horrra/core/Http/context";
 
 let ctx: TestContext;
 

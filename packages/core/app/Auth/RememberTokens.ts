@@ -1,9 +1,9 @@
 import { Database } from "@horrra/core/Database/Database";
-import type { RememberTokenRow } from "../../database/schema";
+import type { RememberTokenRow } from "./tokens";
 import { randomToken, timingSafeEqual } from "@horrra/core/Support/encoding";
 import { sha256 } from "@horrra/core/Support/hash";
 
-export type { RememberTokenRow } from "../../database/schema";
+export type { RememberTokenRow } from "./tokens";
 
 export interface RememberMeta {
   userAgent?: string | null;

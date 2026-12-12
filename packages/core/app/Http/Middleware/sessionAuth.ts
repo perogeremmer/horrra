@@ -1,7 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import type { AppContainer } from "../../Container";
 import type { AppEnv } from "../context";
-import { User, type UserRow } from "../../Models/User";
+import { authModel } from "../../Auth/model";
 
 /**
  * Session based auth (cookie), the counterpart of `authenticateJwt`.
@@ -21,7 +21,7 @@ export const authenticateSession = (container: AppContainer) =>
       );
     }
 
-    const user = await User.find(userId);
+    const user = await authModel().find(userId);
     if (!user) {
       // The session points at a deleted user: clean it up.
       session.invalidate();

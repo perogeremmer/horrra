@@ -1,10 +1,10 @@
-import type { AppContainer } from "../app/Container";
-import type { AppHono } from "../app/Http/context";
-import { createRouter } from "../app/Http/Router";
+import type { AppContainer } from "@horrra/core/Container";
+import type { AppHono } from "@horrra/core/Http/context";
+import { createRouter } from "@horrra/core/Http/Router";
 import { HomeController } from "../app/Http/Controllers/HomeController";
 import { UserController } from "../app/Http/Controllers/UserController";
 import { WebAuthController } from "../app/Http/Controllers/WebAuthController";
-import { authenticateWeb } from "../app/Http/Middleware/webAuth";
+import { authenticateWeb } from "@horrra/core/Http/Middleware/webAuth";
 
 /**
  * Web routes (HTML / Eta templates).

@@ -5,7 +5,7 @@
  *
  * Deploy: `bun run deploy` (wrangler). Local: `bun run preview`.
  */
-import type { AppHono } from "../app/Http/context";
+import type { AppHono } from "@horrra/core/Http/context";
 import { createApp } from "../app/Kernel";
 import type { D1DatabaseLike } from "@horrra/core/Database/drivers/D1Driver";
 import { D1Driver } from "@horrra/core/Database/drivers/D1Driver";
@@ -26,7 +26,7 @@ import { MemoryStorageDriver } from "@horrra/core/Storage/drivers/MemoryStorageD
 import type { StorageDriver } from "@horrra/core/Storage/types";
 import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseRateLimitStore";
 import { createScheduler, defaultTasks } from "../app/Scheduler/tasks";
-import type { Scheduler } from "../app/Scheduler/Scheduler";
+import type { Scheduler } from "@horrra/core/Scheduler/Scheduler";
 import { loadConfig } from "@horrra/core/Support/config";
 import { migrations } from "../database/migrations";
 

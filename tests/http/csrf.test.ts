@@ -6,15 +6,15 @@ import {
   CSRF_SESSION_KEY,
   csrfToken,
   verifyCsrf,
-} from "../../app/Http/Csrf";
-import { forgetCookie, readCookie, writeCookie } from "../../app/Http/cookies";
+} from "@horrra/core/Http/Csrf";
+import { forgetCookie, readCookie, writeCookie } from "@horrra/core/Http/cookies";
 import {
   redirectBack,
   redirectRoute,
   redirectTo,
   redirectWith,
   safeRedirectPath,
-} from "../../app/Http/redirect";
+} from "@horrra/core/Http/redirect";
 import { loadConfig } from "@horrra/core/Support/config";
 
 let ctx: TestContext;
