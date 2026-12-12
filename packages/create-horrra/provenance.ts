@@ -21,6 +21,7 @@ const IGNORED_DIRS = new Set([
   ".idea",
   ".vscode-test",
   "storage",
+  "packages",
 ]);
 
 const IGNORED_PATHS = [

@@ -18,6 +18,8 @@ export const IGNORED_DIRS = new Set([
   ".idea",
   ".vscode-test",
   "storage",
+  // The framework is a dependency; a local copy must never enter the diff.
+  "packages",
 ]);
 
 /** Starter-only automation that must never land in (or be added to) an app. */
