@@ -166,8 +166,9 @@ describe("create-horrra CLI", () => {
     expect(manifest.source).toBe(template);
     expect(Object.keys(manifest.files)).toContain("app/Kernel.ts");
     expect(manifest.files["app/Kernel.ts"]).toMatch(/^[0-9a-f]{64}$/);
-    // Local state and env files are never part of the baseline.
+    // Local state, env files, and the generated .gitignore are never tracked.
     expect(Object.keys(manifest.files)).not.toContain(".env");
+    expect(Object.keys(manifest.files)).not.toContain(".gitignore");
     expect(Object.keys(manifest.files)).not.toContain(".dev.vars");
     expect(manifest.package.scripts.dev).toBeDefined();
   });

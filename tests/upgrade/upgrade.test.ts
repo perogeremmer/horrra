@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { snapshot, pendingConflicts } from "../../app/Upgrade/files";
+import { hashFile, snapshot, pendingConflicts } from "../../app/Upgrade/files";
 import { buildManifest, readManifest, writeManifest } from "../../app/Upgrade/manifest";
 import { planUpgrade } from "../../app/Upgrade/plan";
 import { applyPlan } from "../../app/Upgrade/apply";
@@ -236,6 +236,30 @@ describe("planUpgrade", () => {
 
     expect(plan.env.addedKeys).toEqual(["SESSION_LOTTERY", "REMEMBER_TTL"]);
     expect(plan.env.missingInEnvFile).toEqual(["SESSION_LOTTERY", "REMEMBER_TTL"]);
+  });
+
+  test("ignores baseline entries the tracker no longer covers", async () => {
+    const { project } = await scenario();
+
+    // An older manifest could list files a published tarball cannot ship.
+    await writeTree(project, { ".gitignore": "node_modules/\n" });
+    const manifest = (await readManifest(project))!;
+    manifest.files[".gitignore"] = await hashFile(join(project, ".gitignore"));
+    await writeManifest(project, manifest);
+
+    const target = await makeTarget({});
+    const plan = await planUpgrade({
+      localDir: project,
+      targetDir: target,
+      baseline: manifest.files,
+      baselinePackage: manifest.package,
+      fromVersion: "0.8.0",
+      toVersion: "0.8.1",
+    });
+
+    expect(plan.actions.map((action) => action.path)).not.toContain(".gitignore");
+    expect(plan.summary.remove).toBe(0);
+    expect(plan.summary.update).toBe(0);
   });
 });
 
