@@ -6,7 +6,7 @@ import {
   UnknownAbilityError,
 } from "../../app/Auth/Gate";
 import { gate as appGate } from "../../app/Auth/abilities";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import type { AuthUser } from "../../app/Http/context";
 
 const admin: AuthUser = { id: 1, role: "admin" };

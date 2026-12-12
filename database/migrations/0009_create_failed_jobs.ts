@@ -1,4 +1,4 @@
-import type { Migration } from "../../app/Database/Migrator";
+import type { Migration } from "@horrra/core/Database/Migrator";
 
 export const migration: Migration = {
   name: "0009_create_failed_jobs",

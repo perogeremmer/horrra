@@ -6,7 +6,7 @@ import { MemoryMailDriver } from "../../app/Mail/drivers/MemoryMailDriver";
 import { ResendMailDriver } from "../../app/Mail/drivers/ResendMailDriver";
 import { notifier } from "../../app/Notifications/Notifier";
 import { WelcomeNotification } from "../../app/Notifications/WelcomeNotification";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { Queue } from "../../app/Queue/Queue";
 import { users } from "../../database/factories";
 import { viewNames } from "../../app/Views/view";

@@ -1,6 +1,6 @@
 import { Controller } from "./Controller";
-import { Database } from "../../Database/Database";
-import { Migrator } from "../../Database/Migrator";
+import { Database } from "@horrra/core/Database/Database";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../../../database/migrations";
 import type { AppContext } from "../context";
 

@@ -1,4 +1,4 @@
-import { Database } from "../Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import type { RememberTokenRow } from "../../database/schema";
 import { randomToken, timingSafeEqual } from "@horrra/core/Support/encoding";
 import { sha256 } from "@horrra/core/Support/hash";

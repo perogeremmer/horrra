@@ -1,4 +1,4 @@
-import type { Row } from "../../app/Database/types";
+import type { Row } from "@horrra/core/Database/types";
 
 export type Attributes = Record<string, unknown>;
 

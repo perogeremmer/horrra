@@ -1,5 +1,5 @@
 import { Controller } from "./Controller";
-import { Database } from "../../Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 import { HttpError } from "@horrra/core/Support/HttpError";
 import type { AppContext, AuthUser } from "../context";
 

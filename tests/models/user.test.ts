@@ -2,7 +2,7 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
 import { User, type UserRow } from "../../app/Models/User";
 import { Post, type PostRow } from "../../app/Models/Post";
-import { Database } from "../../app/Database/Database";
+import { Database } from "@horrra/core/Database/Database";
 
 let ctx: TestContext;
 

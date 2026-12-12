@@ -1,8 +1,8 @@
 import { Controller } from "./Controller";
 import { Cache } from "../../Cache/Cache";
 import { csrfToken } from "../Csrf";
-import { Database } from "../../Database/Database";
-import { Migrator } from "../../Database/Migrator";
+import { Database } from "@horrra/core/Database/Database";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { migrations } from "../../../database/migrations";
 import { User } from "../../Models/User";
 import { Post } from "../../Models/Post";

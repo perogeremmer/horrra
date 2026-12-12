@@ -7,17 +7,12 @@
  * CI, so a migration that forgets a column fails there instead of in
  * production.
  */
-export interface TableSchema {
-  readonly name: string;
-  readonly columns: readonly string[];
-}
+import { defineTable } from "@horrra/core/Database/SchemaTable";
+import type { TableSchema } from "@horrra/core/Database/SchemaTable";
 
-export function defineTable<TRow extends object>(
-  name: string,
-  columns: readonly (keyof TRow & string)[],
-): TableSchema {
-  return { name, columns };
-}
+// Re-exported so the app keeps one import site for schema helpers.
+export { defineTable };
+export type { TableSchema };
 
 /* ------------------------------------------------------------------- users */
 

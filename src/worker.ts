@@ -7,12 +7,12 @@
  */
 import type { AppHono } from "../app/Http/context";
 import { createApp } from "../app/Kernel";
-import type { D1DatabaseLike } from "../app/Database/drivers/D1Driver";
-import { D1Driver } from "../app/Database/drivers/D1Driver";
+import type { D1DatabaseLike } from "@horrra/core/Database/drivers/D1Driver";
+import { D1Driver } from "@horrra/core/Database/drivers/D1Driver";
 import type { CloudflareQueueLike } from "../app/Queue/types";
 import { CloudflareQueueDriver } from "../app/Queue/drivers/CloudflareQueueDriver";
 import { consumeQueueBatch } from "../app/Queue/Consumer";
-import { Migrator } from "../app/Database/Migrator";
+import { Migrator } from "@horrra/core/Database/Migrator";
 import { createPortableSessionStore } from "../app/Session/factory";
 import { CacheSessionStore } from "../app/Session/drivers/CacheSessionStore";
 import { kvCacheStore, type KvNamespaceLike } from "../app/Cache/adapters";
