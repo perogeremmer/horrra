@@ -5,7 +5,7 @@ import { UploadedFile } from "@horrra/core/Support/UploadedFile";
 import { Upload, type UploadRow } from "../../Models/Upload";
 import { route } from "../Router";
 import { paginationRequest } from "../requests";
-import { Uploader, sanitizeFileName } from "../../Storage/Uploader";
+import { Uploader, sanitizeFileName } from "@horrra/core/Storage/Uploader";
 import type { AuthUser, AppContext } from "../context";
 
 function toPublic(row: UploadRow) {

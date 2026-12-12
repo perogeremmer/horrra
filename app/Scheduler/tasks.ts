@@ -1,6 +1,6 @@
 import { Scheduler, type ScheduledTask } from "./Scheduler";
-import { DatabaseSessionStore } from "../Session/drivers/DatabaseSessionStore";
-import { DatabaseRateLimitStore } from "../RateLimit/drivers/DatabaseRateLimitStore";
+import { DatabaseSessionStore } from "@horrra/core/Session/drivers/DatabaseSessionStore";
+import { DatabaseRateLimitStore } from "@horrra/core/RateLimit/drivers/DatabaseRateLimitStore";
 import { refreshTokens } from "../Auth/RefreshTokens";
 import { rememberTokens } from "../Auth/RememberTokens";
 

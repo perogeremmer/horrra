@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createTestContext, type TestContext } from "../helpers";
-import { Cache } from "../../app/Cache/Cache";
-import { MemoryCacheStore } from "../../app/Cache/drivers/MemoryCacheStore";
+import { Cache } from "@horrra/core/Cache/Cache";
+import { MemoryCacheStore } from "@horrra/core/Cache/drivers/MemoryCacheStore";
 
 let ctx: TestContext;
 

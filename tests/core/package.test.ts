@@ -26,14 +26,31 @@ describe("@horrra/core", () => {
     expect(resolved).not.toContain("node_modules/@horrra/core/node_modules");
   });
 
-  test("the template imports the framework from the package, not from app/", async () => {
-    const kernel = await readFile(new URL("../../app/Kernel.ts", import.meta.url), "utf8");
-    const session = await readFile(new URL("../../app/Session/Session.ts", import.meta.url), "utf8");
+  test("nothing under app/ reaches into a moved module with a relative path", async () => {
+    const { readdir } = await import("node:fs/promises");
+    const root = new URL("../../app/", import.meta.url);
 
-    expect(session).toContain('from "@horrra/core/Support/encoding"');
-    expect(session).not.toContain('from "../Support/encoding"');
-    expect(kernel).toContain('from "@horrra/core/Support/lang"');
-    expect(kernel).not.toContain('from "./Support/');
+    async function files(dir: URL): Promise<URL[]> {
+      const found: URL[] = [];
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const child = new URL(`${entry.name}${entry.isDirectory() ? "/" : ""}`, dir);
+        if (entry.isDirectory()) found.push(...(await files(child)));
+        else if (entry.name.endsWith(".ts")) found.push(child);
+      }
+      return found;
+    }
+
+    const moved = ["Support", "Database", "Storage", "Session", "Cache", "RateLimit"];
+    const offenders: string[] = [];
+
+    for (const file of await files(root)) {
+      const source = await readFile(file, "utf8");
+      for (const module of moved) {
+        if (new RegExp(`from "\\.\\..*\\b${module}/`).test(source)) offenders.push(file.pathname);
+      }
+    }
+
+    expect(offenders).toEqual([]);
   });
 
   test("translation catalogs are owned by the app and registered at boot", async () => {
